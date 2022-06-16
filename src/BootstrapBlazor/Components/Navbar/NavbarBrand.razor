@@ -1,0 +1,10 @@
+﻿@namespace BootstrapBlazor.Components
+@inherits BootstrapComponentBase
+
+<div @attributes="@AdditionalAttributes" class="@ClassString">
+    @ChildContent
+    @if(!ParentState.IsHorizontal )
+    {
+        <NavbarToggler Class="navbar-v-mobile-toggle" />
+    }
+</div>
