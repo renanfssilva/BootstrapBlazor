@@ -1,0 +1,26 @@
+﻿@namespace BootstrapBlazor.Components
+@inherits IdComponentBase
+
+<Responsive OnBreakPointChanged="OnBreakPointChanged" />
+
+<CascadingValue Value="@this" IsFixed>
+    <CascadingValue Value="@_state">
+        <nav @attributes="@AdditionalAttributes" id="@Id" class="@ClassString" style="@StyleClassString" data-collapse="@CollapseModeString" data-broken="@IsBrokenString">
+
+            @if (_state.IsHorizontal)
+            {
+                <div class="container-fluid">
+                    @ChildContent
+                </div>
+            }
+            else
+            {
+                @ChildContent
+
+                <div class="navbar-v-dropdown show">
+                    <FloatingContainer Id="@($"{Id}_container")"/>
+                </div>
+            }
+        </nav>
+    </CascadingValue>
+</CascadingValue>
