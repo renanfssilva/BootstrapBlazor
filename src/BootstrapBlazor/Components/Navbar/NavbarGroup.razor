@@ -1,0 +1,13 @@
+﻿@namespace BootstrapBlazor.Components
+@inherits BootstrapComponentBase
+
+<CascadingValue Value="@IsTail" IsFixed>
+    @if (ParentState.IsHorizontal && IsTail)
+    {
+        <div class="flex-fill"></div>
+    }
+
+    <div @attributes="@AdditionalAttributes" class="@ClassString">
+        @ChildContent
+    </div>     
+</CascadingValue>
