@@ -1,0 +1,15 @@
+﻿@namespace BootstrapBlazor.Components
+@inherits BootstrapComponentBase
+
+@if (UseCustom)
+{
+    <div @attributes="@AdditionalAttributes" class="@ClassString">
+        @ChildContent
+    </div>
+}
+else
+{
+    <i @attributes="@AdditionalAttributes" class="@ClassString"/>
+    @ChildContent
+}
+
