@@ -1,0 +1,10 @@
+﻿@namespace BootstrapBlazor.Components
+@inherits BootstrapComponentBase
+
+<CascadingValue Value="@this" IsFixed>
+    <CascadingValue Value="@_itemState">
+        <div @attributes="@AdditionalAttributes" class="@ClassString">
+            @ChildContent
+        </div>
+    </CascadingValue>
+</CascadingValue>
