@@ -1,0 +1,9 @@
+﻿@namespace BootstrapBlazor.Components
+@inherits BootstrapComponentBase
+
+<a @attributes="@AdditionalAttributes" class="@ClassString" style="@StyleClassString" role="button"
+    @ref="@ToggleElement" 
+    @onclick="@ClickHandler"
+    @onmouseenter="@OnMouseEnterHandler">
+    @ChildContent
+</a>
