@@ -67,7 +67,7 @@ $caret-spacing: $caret-width * .85 !default;
 }
 
 @mixin navbar-v-popout-menu-container {
-    z-index: 1111;
+    z-index: calc(var( --navbar-v-zindex, 1110) + 1);
     max-height: 30vh;
     position: absolute;
     margin: -42px 5px 0px 5px;
@@ -110,12 +110,9 @@ $caret-spacing: $caret-width * .85 !default;
 @mixin navbar-v-dropdown-arrow {
     content: " ";
     border: solid;
-    border-width: 0 2px 2px 0;
     display: inline-block;
     padding: 2px;
-    right: 1rem;
     transition: transform 200ms ease-out;
-    float: right;
     position: relative;
 }
 
@@ -123,6 +120,9 @@ $caret-spacing: $caret-width * .85 !default;
     .navbar-v-dropdown-toggle {
         &:before {
             @include navbar-v-dropdown-arrow;
+            right: 1rem;
+            float: right;
+            border-width: 0 2px 2px 0;
             -webkit-transform: rotate(315deg);
             transform: rotate(315deg);
         }
@@ -164,8 +164,6 @@ $caret-spacing: $caret-width * .85 !default;
 
 /* 水平菜单 */
 .navbar-h {
-    z-index:1110;
-
     &[data-collapse=hide] {
         flex-wrap: nowrap;
 
@@ -251,7 +249,7 @@ $caret-spacing: $caret-width * .85 !default;
 .navbar-v-inline,
 .navbar-v-popout,
 .navbar-v-small {
-    z-index: 1110;
+    z-index: var( --navbar-v-zindex, 1110);
     display: flex;
     flex-direction: column;
     flex-wrap: nowrap;
@@ -397,29 +395,6 @@ $caret-spacing: $caret-width * .85 !default;
     }
 
     .navbar-v-dropdown {
-        .navbar-v-dropdown-toggle {
-            &:before {
-                @include navbar-v-dropdown-arrow;
-                -webkit-transform: rotate(45deg);
-                transform: rotate(45deg);
-                top: 0.7rem;
-            }
-
-            .navbar-dropdown-widget {
-                margin-right: 1.6rem;
-            }
-        }
-
-        &:not([data-visible=true]) {
-            .navbar-v-dropdown-toggle {
-                &:before {
-                    -webkit-transform: rotate(135deg);
-                    transform: rotate(135deg);
-                    top: 0.5rem;
-                }
-            }
-        }
-
         .navbar-v-dropdown-menu {
             display: none;
             background: inherit;
@@ -458,7 +433,7 @@ $caret-spacing: $caret-width * .85 !default;
             /* 滚动指示器 */
             > .navbar-track {
                 position: absolute;
-                z-index: 1112;
+                z-index: calc(var( --navbar-v-zindex, 1110) + 2);
                 pointer-events: none;
                 width: 2px;
                 height: 100%;
@@ -479,6 +454,7 @@ $caret-spacing: $caret-width * .85 !default;
         margin: auto;
         display: none;
     }
+
     // 支持多行截断
     .navbar-v-item-multi-line {
         display: -webkit-box !important;
@@ -632,6 +608,73 @@ $caret-spacing: $caret-width * .85 !default;
     }
 }
 
+/* 垂直菜单 状态触发器 */
+.navbar-v-inline:not(.navbar-rtl),
+.navbar-v-popout:not(.navbar-rtl),
+.navbar-v-small:not(.navbar-rtl) {
+    .navbar-v-dropdown {
+        .navbar-v-dropdown-toggle {
+            &:before {
+                @include navbar-v-dropdown-arrow;
+                -webkit-transform: rotate(45deg);
+                transform: rotate(45deg);
+                top: 0.7rem;
+                right: 1rem;
+                float: right;
+                border-width: 0 2px 2px 0;
+            }
+
+            .navbar-dropdown-widget {
+                margin-right: 1.6rem;
+            }
+        }
+
+        &:not([data-visible=true]) {
+            .navbar-v-dropdown-toggle {
+                &:before {
+                    -webkit-transform: rotate(135deg);
+                    transform: rotate(135deg);
+                    top: 0.5rem;
+                }
+            }
+        }
+    }
+}
+
+/* 垂直菜单 状态触发器 */
+.navbar-v-small:not(.navbar-rtl),
+.navbar-v-inline[data-collapse=small]:not(.navbar-rtl),
+.navbar-v-popout[data-collapse=small]:not(.navbar-rtl) {
+    .navbar-v-dropdown {
+        .navbar-v-dropdown-menu-container {
+            .navbar-v-dropdown-menu {
+                > .navbar-v-dropdown {
+                    .navbar-v-dropdown-toggle {
+                        &:before {
+                            @include navbar-v-dropdown-arrow;
+                            right: 1rem;
+                            float: right;
+                            border-width: 0 2px 2px 0;
+                            -webkit-transform: rotate(315deg);
+                            transform: rotate(315deg);
+                        }
+                    }
+
+                    &:not([data-visible=true]) {
+                        .navbar-v-dropdown-toggle {
+                            &:before {
+                                -webkit-transform: rotate(135deg);
+                                transform: rotate(135deg);
+                                right: 0.8rem;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /* 垂直菜单 折叠浮动模式 */
 .navbar-v-small,
 .navbar-v-inline[data-collapse=small],
@@ -683,8 +726,6 @@ $caret-spacing: $caret-width * .85 !default;
                             right: var( --navbar-v-popout-menu-width, 180px);
                         }
                     }
-
-                    @include navbar-v-dropdown-arrow-popout;
                 }
             }
 
@@ -817,23 +858,37 @@ $caret-spacing: $caret-width * .85 !default;
         left: 0 !important;
     }
 
-    .navbar-v-dropdown {
-        .navbar-v-dropdown-toggle {
-            &:before {
-                right: auto !important;
-                left: 1rem !important;
-                float: left !important;
-            }
-
-            .navbar-dropdown-widget {
-                margin-left: 1.6rem !important;
-            }
-        }
-    }
-
     &.navbar-v-inline,
     &.navbar-v-popout,
     &.navbar-v-small {
+        .navbar-v-dropdown {
+            .navbar-v-dropdown-toggle {
+                &:before {
+                    @include navbar-v-dropdown-arrow;
+                    -webkit-transform: rotate(315deg);
+                    transform: rotate(315deg);
+                    top: 0.7rem;
+                    left: 1rem;
+                    float: left;
+                    border-width: 0 0 2px 2px;
+                }
+
+                .navbar-dropdown-widget {
+                    margin-left: 1.6rem;
+                }
+            }
+
+            &:not([data-visible=true]) {
+                .navbar-v-dropdown-toggle {
+                    &:before {
+                        -webkit-transform: rotate(225deg);
+                        transform: rotate(225deg);
+                        top: 0.5rem;
+                    }
+                }
+            }
+        }
+
         .navbar-v-link {
             padding: .5rem 1.5rem .5rem .5rem;
         }
@@ -841,6 +896,49 @@ $caret-spacing: $caret-width * .85 !default;
         .navbar-v-link, .navbar-v-dropdown-item {
             .navbar-dropdown-widget {
                 float: left;
+            }
+        }
+    }
+    /* 垂直菜单 状态触发器 */
+    .navbar-v-small,
+    .navbar-v-inline[data-collapse=small],
+    .navbar-v-popout[data-collapse=small] {
+        .navbar-v-dropdown {
+            .navbar-v-dropdown-menu-container {
+                .navbar-v-dropdown-menu {
+                    > .navbar-v-dropdown {
+                        .navbar-v-dropdown-toggle {
+                            &:before {
+                                @include navbar-v-dropdown-arrow;
+                                left: 1rem;
+                                float: left;
+                                border-width: 0 0 2px 2px;
+                                -webkit-transform: rotate(315deg);
+                                transform: rotate(315deg);
+                            }
+                        }
+
+                        &:not([data-visible=true]) {
+                            .navbar-v-dropdown-toggle {
+                                &:before {
+                                    -webkit-transform: rotate(135deg);
+                                    transform: rotate(135deg);
+                                    right: 0.8rem;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    .navbar-v-item {
+        > .navbar-v-dropdown {
+            > .navbar-v-dropdown-toggle {
+                &:before {
+                    display: none;
+                }
             }
         }
     }
