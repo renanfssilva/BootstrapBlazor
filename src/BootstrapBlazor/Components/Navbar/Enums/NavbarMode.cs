@@ -10,7 +10,7 @@ public enum NavbarMode
     /// <summary>
     /// 水平导航模式
     /// </summary>
-    [Description("h")]
+    [Description("h-topbar")]
     Horizontal,
 
     /// <summary>

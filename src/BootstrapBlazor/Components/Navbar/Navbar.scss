@@ -140,7 +140,7 @@ $caret-spacing: $caret-width * .85 !default;
 }
 
 /* 水平菜单 */
-.navbar-h {
+.navbar-h-topbar {
     &[data-collapse=hide] {
         flex-wrap: nowrap;
 
@@ -203,21 +203,6 @@ $caret-spacing: $caret-width * .85 !default;
                 color: #1e2125;
                 background-color: #e9ecef;
             }
-        }
-    }
-
-    .nav-item:not(.dropdown):hover:after {
-        content: "";
-        position: absolute;
-        width: 100%;
-        transition: width .3s linear,left .3s linear;
-        bottom: 0px;
-        border-top: 2px solid #1890ff;
-    }
-
-    &.navbar-dark {
-        .nav-item:not(.dropdown):hover:after {
-            border-top-color: white !important;
         }
     }
 }
@@ -920,7 +905,7 @@ $caret-spacing: $caret-width * .85 !default;
         text-align: right !important;
     }
 
-    &.navbar-h {
+    &.navbar-h-topbar{
         .navbar-h-dropdown-menu {
             right: 100%;
             margin-left: .1rem !important;

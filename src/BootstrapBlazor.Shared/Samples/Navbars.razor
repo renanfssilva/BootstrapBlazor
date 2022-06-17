@@ -10,6 +10,24 @@
         background-color: var(--bb-logo);
         border: solid 1px #fff;
     }
+
+    .indicator:hover:after {
+        content: "";
+        position: absolute;
+        width: 100%;
+        transition: width .3s linear,left .3s linear;
+        bottom: 0px;
+        border-top-width:2px;
+        border-top-style:solid;
+    }
+
+    .navbar-light .indicator:hover:after {
+        border-top-color: #1890ff;
+    }
+
+    .navbar-dark .indicator:hover:after {
+        border-top-color: white;
+    }
 </style>
 
 <h3>Navbar 增强型导航组件</h3>
@@ -110,22 +128,27 @@
 
                 <NavbarMenu>
                     <NavbarGroup>
-                        <NavbarItem>
+                        <NavbarItem class="indicator">
                             <NavbarLink To="index">首页</NavbarLink>
                         </NavbarItem>
-                        <NavbarItem>
+
+                        <NavbarItem class="indicator">
                             <NavbarLink To="introduction">文档</NavbarLink>
                         </NavbarItem>
-                        <NavbarItem>
+
+                        <NavbarItem class="indicator">
                             <NavbarLink To="components">组件</NavbarLink>
                         </NavbarItem>
-                        <NavbarItem>
+
+                        <NavbarItem class="indicator">
                             <NavbarLink To="@WebsiteOption.CurrentValue.ServerUrl">server</NavbarLink>
                         </NavbarItem>
-                        <NavbarItem>
+
+                        <NavbarItem class="indicator">
                             <NavbarLink To="@WebsiteOption.CurrentValue.WasmUrl">wasm</NavbarLink>
                         </NavbarItem>
-                        <NavbarItem class="d-none d-xxl-block">
+
+                        <NavbarItem class="d-none d-xxl-block indicator">
                             <NavbarLink To="http://ccflow.org/?from=blazor" Target="NavLinkTarget.Blank">工作流</NavbarLink>
                         </NavbarItem>
 
@@ -159,19 +182,19 @@
                             <CultureChooser/>
                         </NavbarItem>
 
-                        <NavbarItem class="d-none d-xl-block">
+                        <NavbarItem class="d-none d-xl-block indicator">
                             <NavbarLink To="https://github.com/ArgoZhang/BootstrapBlazor">
                                 <img src="_content/BootstrapBlazor.Shared/images/git.svg" style="height:24px;"/>
                             </NavbarLink>
                         </NavbarItem>
 
-                        <NavbarItem class="d-none d-xl-block">
+                        <NavbarItem class="d-none d-xl-block indicator">
                             <NavbarLink To="@WebsiteOption.CurrentValue.BootstrapBlazorLink">
                                 <img src="_content/BootstrapBlazor.Shared/images/gitee.svg" style="height:24px;"/>
                             </NavbarLink>
                         </NavbarItem>
 
-                        <NavbarItem class="d-none d-xl-block">
+                        <NavbarItem class="d-none d-xl-block indicator">
                             <FullScreenButton class="nav-link p-2" Title="点击切换全屏模式" />
                         </NavbarItem>
                     </NavbarGroup>
