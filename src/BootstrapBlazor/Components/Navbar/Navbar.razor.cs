@@ -30,6 +30,7 @@ public sealed partial class Navbar
     /// <returns></returns>
     private string? StyleClassString => CssBuilder.Default()
         .AddClass($"--navbar-v-width:{VerticalWidth}px;", VerticalWidth > 230)
+        .AddClass($"--navbar-v-zindex:{VerticalZindex};", VerticalZindex > 0)
         .AddClass($"--navbar-v-popout-menu-width:{VerticalMenuWidth}px;", VerticalMenuWidth > 180)
         .AddStyleFromAttributes(AdditionalAttributes)
         .Build();
@@ -97,6 +98,12 @@ public sealed partial class Navbar
         get => _state.Theme;
         init => _state = _state with { Theme = value };
     }
+
+    /// <summary>
+    /// 获得/设置 当前 <see cref="Navbar"/> 组件垂直显示时的层级，默认1110
+    /// </summary>
+    [Parameter]
+    public int? VerticalZindex { get; init; }
 
     /// <summary>
     /// 获得/设置 当前 <see cref="Navbar"/> 组件垂直显示时的宽度，最小230px
