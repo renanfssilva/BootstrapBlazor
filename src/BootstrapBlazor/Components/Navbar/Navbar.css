@@ -79,7 +79,7 @@
   width: 100%;
   transition: width 0.3s linear, left 0.3s linear;
   bottom: 0px;
-  border-top: 1px solid #1890ff;
+  border-top: 2px solid #1890ff;
 }
 .navbar-h.navbar-dark .nav-item:not(.dropdown):hover:after {
   border-top-color: white !important;
@@ -496,60 +496,6 @@
   border-right: 2px solid #1890ff;
 }
 
-/* 垂直菜单 状态触发器 */
-.navbar-v-inline:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-toggle:before,
-.navbar-v-popout:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-toggle:before,
-.navbar-v-small:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-toggle:before {
-  content: " ";
-  border: solid;
-  display: inline-block;
-  padding: 2px;
-  transition: transform 200ms ease-out;
-  position: relative;
-  -webkit-transform: rotate(45deg);
-  transform: rotate(45deg);
-  top: 0.7rem;
-  right: 1rem;
-  float: right;
-  border-width: 0 2px 2px 0;
-}
-.navbar-v-inline:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-toggle .navbar-dropdown-widget,
-.navbar-v-popout:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-toggle .navbar-dropdown-widget,
-.navbar-v-small:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-toggle .navbar-dropdown-widget {
-  margin-right: 1.6rem;
-}
-.navbar-v-inline:not(.navbar-rtl) .navbar-v-dropdown:not([data-visible=true]) .navbar-v-dropdown-toggle:before,
-.navbar-v-popout:not(.navbar-rtl) .navbar-v-dropdown:not([data-visible=true]) .navbar-v-dropdown-toggle:before,
-.navbar-v-small:not(.navbar-rtl) .navbar-v-dropdown:not([data-visible=true]) .navbar-v-dropdown-toggle:before {
-  -webkit-transform: rotate(135deg);
-  transform: rotate(135deg);
-  top: 0.5rem;
-}
-
-/* 垂直菜单 状态触发器 */
-.navbar-v-small:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown .navbar-v-dropdown-toggle:before,
-.navbar-v-inline[data-collapse=small]:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown .navbar-v-dropdown-toggle:before,
-.navbar-v-popout[data-collapse=small]:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown .navbar-v-dropdown-toggle:before {
-  content: " ";
-  border: solid;
-  display: inline-block;
-  padding: 2px;
-  transition: transform 200ms ease-out;
-  position: relative;
-  right: 1rem;
-  float: right;
-  border-width: 0 2px 2px 0;
-  -webkit-transform: rotate(315deg);
-  transform: rotate(315deg);
-}
-.navbar-v-small:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown:not([data-visible=true]) .navbar-v-dropdown-toggle:before,
-.navbar-v-inline[data-collapse=small]:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown:not([data-visible=true]) .navbar-v-dropdown-toggle:before,
-.navbar-v-popout[data-collapse=small]:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown:not([data-visible=true]) .navbar-v-dropdown-toggle:before {
-  -webkit-transform: rotate(135deg);
-  transform: rotate(135deg);
-  right: 0.8rem;
-}
-
 /* 垂直菜单 折叠浮动模式 */
 .navbar-v-small,
 .navbar-v-inline[data-collapse=small],
@@ -576,7 +522,7 @@
 .navbar-v-small .navbar-v-item > .navbar-v-dropdown > .navbar-v-dropdown-toggle:before,
 .navbar-v-inline[data-collapse=small] .navbar-v-item > .navbar-v-dropdown > .navbar-v-dropdown-toggle:before,
 .navbar-v-popout[data-collapse=small] .navbar-v-item > .navbar-v-dropdown > .navbar-v-dropdown-toggle:before {
-  display: none;
+  display: none !important;
 }
 .navbar-v-small .navbar-v-dropdown .navbar-v-dropdown-menu-container,
 .navbar-v-inline[data-collapse=small] .navbar-v-dropdown .navbar-v-dropdown-menu-container,
@@ -738,6 +684,60 @@
   left: 0px;
 }
 
+/* 垂直菜单 状态触发器 */
+.navbar-v-inline:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-toggle:before,
+.navbar-v-popout:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-toggle:before,
+.navbar-v-small:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-toggle:before {
+  content: " ";
+  border: solid;
+  display: inline-block;
+  padding: 2px;
+  transition: transform 200ms ease-out;
+  position: relative;
+  -webkit-transform: rotate(45deg);
+  transform: rotate(45deg);
+  top: 0.7rem;
+  right: 1rem;
+  float: right;
+  border-width: 0 2px 2px 0;
+}
+.navbar-v-inline:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-toggle .navbar-dropdown-widget,
+.navbar-v-popout:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-toggle .navbar-dropdown-widget,
+.navbar-v-small:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-toggle .navbar-dropdown-widget {
+  margin-right: 1.6rem;
+}
+.navbar-v-inline:not(.navbar-rtl) .navbar-v-dropdown:not([data-visible=true]) .navbar-v-dropdown-toggle:before,
+.navbar-v-popout:not(.navbar-rtl) .navbar-v-dropdown:not([data-visible=true]) .navbar-v-dropdown-toggle:before,
+.navbar-v-small:not(.navbar-rtl) .navbar-v-dropdown:not([data-visible=true]) .navbar-v-dropdown-toggle:before {
+  -webkit-transform: rotate(135deg);
+  transform: rotate(135deg);
+  top: 0.5rem;
+}
+
+/* 垂直菜单 状态触发器 */
+.navbar-v-small:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown .navbar-v-dropdown-toggle:before,
+.navbar-v-inline[data-collapse=small]:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown .navbar-v-dropdown-toggle:before,
+.navbar-v-popout[data-collapse=small]:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown .navbar-v-dropdown-toggle:before {
+  content: " ";
+  border: solid;
+  display: inline-block;
+  padding: 2px;
+  transition: transform 200ms ease-out;
+  position: relative;
+  right: 1rem;
+  float: right;
+  border-width: 0 2px 2px 0;
+  -webkit-transform: rotate(315deg);
+  transform: rotate(315deg);
+}
+.navbar-v-small:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown:not([data-visible=true]) .navbar-v-dropdown-toggle:before,
+.navbar-v-inline[data-collapse=small]:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown:not([data-visible=true]) .navbar-v-dropdown-toggle:before,
+.navbar-v-popout[data-collapse=small]:not(.navbar-rtl) .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown:not([data-visible=true]) .navbar-v-dropdown-toggle:before {
+  -webkit-transform: rotate(135deg);
+  transform: rotate(135deg);
+  right: 0.8rem;
+}
+
 /* 小屏设备 */
 @media only screen and (max-width: 576px) {
   .navbar-v-inline:not([data-collapse]) {
@@ -795,9 +795,7 @@
 .navbar-rtl.navbar-v-inline .navbar-v-link .navbar-dropdown-widget, .navbar-rtl.navbar-v-inline .navbar-v-dropdown-item .navbar-dropdown-widget, .navbar-rtl.navbar-v-popout .navbar-v-link .navbar-dropdown-widget, .navbar-rtl.navbar-v-popout .navbar-v-dropdown-item .navbar-dropdown-widget, .navbar-rtl.navbar-v-small .navbar-v-link .navbar-dropdown-widget, .navbar-rtl.navbar-v-small .navbar-v-dropdown-item .navbar-dropdown-widget {
   float: left;
 }
-.navbar-rtl .navbar-v-small .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown .navbar-v-dropdown-toggle:before,
-.navbar-rtl .navbar-v-inline[data-collapse=small] .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown .navbar-v-dropdown-toggle:before,
-.navbar-rtl .navbar-v-popout[data-collapse=small] .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown .navbar-v-dropdown-toggle:before {
+.navbar-rtl.navbar-v-small .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown .navbar-v-dropdown-toggle:before, .navbar-rtl.navbar-v-inline[data-collapse=small] .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown .navbar-v-dropdown-toggle:before, .navbar-rtl.navbar-v-popout[data-collapse=small] .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown .navbar-v-dropdown-toggle:before {
   content: " ";
   border: solid;
   display: inline-block;
@@ -807,18 +805,13 @@
   left: 1rem;
   float: left;
   border-width: 0 0 2px 2px;
-  -webkit-transform: rotate(315deg);
-  transform: rotate(315deg);
+  -webkit-transform: rotate(45deg);
+  transform: rotate(45deg);
 }
-.navbar-rtl .navbar-v-small .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown:not([data-visible=true]) .navbar-v-dropdown-toggle:before,
-.navbar-rtl .navbar-v-inline[data-collapse=small] .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown:not([data-visible=true]) .navbar-v-dropdown-toggle:before,
-.navbar-rtl .navbar-v-popout[data-collapse=small] .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown:not([data-visible=true]) .navbar-v-dropdown-toggle:before {
-  -webkit-transform: rotate(135deg);
-  transform: rotate(135deg);
-  right: 0.8rem;
-}
-.navbar-rtl .navbar-v-item > .navbar-v-dropdown > .navbar-v-dropdown-toggle:before {
-  display: none;
+.navbar-rtl.navbar-v-small .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown:not([data-visible=true]) .navbar-v-dropdown-toggle:before, .navbar-rtl.navbar-v-inline[data-collapse=small] .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown:not([data-visible=true]) .navbar-v-dropdown-toggle:before, .navbar-rtl.navbar-v-popout[data-collapse=small] .navbar-v-dropdown .navbar-v-dropdown-menu-container .navbar-v-dropdown-menu > .navbar-v-dropdown:not([data-visible=true]) .navbar-v-dropdown-toggle:before {
+  -webkit-transform: rotate(225deg);
+  transform: rotate(225deg);
+  left: 0.8rem;
 }
 .navbar-rtl .navbar-track {
   right: auto !important;
