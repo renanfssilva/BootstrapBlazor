@@ -117,4 +117,9 @@ public partial class BaseLayout
         Installable = false;
         await JSRuntime.InvokeVoidAsync("BlazorPWA.installPWA");
     }
+
+    private async Task PrefersChanged(bool dark)
+    {
+        await JSRuntime.InvokeVoidAsync("BootstrapBlazorPrefers.switchColorScheme", dark);
+    }
 }
