@@ -21,7 +21,23 @@
             document.head.insertAdjacentHTML("afterbegin", newIsDark
                 ? window.BootstrapBlazorPrefers.COLOR_SCHEME_DARK
                 : window.BootstrapBlazorPrefers.COLOR_SCHEME_LIGHT);
-        }
+        },
+        judgeWhetherDark: function () {
+            const scheme = window.matchMedia('(prefers-color-scheme: dark)');
+            switch (localStorage.getItem(window.BootstrapBlazorPrefers.COLOR_SCHEME_KEY)) {
+                case 'dark':
+                    return true;
+                case 'light':
+                    return false;
+                default:
+                    if (scheme.media === 'not all') {
+                        return false;
+                    } else {
+                        return scheme.matches;
+                    }
+                    break;
+            }
+        },
     };
 
     //监听浏览器的颜色模式，进行匹配切换
@@ -47,7 +63,7 @@
     //localStorage里正确设置了颜色模式，使用设置的模式
     var color = localStorage.getItem(window.BootstrapBlazorPrefers.COLOR_SCHEME_KEY)
     if (color === 'dark' || color === 'light') {
-        document.head.insertAdjacentHTML("afterbegin", color === "night"
+        document.head.insertAdjacentHTML("afterbegin", color === "dark"
             ? window.BootstrapBlazorPrefers.COLOR_SCHEME_DARK
             : window.BootstrapBlazorPrefers.COLOR_SCHEME_LIGHT);
     }
