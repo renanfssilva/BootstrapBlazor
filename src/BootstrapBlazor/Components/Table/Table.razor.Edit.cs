@@ -539,16 +539,21 @@ public partial class Table<TItem>
 
             void ProcessTreeData()
             {
-                var newTreeRows = new List<ITableTreeItem<TItem>>();
+                var newTreeRows = new List<TableTreeNode<TItem>>();
                 foreach (var row in QueryItems)
                 {
-                    var newTreeRow = ITableTreeItem<TItem>.New(row);
+                    var newTreeRow = new TableTreeNode<TItem>(row);
                     var treeRow = TreeRows.FirstOrDefault(r => IsEqualItems(r.GetValue(), row));
                     if (treeRow != null)
                     {
+                        // 处理展开逻辑
                         newTreeRow.IsExpand = treeRow.IsExpand;
+
+                        // 判断是否已给子节点数据
                         if (treeRow.Children != null)
+                        {
                             newTreeRow.SetChildren(treeRow.Children);
+                        }
                     }
                     newTreeRows.Add(newTreeRow);
                 }
