@@ -51,7 +51,6 @@ public class TableToolbarButton<TItem> : ButtonBase
     protected override async ValueTask DisposeAsyncCore(bool disposing)
     {
         Toolbar?.RemoveButton(this);
-
         await base.DisposeAsyncCore(disposing);
     }
 }
