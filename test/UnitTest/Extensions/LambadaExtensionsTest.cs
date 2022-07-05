@@ -36,9 +36,11 @@ public class LambadaExtensionsTest
     [Fact]
     public void GetFilterLambda_Nullable()
     {
-        var filters = new FilterKeyValueAction() { FieldKey = nameof(Foo.DateTime), FieldValue = DateTime.MinValue };
-        var exp = filters.GetFilterLambda<Foo>();
-        Assert.True(exp.Compile().Invoke(new Foo() { DateTime = DateTime.MinValue }));
+        var filters = new FilterKeyValueAction() { FieldKey = nameof(Foo.DateTime), FieldValue = null };
+        var invoker = filters.GetFilterLambda<Foo>().Compile();
+
+        // FieldValue 为 null 值 直接返回 true
+        Assert.True(invoker.Invoke(new Foo() { DateTime = DateTime.MinValue }));
     }
 
     [Fact]
