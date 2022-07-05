@@ -48,6 +48,7 @@ public class LambadaExtensionsTest
 
         Assert.True(invoker.Invoke(new Foo() { DateTime = DateTime.MinValue }));
         Assert.False(invoker.Invoke(new Foo() { DateTime = DateTime.Now }));
+        Assert.False(invoker.Invoke(new Foo() { DateTime = null }));
     }
 
     [Fact]
