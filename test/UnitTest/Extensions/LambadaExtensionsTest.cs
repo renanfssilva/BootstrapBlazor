@@ -434,6 +434,22 @@ public class LambadaExtensionsTest
         Assert.Equal(val, val2);
     }
 
+    [Fact]
+    public void TryParse_Ok()
+    {
+        Func<int?, bool> func = _ => false;
+        var exp = Expression.Parameter(typeof(int?));
+        var pi = typeof(int?).GetProperty("HasValue");
+
+        if (pi != null)
+        {
+            var exp_p = Expression.Property(exp, pi);
+            func = Expression.Lambda<Func<int?, bool>>(exp_p, exp).Compile();
+        }
+        Assert.True(func.Invoke(10));
+        Assert.False(func.Invoke(null));
+    }
+
     private abstract class MockFilterActionBase : IFilterAction
     {
         public abstract IEnumerable<FilterKeyValueAction> GetFilterConditions();
