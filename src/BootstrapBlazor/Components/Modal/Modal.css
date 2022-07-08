@@ -22,11 +22,6 @@
         margin-right: .5rem;
     }
 
-.modal-header .btn-print {
-    padding: 3px 8px 4px 8px;
-    margin: 0 6px;
-}
-
 .bb-printview {
     background-color: #fff;
     padding: 1rem;
@@ -42,6 +37,12 @@
     top: 11px;
     right: 1rem;
 }
+
+
+    .modal-header-buttons .btn-print {
+        padding: 3px 8px 4px 8px;
+        margin: 0 6px;
+    }
 
 @media screen {
     .bb-printview {
