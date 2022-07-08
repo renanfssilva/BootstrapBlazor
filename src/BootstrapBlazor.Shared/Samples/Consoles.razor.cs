@@ -28,6 +28,7 @@ public sealed partial class Consoles : IDisposable
         {
             Task.Run(async () =>
             {
+                CancelTokenSource = new CancellationTokenSource();
                 while (CancelTokenSource != null && !CancelTokenSource.IsCancellationRequested)
                 {
                     _locker.WaitOne();
