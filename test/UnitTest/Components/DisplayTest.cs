@@ -195,6 +195,8 @@ public class DisplayTest : BootstrapBlazorTestBase
             });
         });
         Assert.Contains("is-display", cut.Markup);
+        Assert.Contains("input-group-text", cut.Markup);
+        Assert.Contains("<span>&#x59D3;&#x540D;</span>", cut.Markup);
     }
 
     class DisplayGenericValueMock<T>
