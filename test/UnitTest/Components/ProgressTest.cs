@@ -17,4 +17,16 @@ public class ProgressTest : TestBase
 
         Assert.Contains("50%", cut.Markup);
     }
+
+    [Fact]
+    public void IsStriped_Ok()
+    {
+        var cut = Context.RenderComponent<Progress>(pb =>
+        {
+            pb.Add(a => a.IsStriped, true);
+            pb.Add(a => a.Value, 50);
+        });
+
+        Assert.Contains("progress-bar-striped", cut.Markup);
+    }
 }
