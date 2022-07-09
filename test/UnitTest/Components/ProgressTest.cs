@@ -6,4 +6,15 @@ namespace UnitTest.Components;
 
 public class ProgressTest : TestBase
 {
+    [Fact]
+    public void ShowValue_Ok()
+    {
+        var cut = Context.RenderComponent<Progress>(pb =>
+        {
+            pb.Add(a => a.IsShowValue, true);
+            pb.Add(a => a.Value, 50);
+        });
+
+        Assert.Contains("50%", cut.Markup);
+    }
 }
