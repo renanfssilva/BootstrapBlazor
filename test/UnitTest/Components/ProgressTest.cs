@@ -29,4 +29,16 @@ public class ProgressTest : TestBase
 
         Assert.Contains("progress-bar-striped", cut.Markup);
     }
+
+    [Fact]
+    public void IsAnimated_Ok()
+    {
+        var cut = Context.RenderComponent<Progress>(pb =>
+        {
+            pb.Add(a => a.IsAnimated, true);
+            pb.Add(a => a.Value, 50);
+        });
+
+        Assert.Contains("progress-bar-animated", cut.Markup);
+    }
 }
