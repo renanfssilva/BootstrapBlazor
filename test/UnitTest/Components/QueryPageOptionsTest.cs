@@ -48,4 +48,13 @@ public class QueryPageOptionsTest
         Assert.Equal(2, option.StartIndex);
     }
 
+    [Fact]
+    public void PageItems_Ok()
+    {
+        var option = new QueryPageOptions()
+        {
+            PageItems = 20
+        };
+        Assert.Equal(20, option.PageItems);
+    }
 }
