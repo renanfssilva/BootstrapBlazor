@@ -27,4 +27,14 @@ public class QueryPageOptionsTest
         };
         Assert.Equal("Test", (option.SearchModel as Foo)!.Name);
     }
+
+    [Fact]
+    public void PageIndex_Ok()
+    {
+        var option = new QueryPageOptions()
+        {
+            PageIndex = 2
+        };
+        Assert.Equal(2, option.PageIndex);
+    }
 }
