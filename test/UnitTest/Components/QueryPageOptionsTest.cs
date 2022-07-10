@@ -8,4 +8,13 @@ namespace UnitTest.Components;
 
 public class QueryPageOptionsTest
 {
+    [Fact]
+    public void SearchText_Ok()
+    {
+        var option = new QueryPageOptions()
+        {
+            SearchText = "Test"
+        };
+        Assert.Equal("Test", option.SearchText);
+    }
 }
