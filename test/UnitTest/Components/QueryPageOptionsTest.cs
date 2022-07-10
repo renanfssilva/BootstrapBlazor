@@ -17,4 +17,14 @@ public class QueryPageOptionsTest
         };
         Assert.Equal("Test", option.SearchText);
     }
+
+    [Fact]
+    public void SearchModel_Ok()
+    {
+        var option = new QueryPageOptions()
+        {
+            SearchModel = new Foo() { Name = "Test" }
+        };
+        Assert.Equal("Test", (option.SearchModel as Foo)!.Name);
+    }
 }
