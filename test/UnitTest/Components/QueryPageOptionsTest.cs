@@ -37,4 +37,15 @@ public class QueryPageOptionsTest
         };
         Assert.Equal(2, option.PageIndex);
     }
+
+    [Fact]
+    public void StartIndex_Ok()
+    {
+        var option = new QueryPageOptions()
+        {
+            StartIndex = 2
+        };
+        Assert.Equal(2, option.StartIndex);
+    }
+
 }
