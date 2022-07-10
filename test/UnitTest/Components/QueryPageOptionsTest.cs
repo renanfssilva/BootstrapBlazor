@@ -57,4 +57,14 @@ public class QueryPageOptionsTest
         };
         Assert.Equal(20, option.PageItems);
     }
+
+    [Fact]
+    public void IsPage_Ok()
+    {
+        var option = new QueryPageOptions()
+        {
+            IsPage = true
+        };
+        Assert.True(option.IsPage);
+    }
 }
