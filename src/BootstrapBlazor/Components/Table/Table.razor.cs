@@ -447,8 +447,6 @@ public partial class Table<TItem> : BootstrapComponentBase, IDisposable, ITable 
 
         OnInitLocalization();
 
-        OnInitParameters();
-
         Interop = new JSInterop<Table<TItem>>(JSRuntime);
 
         // 设置 OnSort 回调方法
@@ -533,6 +531,8 @@ public partial class Table<TItem> : BootstrapComponentBase, IDisposable, ITable 
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
+
+        OnInitParameters();
 
         if (ScrollMode == ScrollMode.Virtual)
         {
