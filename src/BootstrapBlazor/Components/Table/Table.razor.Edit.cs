@@ -589,6 +589,7 @@ public partial class Table<TItem>
     /// <param name="b"></param>
     /// <returns></returns>
     protected bool IsEqualItems(TItem a, TItem b) => ModelEqualityComparer?.Invoke(a, b)
+        ?? DynamicContext?.EqualityComparer?.Invoke((IDynamicObject)a, (IDynamicObject)b)
         ?? Utility.GetKeyValue<TItem, object>(a, CustomKeyAttribute)
             ?.Equals(Utility.GetKeyValue<TItem, object>(b, CustomKeyAttribute))
         ?? EqualityComparer(a, b)
