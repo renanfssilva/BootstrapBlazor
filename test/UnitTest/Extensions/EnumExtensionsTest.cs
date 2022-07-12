@@ -14,4 +14,16 @@ public class EnumExtensionsTest : BootstrapBlazorTestBase
         var dn = EnumEducation.Middel.ToDisplayName();
         Assert.Equal("中学", dn);
     }
+
+    [Fact]
+    public void ToDescriptionString()
+    {
+        Type? type = null;
+        var actual = type.ToDescriptionString(nameof(SortOrder.Desc));
+        Assert.Equal("", actual);
+
+        type = typeof(EnumEducation);
+        actual = type.ToDescriptionString(null);
+        Assert.Equal("", actual);
+    }
 }
