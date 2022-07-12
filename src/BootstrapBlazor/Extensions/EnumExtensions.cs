@@ -67,7 +67,7 @@ public static class EnumExtensions
     /// <param name="type"></param>
     /// <param name="addtionalItem"></param>
     /// <returns></returns>
-    public static IEnumerable<SelectedItem> ToSelectList(this Type type, SelectedItem? addtionalItem = null)
+    public static List<SelectedItem> ToSelectList(this Type type, SelectedItem? addtionalItem = null)
     {
         var ret = new List<SelectedItem>();
         if (addtionalItem != null)
@@ -80,12 +80,7 @@ public static class EnumExtensions
             var t = Nullable.GetUnderlyingType(type) ?? type;
             foreach (var field in Enum.GetNames(t))
             {
-                var desc = t.ToEnumDisplayName(field);
-                if (string.IsNullOrEmpty(desc))
-                {
-                    desc = field;
-                }
-
+                var desc = Utility.GetDisplayName(t, field);
                 ret.Add(new SelectedItem(field, desc));
             }
         }

@@ -26,4 +26,20 @@ public class EnumExtensionsTest : BootstrapBlazorTestBase
         actual = type.ToDescriptionString(null);
         Assert.Equal("", actual);
     }
+
+    [Fact]
+    public void ToSelectList_Ok()
+    {
+        var type = typeof(EnumEducation);
+        var ret = type.ToSelectList();
+
+        Assert.Equal(2, ret.Count);
+        Assert.Equal("小学", ret[0].Text);
+        Assert.Equal("中学", ret[1].Text);
+
+        ret = type.ToSelectList(new SelectedItem("", "全部"));
+        Assert.Equal(3, ret.Count);
+        Assert.Equal("小学", ret[1].Text);
+        Assert.Equal("中学", ret[2].Text);
+    }
 }
