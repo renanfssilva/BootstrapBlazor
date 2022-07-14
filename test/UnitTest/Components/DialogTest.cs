@@ -78,11 +78,8 @@ public class DialogTest : DialogTestBase
             ResetButtonText = null,
             QueryButtonText = null,
             ShowLabel = true,
-            Items = null,
-            ShowUnsetGroupItemsOnTop = false
+            Items = null
         };
-
-        Assert.False(option.ShowUnsetGroupItemsOnTop);
 
         cut.InvokeAsync(() => dialog.ShowSearchDialog(option));
 
