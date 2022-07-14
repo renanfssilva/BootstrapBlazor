@@ -81,6 +81,9 @@ public class DialogTest : DialogTestBase
             Items = null,
             ShowUnsetGroupItemsOnTop = false
         };
+
+        Assert.False(option.ShowUnsetGroupItemsOnTop);
+
         cut.InvokeAsync(() => dialog.ShowSearchDialog(option));
 
         // 重置按钮委托为空 null
