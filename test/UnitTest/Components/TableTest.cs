@@ -5609,6 +5609,7 @@ public class TableTest : TableTestBase
         public string? Name { get; set; }
     }
 
+    [AttributeUsage(AttributeTargets.Property)]
     private class CatKeyAttribute : Attribute
     {
 
