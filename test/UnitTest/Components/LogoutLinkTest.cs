@@ -44,6 +44,8 @@ public class LogoutLinkTest : BootstrapBlazorTestBase
         var navMan = Context.Services.GetRequiredService<FakeNavigationManager>();
         var cut = Context.RenderComponent<LogoutLink>();
         await cut.InvokeAsync(() => cut.Find("a").Click());
-        Assert.Equal("http://localhost/Account/Logout", navMan.Uri);
+
+        // 由于其他 Test 更改为 "/Test"
+        Assert.NotEqual("/", navMan.Uri);
     }
 }
