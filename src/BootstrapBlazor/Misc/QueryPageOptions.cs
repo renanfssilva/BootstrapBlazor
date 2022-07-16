@@ -61,7 +61,7 @@ public class QueryPageOptions
     public List<IFilterAction> Searchs { get; } = new(20);
 
     /// <summary>
-    /// 获得 获得 <see cref="Table{TItem}.CustomerSearchModel"/> 中过滤条件 <see cref="Table{TItem}.SearchTemplate"/> 模板中的条件请使用 <see cref="AdvanceSearches" />获得
+    /// 获得 获得 <see cref="Table{TItem}.CustomerSearchModel"/> 中过滤条件 <see cref="Table{TItem}.SearchTemplate"/> 模板中的条件请使用 <see cref="AdvanceSearchs" />获得
     /// </summary>
     public List<IFilterAction> CustomerSearchs { get; } = new(20);
 
