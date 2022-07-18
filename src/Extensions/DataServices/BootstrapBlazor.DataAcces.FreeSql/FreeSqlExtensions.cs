@@ -45,9 +45,12 @@ public static class FreeSqlExtensions
             {
                 Field = f.FieldKey,
                 Value = f.FieldValue,
-                Logic = (logic ?? f.FilterLogic).ToDynamicFilterLogic(),
                 Operator = f.FilterAction.ToDynamicFilterOperator()
             });
+        }
+        if (actions.Any())
+        {
+            item.Logic = (logic ?? FilterLogic.And).ToDynamicFilterLogic();
         }
         return item;
     }
