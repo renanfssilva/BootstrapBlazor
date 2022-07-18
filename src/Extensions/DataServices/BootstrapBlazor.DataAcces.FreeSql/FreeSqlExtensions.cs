@@ -27,6 +27,11 @@ public static class FreeSqlExtensions
             ret.Filters.Add(filter.ToDynamicFilter());
         }
 
+        foreach (var search in option.CustomerSearchs)
+        {
+            // 自定义搜索条件 之间默认为 and
+            ret.Filters.Add(search.ToDynamicFilter());
+        }
 
         foreach (var search in option.AdvanceSearchs)
         {
