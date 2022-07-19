@@ -9,7 +9,7 @@ using UnitTest.Misc;
 
 namespace UnitTest.Components;
 
-public class TabTest : BootstrapBlazorTestBase
+public class TabTest : TabTestBase
 {
     [Fact]
     public void TabItem_Ok()
