@@ -44,7 +44,7 @@ public sealed partial class ButtonUpload<TValue>
     /// 获得/设置 是否显示下载按钮 默认 false
     /// </summary>
     [Parameter]
-    public bool ShowDownload { get; set; }
+    public bool ShowDownloadButton { get; set; }
 
     /// <summary>
     /// 获得/设置 点击下载按钮回调方法 默认 null
