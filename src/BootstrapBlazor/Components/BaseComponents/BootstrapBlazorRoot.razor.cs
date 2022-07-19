@@ -43,6 +43,7 @@ public partial class BootstrapBlazorRoot
         await base.SetParametersAsync(parameters);
     }
 
+    [ExcludeFromCodeCoverage]
     private RenderFragment RenderBody() => builder =>
     {
         if (OperatingSystem.IsBrowser())
