@@ -1799,6 +1799,7 @@
     "Base64FormatTitle": "Base64 格式文件",
     "Base64FormatIntro": "使用 <code>data:image/xxx;base64,XXXXX</code> 格式图片内容字符串作为预览文件路径",
     "ShowDeleteButton": "是否显示删除按钮",
+    "ShowDownloadButton": "是否显示下载按钮",
     "IsDisabled": "是否禁用",
     "PlaceHolder": "占位字符串",
     "Accept": "上传接收的文件格式",
