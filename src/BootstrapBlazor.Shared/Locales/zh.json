@@ -1811,6 +1811,7 @@
     "DeleteButtonTextDefaultValue": "删除",
     "OnDelete": "点击删除按钮时回调此方法",
     "OnChange": "点击浏览按钮时回调此方法",
+    "OnDownload": "点击下载按钮时回调此方法",
     "IsDirectory": "是否上传整个目录",
     "IsMultiple": "是否允许多文件上传",
     "IsSingle": "是否仅上传一次",

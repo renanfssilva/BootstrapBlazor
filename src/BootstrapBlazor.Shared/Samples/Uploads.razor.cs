@@ -392,7 +392,14 @@ public sealed partial class Uploads : IDisposable
             Description = Localizer["OnChange"],
             Type = "Func<UploadFile, Task>",
             ValueList = " — ",
-            DefaultValue = " - "
+            DefaultValue = " — "
+        },
+        new AttributeItem() {
+            Name = "OnDownload",
+            Description = Localizer["OnDownload"],
+            Type = "Func<UploadFile, Task>",
+            ValueList = " — ",
+            DefaultValue = " — "
         }
     };
 
