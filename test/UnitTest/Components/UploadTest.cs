@@ -696,6 +696,29 @@ public class UploadTest : BootstrapBlazorTestBase
     }
 
     [Fact]
+    public async Task CardUpload_ShowDownload()
+    {
+        var clicked = false;
+        var cut = Context.RenderComponent<CardUpload<string>>(pb =>
+        {
+            pb.Add(a => a.ShowDownloadButton, true);
+            pb.Add(a => a.OnDownload, file =>
+            {
+                clicked = true;
+                return Task.CompletedTask;
+            });
+            pb.Add(a => a.DefaultFileList, new List<UploadFile>()
+            {
+                new UploadFile() { FileName  = "Test-File1.text" }
+            });
+        });
+
+        var button = cut.FindAll(".btn-secondary");
+        await cut.InvokeAsync(() => button[1].Click());
+        Assert.True(clicked);
+    }
+
+    [Fact]
     public void CardUpload_ValidateForm_Ok()
     {
         var foo = new Foo();
