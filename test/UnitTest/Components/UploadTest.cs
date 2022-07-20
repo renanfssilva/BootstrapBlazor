@@ -414,6 +414,30 @@ public class UploadTest : BootstrapBlazorTestBase
         cut.Contains("form-label");
     }
 
+
+    [Fact]
+    public async Task ButtonUpload_ShowDownload()
+    {
+        var clicked = false;
+        var cut = Context.RenderComponent<ButtonUpload<string>>(pb =>
+        {
+            pb.Add(a => a.ShowDownloadButton, true);
+            pb.Add(a => a.OnDownload, file =>
+            {
+                clicked = true;
+                return Task.CompletedTask;
+            });
+            pb.Add(a => a.DefaultFileList, new List<UploadFile>()
+            {
+                new UploadFile() { FileName  = "Test-File1.text" }
+            });
+        });
+
+        var button = cut.Find(".fa-download");
+        await cut.InvokeAsync(() => button.Click());
+        Assert.True(clicked);
+    }
+
     [Fact]
     public async Task ButtonUpload_Validate_Ok()
     {
