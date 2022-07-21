@@ -56,7 +56,7 @@ public class LambadaExtensionsTest
     {
         var filters = new FilterKeyValueAction() { FieldKey = nameof(Dummy.Education), FieldValue = "Middel" };
         var exp = filters.GetFilterLambda<Dummy>();
-        Assert.True(exp.Compile().Invoke(new Dummy() { Education = EnumEducation.Middel }));
+        Assert.True(exp.Compile().Invoke(new Dummy() { Education = EnumEducation.Middle }));
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public class LambadaExtensionsTest
     {
         var filter = new FilterKeyValueAction() { FieldKey = "Cat.Education", FieldValue = "Middel" };
         var invoker = filter.GetFilterLambda<Dummy>().Compile();
-        Assert.True(invoker.Invoke(new Dummy() { Cat = new Cat() { Education = EnumEducation.Middel } }));
+        Assert.True(invoker.Invoke(new Dummy() { Cat = new Cat() { Education = EnumEducation.Middle } }));
     }
 
     [Fact]
