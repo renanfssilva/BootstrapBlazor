@@ -2293,6 +2293,68 @@ public class TableTest : TableTestBase
         }
     }
 
+
+    [Fact]
+    public async void IsTree_ToggleTreeRow()
+    {
+        var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
+        var cut = Context.RenderComponent<BootstrapBlazorRoot>(pb =>
+        {
+            pb.AddChildContent<Table<FooTree>>(pb =>
+            {
+                pb.Add(a => a.RenderMode, TableRenderMode.Table);
+                pb.Add(a => a.IsTree, true);
+                pb.Add(a => a.TreeNodeConverter, _ =>
+                {
+                    var items = FooTree.Generate(localizer);
+                    items.AddRange(FooTree.Generate(localizer, 1, 100));
+                    items.AddRange(FooTree.Generate(localizer, 2, 100));
+
+                    var ret = BuildTreeNodes(items, 0);
+                    return Task.FromResult(ret);
+                });
+                pb.Add(a => a.TableColumns, foo => builder =>
+                {
+                    builder.OpenComponent<TableColumn<Foo, string>>(0);
+                    builder.AddAttribute(1, "Field", "Name");
+                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
+                    builder.CloseComponent();
+                });
+            });
+        });
+
+        // 点击收缩第一个节点
+        var node = cut.Find("tbody .is-tree");
+        await cut.InvokeAsync(() => node.Click());
+
+        // 点击收缩第二个节点
+        node = cut.FindAll("tbody .is-tree").Skip(1).First();
+        await cut.InvokeAsync(() => node.Click());
+
+        // 点击展开第一个节点
+        node = cut.Find("tbody .is-tree");
+        await cut.InvokeAsync(() => node.Click());
+
+        // 点击展开第二个节点
+        node = cut.FindAll("tbody .is-tree").Skip(3).First();
+        await cut.InvokeAsync(() => node.Click());
+
+        IEnumerable<TableTreeNode<FooTree>> BuildTreeNodes(IEnumerable<FooTree> items, int parentId)
+        {
+            var ret = new List<TableTreeNode<FooTree>>();
+            ret.AddRange(items.Where(i => i.ParentId == parentId).Select((foo, index) => new TableTreeNode<FooTree>(foo)
+            {
+                // 此处为示例，假设偶行数据都有子数据
+                HasChildren = parentId == 0,
+                // 如果子项集合有值 则默认展开此节点
+                IsExpand = items.Any(i => i.ParentId == foo.Id),
+                // 获得子项集合
+                Items = BuildTreeNodes(items.Where(i => i.ParentId == foo.Id), foo.Id)
+            }));
+            return ret;
+        }
+    }
+
     [Fact]
     public async Task InCell_Ok()
     {
