@@ -95,13 +95,17 @@ public partial class Table<TItem>
             if (TreeRows.TryFind(item, out var node, TItemComparer))
             {
                 IsLoadChildren = true;
+
                 // 无子项时通过回调方法延时加载
                 if (!node.IsExpand)
                 {
-                    ExpandedRows.Add(node.Value);
+                    if (!ExpandedRows.Any(i => ComparerItem(i, node.Value)))
+                    {
+                        ExpandedRows.Add(node.Value);
+                    }
                     node.IsExpand = true;
 
-                    CollapsedRows.Remove(node.Value);
+                    CollapsedRows.RemoveAll(i => ComparerItem(i, node.Value));
 
                     if (!node.Items.Any())
                     {
@@ -110,10 +114,13 @@ public partial class Table<TItem>
                 }
                 else
                 {
-                    ExpandedRows.Remove(node.Value);
+                    ExpandedRows.RemoveAll(i => ComparerItem(i, node.Value));
                     node.IsExpand = false;
 
-                    CollapsedRows.Add(node.Value);
+                    if (!CollapsedRows.Any(i => ComparerItem(i, node.Value)))
+                    {
+                        CollapsedRows.Add(node.Value);
+                    }
                 }
                 IsLoadChildren = false;
 
