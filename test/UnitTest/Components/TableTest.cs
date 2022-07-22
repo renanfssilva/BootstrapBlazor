@@ -2123,16 +2123,22 @@ public class TableTest : TableTestBase
             });
         });
 
+        var nodes = cut.FindAll("tbody tr");
+        Assert.Equal(2, nodes.Count);
+
         // 点击展开
         var node = cut.Find("tbody .is-tree");
         await cut.InvokeAsync(() => node.Click());
-        var nodes = cut.FindAll("tbody tr");
+        nodes = cut.FindAll("tbody tr");
         Assert.Equal(4, nodes.Count);
 
         // 查询
         var table = cut.FindComponent<Table<FooTree>>();
         await cut.InvokeAsync(() => table.Instance.QueryAsync());
         Assert.Contains("is-tree fa fa-fw fa-caret-right fa-rotate-90", cut.Markup);
+
+        nodes = cut.FindAll("tbody tr");
+        Assert.Equal(4, nodes.Count);
 
         table.SetParametersAndRender(pb => pb.Add(a => a.OnTreeExpand, null));
         await Assert.ThrowsAsync<InvalidOperationException>(() => table.Instance.QueryAsync());
