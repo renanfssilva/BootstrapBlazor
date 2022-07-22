@@ -2323,21 +2323,32 @@ public class TableTest : TableTestBase
             });
         });
 
+        var nodes = cut.FindAll("tbody tr");
+        Assert.Equal(6, nodes.Count);
+
         // 点击收缩第一个节点
-        var node = cut.Find("tbody .is-tree");
+        var node = cut.Find("tbody .table-cell.is-tree");
         await cut.InvokeAsync(() => node.Click());
+        nodes = cut.FindAll("tbody tr");
+        Assert.Equal(4, nodes.Count);
 
         // 点击收缩第二个节点
-        node = cut.FindAll("tbody .is-tree").Skip(1).First();
+        node = cut.FindAll("tbody .table-cell.is-tree").Skip(1).First();
         await cut.InvokeAsync(() => node.Click());
+        nodes = cut.FindAll("tbody tr");
+        Assert.Equal(2, nodes.Count);
 
         // 点击展开第一个节点
-        node = cut.Find("tbody .is-tree");
+        node = cut.Find("tbody .table-cell.is-tree");
         await cut.InvokeAsync(() => node.Click());
+        nodes = cut.FindAll("tbody tr");
+        Assert.Equal(4, nodes.Count);
 
         // 点击展开第二个节点
-        node = cut.FindAll("tbody .is-tree").Skip(3).First();
+        node = cut.FindAll("tbody .table-cell.is-tree").Skip(1).First();
         await cut.InvokeAsync(() => node.Click());
+        nodes = cut.FindAll("tbody tr");
+        Assert.Equal(6, nodes.Count);
 
         IEnumerable<TableTreeNode<FooTree>> BuildTreeNodes(IEnumerable<FooTree> items, int parentId)
         {
