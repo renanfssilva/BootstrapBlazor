@@ -502,6 +502,14 @@ public partial class Tables
         },
         new()
         {
+            Name = "IsAutoCollapsedToolbarButton",
+            Description = TablesLocalizer["IsAutoCollapsedToolbarButtonAttr"],
+            Type = "boolean",
+            ValueList = "true / false",
+            DefaultValue = "true"
+        },
+        new()
+        {
             Name = "IsBordered",
             Description = TablesLocalizer["IsBorderedAttr"],
             Type = "boolean",
@@ -774,11 +782,27 @@ public partial class Tables
         },
         new()
         {
+            Name = "ShowLoadingInFirstRender",
+            Description = TablesLocalizer["ShowLoadingInFirstRenderAttr"],
+            Type = "boolean",
+            ValueList = "true / false",
+            DefaultValue = "true"
+        },
+        new()
+        {
             Name = "ShowColumnList",
             Description = TablesLocalizer["ShowColumnListAttr"],
             Type = "boolean",
             ValueList = "true / false",
             DefaultValue = "false"
+        },
+        new()
+        {
+            Name = "OnColumnVisibleChanged",
+            Description = TablesLocalizer["OnColumnVisibleChangedAttr"],
+            Type = "Func<string, bool>",
+            ValueList = " — ",
+            DefaultValue = " — "
         },
         new()
         {
@@ -987,6 +1011,14 @@ public partial class Tables
             Type = "Size",
             ValueList = " — ",
             DefaultValue = "Large"
+        },
+        new()
+        {
+            Name = "ExportButtonDropdownTemplate",
+            Description = TablesLocalizer["ExportButtonDropdownTemplateAttr"],
+            Type = "RenderFragment",
+            ValueList = " — ",
+            DefaultValue = " — "
         },
         new()
         {

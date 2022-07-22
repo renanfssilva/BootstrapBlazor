@@ -2,10 +2,11 @@
 // Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
 // Website: https://www.blazor.zone or https://argozhang.github.io/
 
-using Microsoft.AspNetCore.Components;
+using BootstrapBlazor.Localization.Json;
 using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Localization;
 using System.ComponentModel;
-using System.ComponentModel.DataAnnotations;
 using System.Data;
 using System.Linq.Expressions;
 using System.Reflection;
@@ -13,7 +14,7 @@ using System.Reflection;
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 
+/// Utility 帮助类
 /// </summary>
 public static class Utility
 {
@@ -55,8 +56,9 @@ public static class Utility
     /// <typeparam name="TModel"></typeparam>
     /// <typeparam name="TValue"></typeparam>
     /// <param name="model"></param>
+    /// <param name="customAttribute"></param>
     /// <returns></returns>
-    public static TValue GetKeyValue<TModel, TValue>(TModel model) => CacheManager.GetKeyValue<TModel, TValue>(model);
+    public static TValue GetKeyValue<TModel, TValue>(TModel model, Type? customAttribute = null) => CacheManager.GetKeyValue<TModel, TValue>(model, customAttribute);
 
     /// <summary>
     /// 
@@ -110,10 +112,28 @@ public static class Utility
     public static Func<IEnumerable<T>, string, SortOrder, IEnumerable<T>> GetSortFunc<T>() => CacheManager.GetSortFunc<T>();
 
     /// <summary>
-    /// 
+    /// 获得 通过排序集合进行排序 Func 方法
     /// </summary>
     /// <returns></returns>
     public static Func<IEnumerable<T>, List<string>, IEnumerable<T>> GetSortListFunc<T>() => CacheManager.GetSortListFunc<T>();
+
+    /// <summary>
+    /// 通过指定程序集获取所有本地化信息键值集合
+    /// </summary>
+    /// <param name="option">JsonLocalizationOptions 实例</param>
+    /// <param name="assembly">Assembly 程序集实例</param>
+    /// <param name="cultureName">cultureName 未空时使用 CultureInfo.CurrentUICulture.Name</param>
+    /// <param name="forceLoad">默认 false 使用缓存值 设置 true 时内部强制重新加载</param>
+    /// <returns></returns>
+    public static IEnumerable<IConfigurationSection> GetJsonStringFromAssembly(JsonLocalizationOptions option, Assembly assembly, string? cultureName = null, bool forceLoad = false) => CacheManager.GetJsonStringFromAssembly(option, assembly, cultureName, forceLoad);
+
+    /// <summary>
+    /// 获取 PlaceHolder 方法
+    /// </summary>
+    /// <typeparam name="TModel">模型类型</typeparam>
+    /// <param name="fieldName">字段名称</param>
+    /// <returns></returns>
+    public static string? GetPlaceHolder<TModel>(string fieldName) => GetPlaceHolder(typeof(TModel), fieldName);
 
     /// <summary>
     /// 获取 PlaceHolder 方法
@@ -283,6 +303,10 @@ public static class Utility
             builder.AddAttribute(2, nameof(Textarea.Value), fieldValue);
             builder.AddAttribute(3, nameof(Textarea.ShowLabelTooltip), item.ShowLabelTooltip);
             builder.AddAttribute(4, "readonly", true);
+            if (item.Rows > 0)
+            {
+                builder.AddAttribute(5, "rows", item.Rows);
+            }
             builder.CloseComponent();
         }
         else
@@ -325,7 +349,7 @@ public static class Utility
             builder.AddAttribute(3, nameof(ValidateBase<string>.ValueChanged), fieldValueChanged);
             builder.AddAttribute(4, nameof(ValidateBase<string>.ValueExpression), valueExpression);
 
-            if (!item.IsEditable(changedType, isSearch))
+            if (!item.CanWrite(model.GetType(), changedType, isSearch))
             {
                 builder.AddAttribute(5, nameof(ValidateBase<string>.IsDisabled), true);
             }
@@ -358,7 +382,7 @@ public static class Utility
         }
 
         // Nullabl<bool?>
-        if (fieldType == typeof(bool?) && lookup == null && item.Items == null)
+        if (item.ComponentType == typeof(Select<bool?>) && fieldType == typeof(bool?) && lookup == null && item.Items == null)
         {
             builder.AddAttribute(10, nameof(Select<bool?>.Items), GetNullableBoolItems(model, fieldName));
         }
@@ -470,7 +494,7 @@ public static class Utility
         }
         else if (fieldType == typeof(bool?))
         {
-            ret = typeof(Select<bool?>);
+            ret = typeof(NullSwitch);
         }
         else
         {
@@ -713,6 +737,21 @@ public static class Utility
     /// <summary>
     /// 获得指定泛型的 IEditorItem 集合
     /// </summary>
+    /// <param name="source"></param>
     /// <returns></returns>
-    public static IEnumerable<IEditorItem> GenerateEditorItems<TModel>() => InternalTableColumn.GetProperties<TModel>();
+    public static IEnumerable<IEditorItem> GenerateEditorItems<TModel>(IEnumerable<ITableColumn>? source = null) => InternalTableColumn.GetProperties<TModel>(source);
+
+    /// <summary>
+    /// 通过指定类型创建 IStringLocalizer 实例
+    /// </summary>
+    /// <typeparam name="TType"></typeparam>
+    /// <returns></returns>
+    public static IStringLocalizer? CreateLocalizer<TType>() => CreateLocalizer(typeof(TType));
+
+    /// <summary>
+    /// 通过指定类型创建 IStringLocalizer 实例
+    /// </summary>
+    /// <param name="type"></param>
+    /// <returns></returns>
+    public static IStringLocalizer? CreateLocalizer(Type type) => CacheManager.CreateLocalizerByType(type);
 }
