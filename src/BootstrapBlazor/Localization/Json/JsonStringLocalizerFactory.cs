@@ -51,6 +51,10 @@ internal class JsonStringLocalizerFactory : ResourceManagerStringLocalizerFactor
         {
             jsonLocalizationOptions.Value.EnableFallbackCulture = op.EnableFallbackCulture;
             jsonLocalizationOptions.Value.FallbackCulture = op.FallbackCulture;
+            if (op.IgnoreLocalizerMissing.HasValue)
+            {
+                jsonLocalizationOptions.Value.IgnoreLocalizerMissing = op.IgnoreLocalizerMissing.Value;
+            }
         }
     }
 
