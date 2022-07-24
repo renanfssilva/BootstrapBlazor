@@ -1990,3 +1990,11 @@ header .bb-fs {
     .menu .nav-link.nav-table:hover {
         color: unset;
     }
+
+.custom-popover {
+    --bs-popover-border-color: var(--bs-primary);
+    --bs-popover-header-bg: var(--bs-primary);
+    --bs-popover-header-color: var(--bs-white);
+    --bs-popover-body-padding-x: 1rem;
+    --bs-popover-body-padding-y: 1rem;
+}
