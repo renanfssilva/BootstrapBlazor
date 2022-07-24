@@ -110,17 +110,17 @@ public sealed partial class NavMenu
 
         item = new DemoMenuItem()
         {
-            Text = Localizer["DataComponents"],
-            Icon = "fa fa-fw fa-database"
-        };
-        AddData(item);
-
-        item = new DemoMenuItem()
-        {
             Text = Localizer["TableComponents"],
             Icon = "fa fa-fw fa-table"
         };
         AddTable(item);
+
+        item = new DemoMenuItem()
+        {
+            Text = Localizer["DataComponents"],
+            Icon = "fa fa-fw fa-database"
+        };
+        AddData(item);
 
         item = new DemoMenuItem()
         {
@@ -743,6 +743,7 @@ public sealed partial class NavMenu
                 Url = "tables/virtualization"
             }
         };
+        item.Class = "nav-table";
         AddBadge(item, count: 1);
     }
 
