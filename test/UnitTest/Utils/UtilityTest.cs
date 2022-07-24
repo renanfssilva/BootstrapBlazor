@@ -152,14 +152,21 @@ public class UtilityTest : BootstrapBlazorTestBase
     {
         var dummy = new Dummy();
         var items = Utility.GetNullableBoolItems(dummy, nameof(Dummy.Complete));
-        Assert.Equal("请选择 ...", items.ElementAt(0).Text);
-        Assert.Equal("True", items.ElementAt(1).Text);
-        Assert.Equal("False", items.ElementAt(2).Text);
+        Assert.Equal("请选择 ...", items[0].Text);
+        Assert.Equal("True", items[1].Text);
+        Assert.Equal("False", items[2].Text);
 
         items = Utility.GetNullableBoolItems(typeof(Dummy), nameof(Dummy.Complete));
-        Assert.Equal("请选择 ...", items.ElementAt(0).Text);
-        Assert.Equal("True", items.ElementAt(1).Text);
-        Assert.Equal("False", items.ElementAt(2).Text);
+        Assert.Equal("请选择 ...", items[0].Text);
+        Assert.Equal("True", items[1].Text);
+        Assert.Equal("False", items[2].Text);
+
+        // 动态类型
+        var dynamicType = EmitHelper.CreateTypeByName("test_type", new MockTableColumn[] { new("Name", typeof(string)) });
+        items = Utility.GetNullableBoolItems(dynamicType!, "Name");
+        Assert.Equal("请选择 ...", items[0].Text);
+        Assert.Equal("True", items[1].Text);
+        Assert.Equal("False", items[2].Text);
     }
 
     [Fact]
