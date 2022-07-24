@@ -503,7 +503,7 @@ internal class CacheManager : ICacheManager
             var exp_p2 = Expression.Parameter(typeof(string));
             var exp_p3 = Expression.Parameter(typeof(IFormatProvider));
             Expression? body = null;
-            if (type.IsSubclassOf(typeof(IFormattable)))
+            if (type.IsAssignableTo(typeof(IFormattable)))
             {
                 // 通过 IFormattable 接口格式化
                 var mi = type.GetMethod("ToString", new Type[] { typeof(string), typeof(IFormatProvider) });
