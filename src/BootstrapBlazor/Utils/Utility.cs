@@ -32,7 +32,7 @@ public static class Utility
     /// <param name="modelType">模型类型</param>
     /// <param name="fieldName">字段名称</param>
     /// <returns></returns>
-    public static string GetDisplayName(Type modelType, string fieldName) => CacheManager.GetDisplayName(modelType, fieldName);
+    public static string GetDisplayName(Type modelType, string fieldName) => CacheManager.GetDisplayName(Nullable.GetUnderlyingType(modelType) ?? modelType, fieldName);
 
     /// <summary>
     /// 获取资源文件中 NullableBoolItemsAttribute 标签名称方法
@@ -40,7 +40,7 @@ public static class Utility
     /// <param name="model">模型实例</param>
     /// <param name="fieldName">字段名称</param>
     /// <returns></returns>
-    public static IEnumerable<SelectedItem> GetNullableBoolItems(object model, string fieldName) => GetNullableBoolItems(model.GetType(), fieldName);
+    public static List<SelectedItem> GetNullableBoolItems(object model, string fieldName) => GetNullableBoolItems(model.GetType(), fieldName);
 
     /// <summary>
     /// 获取资源文件中 NullableBoolItemsAttribute 标签名称方法
@@ -48,7 +48,7 @@ public static class Utility
     /// <param name="modelType">模型实例</param>
     /// <param name="fieldName">字段名称</param>
     /// <returns></returns>
-    public static IEnumerable<SelectedItem> GetNullableBoolItems(Type modelType, string fieldName) => CacheManager.GetNullableBoolItems(modelType, fieldName);
+    public static List<SelectedItem> GetNullableBoolItems(Type modelType, string fieldName) => CacheManager.GetNullableBoolItems(modelType, fieldName);
 
     /// <summary>
     /// 获得 指定模型标记 <see cref="KeyAttribute"/> 的属性值
@@ -126,6 +126,13 @@ public static class Utility
     /// <param name="forceLoad">默认 false 使用缓存值 设置 true 时内部强制重新加载</param>
     /// <returns></returns>
     public static IEnumerable<IConfigurationSection> GetJsonStringFromAssembly(JsonLocalizationOptions option, Assembly assembly, string? cultureName = null, bool forceLoad = false) => CacheManager.GetJsonStringFromAssembly(option, assembly, cultureName, forceLoad);
+
+    /// <summary>
+    /// 通过指定程序集与类型获得 IStringLocalizer 实例
+    /// </summary>
+    /// <param name="assembly"></param>
+    /// <param name="typeName"></param>
+    public static IStringLocalizer? GetStringLocalizerFromService(Assembly assembly, string typeName) => CacheManager.GetStringLocalizerFromService(assembly, typeName);
 
     /// <summary>
     /// 获取 PlaceHolder 方法

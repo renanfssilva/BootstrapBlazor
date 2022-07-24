@@ -11,6 +11,7 @@ using Microsoft.Extensions.Options;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Data;
+using System.Globalization;
 using System.Reflection;
 
 namespace UnitTest.Utils;
@@ -152,14 +153,28 @@ public class UtilityTest : BootstrapBlazorTestBase
     {
         var dummy = new Dummy();
         var items = Utility.GetNullableBoolItems(dummy, nameof(Dummy.Complete));
-        Assert.Equal("请选择 ...", items.ElementAt(0).Text);
-        Assert.Equal("True", items.ElementAt(1).Text);
-        Assert.Equal("False", items.ElementAt(2).Text);
+        Assert.Equal("请选择 ...", items[0].Text);
+        Assert.Equal("True", items[1].Text);
+        Assert.Equal("False", items[2].Text);
 
         items = Utility.GetNullableBoolItems(typeof(Dummy), nameof(Dummy.Complete));
-        Assert.Equal("请选择 ...", items.ElementAt(0).Text);
-        Assert.Equal("True", items.ElementAt(1).Text);
-        Assert.Equal("False", items.ElementAt(2).Text);
+        Assert.Equal("请选择 ...", items[0].Text);
+        Assert.Equal("True", items[1].Text);
+        Assert.Equal("False", items[2].Text);
+
+        // 动态类型
+        var dynamicType = EmitHelper.CreateTypeByName("test_type", new MockTableColumn[] { new("Name", typeof(string)) });
+        items = Utility.GetNullableBoolItems(dynamicType!, "Name");
+        Assert.Equal("请选择 ...", items[0].Text);
+        Assert.Equal("True", items[1].Text);
+        Assert.Equal("False", items[2].Text);
+
+        // 读取资源文件中的配置值
+        var cat = new Cat();
+        items = Utility.GetNullableBoolItems(cat, nameof(cat.Name));
+        Assert.Equal("test-Name-NullValue", items[0].Text);
+        Assert.Equal("True", items[1].Text);
+        Assert.Equal("False", items[2].Text);
     }
 
     [Fact]
@@ -268,8 +283,21 @@ public class UtilityTest : BootstrapBlazorTestBase
         Assert.Equal("Education", dn);
 
         var pi = context.GetItems().First().GetType().GetProperties().FirstOrDefault(i => i.CustomAttributes.Any(a => a.AttributeType == typeof(DescriptionAttribute)));
-        var attr = pi?.GetCustomAttribute<DescriptionAttribute>();
-        Assert.Equal("Test-Desc", attr?.Description);
+        var attr = pi!.GetCustomAttribute<DescriptionAttribute>();
+        Assert.Equal("Test-Desc", attr!.Description);
+
+        // 类 Desc
+        dn = Utility.GetDisplayName(new Cat(), nameof(Cat.Name));
+        Assert.Equal("Cat-Desc", dn);
+
+        dn = Utility.GetDisplayName(typeof(TestEnum), nameof(TestEnum.Name));
+        Assert.Equal("Test-Enum-Name", dn);
+
+        dn = Utility.GetDisplayName(typeof(TestEnum), nameof(TestEnum.Address));
+        Assert.Equal("Test-Enum-Address", dn);
+
+        dn = Utility.GetDisplayName(typeof(Nullable<TestEnum>), nameof(TestEnum.Name));
+        Assert.Equal("Test-Enum-Name", dn);
     }
 
     [Fact]
@@ -379,7 +407,7 @@ public class UtilityTest : BootstrapBlazorTestBase
         Assert.False(condition);
     }
 
-    private class Dummy
+    private class Dummy : IFormattable
     {
         public string? Name { get; set; }
 
@@ -388,6 +416,13 @@ public class UtilityTest : BootstrapBlazorTestBase
         public string Field = "";
 
         public TimeSpan TimeSpan { get; set; }
+
+        public int Id { get; set; }
+
+        public string ToString(string? format, IFormatProvider? formatProvider)
+        {
+            return Id.ToString(format, formatProvider);
+        }
     }
 
     private class MockClone : ICloneable
@@ -529,6 +564,15 @@ public class UtilityTest : BootstrapBlazorTestBase
     }
 
     [Fact]
+    public void GetStringLocalizerFromService_Ok()
+    {
+        // 动态程序集
+        var dynamicType = EmitHelper.CreateTypeByName("test-Type", new MockTableColumn[] { new("Name", typeof(string)) });
+        var localizer = Utility.GetStringLocalizerFromService(dynamicType!.Assembly, dynamicType.Name);
+        Assert.Null(localizer);
+    }
+
+    [Fact]
     public void GetJsonStringConfig_Ok()
     {
         var option = new JsonLocalizationOptions
@@ -580,6 +624,26 @@ public class UtilityTest : BootstrapBlazorTestBase
         Assert.Empty(configs);
     }
 
+    [Fact]
+    public void Format_Ok()
+    {
+        var actual = Utility.Format(new Cat() { Name = "test" }, CultureInfo.CurrentCulture);
+        Assert.Equal("test", actual);
+    }
+
+    [Fact]
+    public void Format_Format()
+    {
+        var actual = Utility.Format(1, "D2");
+        Assert.Equal("01", actual);
+
+        actual = Utility.Format(new Cat(), "D2");
+        Assert.Equal("", actual);
+
+        actual = Utility.Format(new Dummy() { Id = 1 }, "D2");
+        Assert.Equal("01", actual);
+    }
+
     private class MockNullDisplayNameColumn : MockTableColumn, IEditorItem
     {
         public MockNullDisplayNameColumn(string fieldName, Type propertyType) : base(fieldName, propertyType)
@@ -595,12 +659,24 @@ public class UtilityTest : BootstrapBlazorTestBase
         public Foo Foo { get; set; } = new Foo();
 
         [PlaceHolder("Test-PlaceHolder")]
+        [Description("Cat-Desc")]
         public string? Name { get; set; }
 
         public string? PlaceHolder { get; set; }
 
         [CatKey]
         public int Id { get; set; }
+
+        public override string ToString() => Name ?? "";
+    }
+
+    private enum TestEnum
+    {
+        [Description("Test-Enum-Name")]
+        Name,
+
+        [Display(Name = "Test-Enum-Address")]
+        Address
     }
 
     private class CatKeyAttribute : Attribute

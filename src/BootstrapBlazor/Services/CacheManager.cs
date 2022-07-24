@@ -142,7 +142,9 @@ internal class CacheManager : ICacheManager
     /// <param name="assembly"></param>
     /// <param name="typeName"></param>
     /// <returns></returns>
-    public static IStringLocalizer? GetStringLocalizerFromService(Assembly assembly, string typeName) => Instance.GetOrCreate($"{nameof(GetStringLocalizerFromService)}-{CultureInfo.CurrentUICulture.Name}-{assembly.GetName().Name}-{typeName}", entry =>
+    public static IStringLocalizer? GetStringLocalizerFromService(Assembly assembly, string typeName) => assembly.IsDynamic
+        ? null
+        : Instance.GetOrCreate($"{nameof(GetStringLocalizerFromService)}-{CultureInfo.CurrentUICulture.Name}-{assembly.GetName().Name}-{typeName}", entry =>
     {
         IStringLocalizer? ret = null;
         var factories = Instance.Provider.GetServices<IStringLocalizerFactory>();
@@ -158,12 +160,6 @@ internal class CacheManager : ICacheManager
                 }
             }
         }
-
-        if (assembly.IsDynamic)
-        {
-            entry.SetSlidingExpirationForDynamicAssembly();
-        }
-
         return ret;
     });
 
@@ -263,7 +259,7 @@ internal class CacheManager : ICacheManager
         }
     }
 
-    public static IEnumerable<SelectedItem> GetNullableBoolItems(Type modelType, string fieldName)
+    public static List<SelectedItem> GetNullableBoolItems(Type modelType, string fieldName)
     {
         var cacheKey = $"{nameof(GetNullableBoolItems)}-{CultureInfo.CurrentUICulture.Name}-{modelType.FullName}-{fieldName}";
         return Instance.GetOrCreate(cacheKey, entry =>
@@ -321,13 +317,21 @@ internal class CacheManager : ICacheManager
         if (options.ResourceManagerStringLocalizerType != null)
         {
             var localizer = CreateLocalizerByType(options.ResourceManagerStringLocalizerType);
-            var stringLocalizer = localizer?[key];
-            if (stringLocalizer is { ResourceNotFound: false })
-            {
-                dn = stringLocalizer.Value;
-            }
+            dn = GetValueByKey(localizer);
         }
         return dn ?? key;
+
+        [ExcludeFromCodeCoverage]
+        string? GetValueByKey(IStringLocalizer? l)
+        {
+            string? val = null;
+            var stringLocalizer = l?[key];
+            if (stringLocalizer is { ResourceNotFound: false })
+            {
+                val = stringLocalizer.Value;
+            }
+            return val;
+        }
     }
     #endregion
 
@@ -507,7 +511,7 @@ internal class CacheManager : ICacheManager
             var exp_p2 = Expression.Parameter(typeof(string));
             var exp_p3 = Expression.Parameter(typeof(IFormatProvider));
             Expression? body = null;
-            if (type.IsSubclassOf(typeof(IFormattable)))
+            if (type.IsAssignableTo(typeof(IFormattable)))
             {
                 // 通过 IFormattable 接口格式化
                 var mi = type.GetMethod("ToString", new Type[] { typeof(string), typeof(IFormatProvider) });
@@ -518,11 +522,11 @@ internal class CacheManager : ICacheManager
             }
             else
             {
-                // 通过 ToString(string format) 方法格式化
-                var mi = type.GetMethod("ToString", new Type[] { typeof(string) });
+                // 通过 ToString() 方法格式化
+                var mi = type.GetMethod("ToString");
                 if (mi != null)
                 {
-                    body = Expression.Call(Expression.Convert(exp_p1, type), mi, exp_p2);
+                    body = Expression.Call(Expression.Convert(exp_p1, type), mi);
                 }
             }
             return body == null
@@ -555,7 +559,7 @@ internal class CacheManager : ICacheManager
             else
             {
                 // 通过 ToString() 方法格式化
-                mi = type.GetMethod("ToString", new Type[] { typeof(string) });
+                mi = type.GetMethod("ToString");
                 body = Expression.Call(Expression.Convert(exp_p1, type), mi!);
             }
             return Expression.Lambda<Func<object, IFormatProvider?, string>>(body, exp_p1, exp_p2);
