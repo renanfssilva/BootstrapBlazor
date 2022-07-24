@@ -283,8 +283,21 @@ public class UtilityTest : BootstrapBlazorTestBase
         Assert.Equal("Education", dn);
 
         var pi = context.GetItems().First().GetType().GetProperties().FirstOrDefault(i => i.CustomAttributes.Any(a => a.AttributeType == typeof(DescriptionAttribute)));
-        var attr = pi?.GetCustomAttribute<DescriptionAttribute>();
-        Assert.Equal("Test-Desc", attr?.Description);
+        var attr = pi!.GetCustomAttribute<DescriptionAttribute>();
+        Assert.Equal("Test-Desc", attr!.Description);
+
+        // 类 Desc
+        dn = Utility.GetDisplayName(new Cat(), nameof(Cat.Name));
+        Assert.Equal("Cat-Desc", dn);
+
+        dn = Utility.GetDisplayName(typeof(TestEnum), nameof(TestEnum.Name));
+        Assert.Equal("Test-Enum-Name", dn);
+
+        dn = Utility.GetDisplayName(typeof(TestEnum), nameof(TestEnum.Address));
+        Assert.Equal("Test-Enum-Address", dn);
+
+        dn = Utility.GetDisplayName(typeof(Nullable<TestEnum>), nameof(TestEnum.Name));
+        Assert.Equal("Test-Enum-Name", dn);
     }
 
     [Fact]
@@ -646,6 +659,7 @@ public class UtilityTest : BootstrapBlazorTestBase
         public Foo Foo { get; set; } = new Foo();
 
         [PlaceHolder("Test-PlaceHolder")]
+        [Description("Cat-Desc")]
         public string? Name { get; set; }
 
         public string? PlaceHolder { get; set; }
@@ -654,6 +668,15 @@ public class UtilityTest : BootstrapBlazorTestBase
         public int Id { get; set; }
 
         public override string ToString() => Name ?? "";
+    }
+
+    private enum TestEnum
+    {
+        [Description("Test-Enum-Name")]
+        Name,
+
+        [Display(Name = "Test-Enum-Address")]
+        Address
     }
 
     private class CatKeyAttribute : Attribute
