@@ -514,11 +514,11 @@ internal class CacheManager : ICacheManager
             }
             else
             {
-                // 通过 ToString(string format) 方法格式化
-                var mi = type.GetMethod("ToString", new Type[] { typeof(string) });
+                // 通过 ToString() 方法格式化
+                var mi = type.GetMethod("ToString");
                 if (mi != null)
                 {
-                    body = Expression.Call(Expression.Convert(exp_p1, type), mi, exp_p2);
+                    body = Expression.Call(Expression.Convert(exp_p1, type), mi);
                 }
             }
             return body == null
