@@ -287,6 +287,9 @@ public class UtilityTest : BootstrapBlazorTestBase
 
         dn = Utility.GetDisplayName(typeof(TestEnum), nameof(TestEnum.Address));
         Assert.Equal("Test-Enum-Address", dn);
+
+        dn = Utility.GetDisplayName(typeof(Nullable<TestEnum>), nameof(TestEnum.Name));
+        Assert.Equal("Test-Enum-Name", dn);
     }
 
     [Fact]
