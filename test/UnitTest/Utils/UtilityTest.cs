@@ -611,6 +611,12 @@ public class UtilityTest : BootstrapBlazorTestBase
         Assert.Empty(configs);
     }
 
+    [Fact]
+    public void Format_Ok()
+    {
+        var actual = Utility.Format(new Cat() { Name = "test" }, CultureInfo.CurrentCulture);
+        Assert.Equal("test", actual);
+    }
     private class MockNullDisplayNameColumn : MockTableColumn, IEditorItem
     {
         public MockNullDisplayNameColumn(string fieldName, Type propertyType) : base(fieldName, propertyType)
