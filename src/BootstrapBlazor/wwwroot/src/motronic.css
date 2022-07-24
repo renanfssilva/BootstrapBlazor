@@ -40,17 +40,10 @@
 .card,
 .toast,
 .modal-content,
-.popover,
 .form-select {
     border-radius: var(--bb-border-radius);
 }
 
-.popover,
-.dropdown-menu {
-    border: 1px solid var(--bs-secondary);
-}
-
-.popover-header,
 .table-filter .card-header {
     border-bottom: 1px solid var(--bs-secondary);
     background-color: var(--bs-secondary);
@@ -60,52 +53,13 @@
     border-bottom-color: var(--bs-secondary);
 }
 
-.picker-panel-footer,
-.popover-body {
+.picker-panel-footer {
     border-bottom-left-radius: var(--bb-border-radius);
     border-bottom-right-radius: var(--bb-border-radius);
 }
 
-.bs-popover-auto[data-popper-placement^=bottom].has-header > .popover-arrow::after,
-.bs-popover-bottom.has-header > .popover-arrow::after,
 .table-filter .card-arrow:before {
     border-bottom-color: var(--bs-secondary);
-}
-
-.bs-popover-auto[data-popper-placement^=top] > .popover-arrow::before, .bs-popover-top > .popover-arrow::before {
-    border-top-color: var(--bs-secondary);
-}
-
-.bs-popover-top > .popover-arrow::after, .bs-popover-auto[data-popper-placement^=top] > .popover-arrow::after {
-    border-top-color: #fff;
-}
-
-.bs-popover-end > .popover-arrow::before, .bs-popover-auto[data-popper-placement^=right] > .popover-arrow::before {
-    border-right-color: var(--bs-secondary);
-}
-
-.bs-popover-end > .popover-arrow::after, .bs-popover-auto[data-popper-placement^=right] > .popover-arrow::after {
-    border-right-color: #fff;
-}
-
-.bs-popover-bottom > .popover-arrow::before, .bs-popover-auto[data-popper-placement^=bottom] > .popover-arrow::before {
-    border-bottom-color: var(--bs-secondary);
-}
-
-.bs-popover-bottom > .popover-arrow::after, .bs-popover-auto[data-popper-placement^=bottom] > .popover-arrow::after {
-    border-bottom-color: #fff;
-}
-
-.bs-popover-start > .popover-arrow::before, .bs-popover-auto[data-popper-placement^=left] > .popover-arrow::before {
-    border-left-color: var(--bs-secondary);
-}
-
-.bs-popover-start > .popover-arrow::after, .bs-popover-auto[data-popper-placement^=left] > .popover-arrow::after {
-    border-left-color: #fff;
-}
-
-.bs-popover-bottom .popover-header::before, .bs-popover-auto[data-popper-placement^=bottom] .popover-header::before {
-    border-bottom: 1px solid var(--bs-secondary);
 }
 
 .btn {
