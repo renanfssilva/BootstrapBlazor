@@ -317,13 +317,21 @@ internal class CacheManager : ICacheManager
         if (options.ResourceManagerStringLocalizerType != null)
         {
             var localizer = CreateLocalizerByType(options.ResourceManagerStringLocalizerType);
-            var stringLocalizer = localizer?[key];
-            if (stringLocalizer is { ResourceNotFound: false })
-            {
-                dn = stringLocalizer.Value;
-            }
+            dn = GetValueByKey(localizer);
         }
         return dn ?? key;
+
+        [ExcludeFromCodeCoverage]
+        string? GetValueByKey(IStringLocalizer? l)
+        {
+            string? val = null;
+            var stringLocalizer = l?[key];
+            if (stringLocalizer is { ResourceNotFound: false })
+            {
+                val = stringLocalizer.Value;
+            }
+            return val;
+        }
     }
     #endregion
 
