@@ -11,6 +11,7 @@ using Microsoft.Extensions.Options;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Data;
+using System.Globalization;
 using System.Reflection;
 
 namespace UnitTest.Utils;
@@ -393,7 +394,7 @@ public class UtilityTest : BootstrapBlazorTestBase
         Assert.False(condition);
     }
 
-    private class Dummy
+    private class Dummy : IFormattable
     {
         public string? Name { get; set; }
 
@@ -402,6 +403,13 @@ public class UtilityTest : BootstrapBlazorTestBase
         public string Field = "";
 
         public TimeSpan TimeSpan { get; set; }
+
+        public int Id { get; set; }
+
+        public string ToString(string? format, IFormatProvider? formatProvider)
+        {
+            return Id.ToString(format, formatProvider);
+        }
     }
 
     private class MockClone : ICloneable
@@ -624,6 +632,8 @@ public class UtilityTest : BootstrapBlazorTestBase
 
         [CatKey]
         public int Id { get; set; }
+
+        public override string ToString() => Name ?? "";
     }
 
     private class CatKeyAttribute : Attribute
