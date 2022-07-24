@@ -1,7 +1,7 @@
 <Project>
 
-  <Target Condition="'$(Configuration)'=='Debug'" Name="PreBuild" BeforeTargets="PreBuildEvent">
-    <Exec Command="dotnet tool run bundle --no-color" />
-  </Target>
+  <ItemGroup>
+    <PackageReference Include="BuildBundlerMinifierPlus2022" Version="5.2.2" Condition="'$(Configuration)'=='Debug'" />
+  </ItemGroup>
 
 </Project>
