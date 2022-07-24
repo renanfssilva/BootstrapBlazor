@@ -551,7 +551,7 @@ internal class CacheManager : ICacheManager
             else
             {
                 // 通过 ToString() 方法格式化
-                mi = type.GetMethod("ToString", new Type[] { typeof(string) });
+                mi = type.GetMethod("ToString");
                 body = Expression.Call(Expression.Convert(exp_p1, type), mi!);
             }
             return Expression.Lambda<Func<object, IFormatProvider?, string>>(body, exp_p1, exp_p2);
