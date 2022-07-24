@@ -26,7 +26,7 @@
             $submit.trigger('click');
             $submit.remove();
         },
-        bb_popover: function (id, method, title, content, placement, html, trigger) {
+        bb_popover: function (id, method, title, content, placement, html, trigger, css) {
             var ele = document.getElementById(id);
             var instance = bootstrap.Popover.getInstance(ele);
             if (instance) {
@@ -34,6 +34,9 @@
             }
             if (method !== 'dispose') {
                 var op = { html, sanitize: false, title, content, placement, trigger };
+                if (css !== '') {
+                    op.customClass = css;
+                }
                 instance = new bootstrap.Popover(ele, op);
                 if (method !== '') {
                     $(ele).popover(method);
