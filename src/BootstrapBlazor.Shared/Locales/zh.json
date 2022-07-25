@@ -2606,7 +2606,9 @@
     "WithIconUsageText": "带 Icon",
     "IntroText3": "表示某种状态时提升可读性。",
     "ShowBarUsageText": "显示左侧 Bar",
-    "IntroText4": "作为 <code>Tip</code> 使用"
+    "IntroText4": "作为 <code>Tip</code> 使用",
+    "ShowBorderTitle": "边框效果",
+    "ShowBorderIntro": "设置 <code>ShowBorder=\"true\"</code> 开启边框效果",
   },
   "BootstrapBlazor.Shared.Samples.QRCodes": {
     "Title": "QRCode 二维码",
