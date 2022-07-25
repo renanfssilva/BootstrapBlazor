@@ -2602,7 +2602,11 @@
     "WithIconUsageText": "With Icon",
     "IntroText3": "Displaying an icon improves readability.",
     "ShowBarUsageText": "With Bar",
-    "IntroText4": "Show <code>Tip</code>"
+    "IntroText4": "Show <code>Tip</code>",
+    "ShowBorderTitle": "Border",
+    "ShowBorderIntro": "Set <code>ShowBorder=\"true\"</code> show border",
+    "ShowShadowTitle": "Shadow",
+    "ShowShadowIntro": "Set <code>ShowShadow=\"true\"</code> Show shadow"
   },
   "BootstrapBlazor.Shared.Samples.QRCodes": {
     "Title": "QRCode",
