@@ -308,9 +308,6 @@ public partial class Table<TItem>
                 SelectedRows.Add(val);
             }
             await OnSelectedRowsChanged();
-
-            // 更新 设置选中状态
-            StateHasChanged();
         }
 
         if (OnClickRowCallback != null)
@@ -324,6 +321,10 @@ public partial class Table<TItem>
         if (SelectedRowsChanged.HasDelegate)
         {
             await SelectedRowsChanged.InvokeAsync(SelectedRows);
+        }
+        else
+        {
+            StateHasChanged();
         }
     }
 
@@ -356,15 +357,10 @@ public partial class Table<TItem>
             TableRenderMode.Table => TableRenderMode.CardView,
             _ => TableRenderMode.Table
         };
-
         StateHasChanged();
     }
 
-    /// <summary>
-    /// 查询按钮调用此方法
-    /// </summary>
-    /// <returns></returns>
-    public async Task QueryAsync()
+    private async Task QueryAsync(bool shouldRender)
     {
         if (ScrollMode == ScrollMode.Virtual && VirtualizeElement != null)
         {
@@ -376,8 +372,18 @@ public partial class Table<TItem>
             await QueryData();
             await InternalToggleLoading(false);
         }
-        StateHasChanged();
+
+        if (shouldRender)
+        {
+            StateHasChanged();
+        }
     }
+
+    /// <summary>
+    /// 查询按钮调用此方法
+    /// </summary>
+    /// <returns></returns>
+    public Task QueryAsync() => QueryAsync(true);
 
     /// <summary>
     /// 显示/隐藏 Loading 遮罩
@@ -418,16 +424,11 @@ public partial class Table<TItem>
             {
                 // 动态数据
                 QueryItems = DynamicContext.GetItems().Cast<TItem>();
+                TotalCount = QueryItems.Count();
+                RowsCache = null;
 
                 // 设置默认选中行
-                SelectedRows.Clear();
-                if (DynamicContext.OnGetSelectedRows != null)
-                {
-                    SelectedRows.AddRange(DynamicContext.OnGetSelectedRows().Cast<TItem>());
-                }
-                TotalCount = QueryItems.Count();
-
-                RowsCache = null;
+                ProcessSelectedRows();
             }
             else
             {
@@ -438,6 +439,8 @@ public partial class Table<TItem>
         {
             RowsCache = null;
         }
+
+        void ProcessSelectedRows() => QueryItems.Where(i => SelectedRows.Any(row => ComparerItem(i, row))).ToList();
 
         async Task OnQuery()
         {
@@ -487,19 +490,6 @@ public partial class Table<TItem>
 
             // 更新数据后清楚缓存防止新数据不显示
             RowsCache = null;
-
-            void ProcessSelectedRows()
-            {
-                var rows = new List<TItem>();
-                foreach (var row in SelectedRows)
-                {
-                    if (QueryItems.Any(i => ComparerItem(i, row)))
-                    {
-                        rows.Add(row);
-                    }
-                }
-                SelectedRows = rows;
-            }
 
             void ProcessData(QueryData<TItem> queryData, QueryPageOptions queryOption)
             {
