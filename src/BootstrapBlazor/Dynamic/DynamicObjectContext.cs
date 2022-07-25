@@ -93,7 +93,7 @@ public abstract class DynamicObjectContext : IDynamicObjectContext
     /// <summary>
     /// 获得所有选中行回调委托
     /// </summary>
-    public Func<IEnumerable<IDynamicObject>>? OnGetSelectedRows { get; set; }
+    public Func<IEnumerable<IDynamicObject>, IEnumerable<IDynamicObject>>? OnGetSelectedRows { get; set; }
 
     /// <summary>
     /// 获得选中行比对回调方法
