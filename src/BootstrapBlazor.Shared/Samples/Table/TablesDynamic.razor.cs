@@ -130,6 +130,8 @@ public partial class TablesDynamic
                 return Task.CompletedTask;
             }
         };
+
+        DataTableDynamicContext.OnGetSelectedRows = rows => DataTableDynamicContext.GetItems().Where(row => rows.Any(i => i.GetValue("Id")!.ToString() == row.GetValue("Id")!.ToString()));
     }
 
     private void InitDataTable()
