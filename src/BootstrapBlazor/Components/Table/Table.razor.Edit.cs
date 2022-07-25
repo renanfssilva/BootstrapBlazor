@@ -420,10 +420,13 @@ public partial class Table<TItem>
                 QueryItems = DynamicContext.GetItems().Cast<TItem>();
 
                 // 设置默认选中行
-                SelectedRows.Clear();
                 if (DynamicContext.OnGetSelectedRows != null)
                 {
-                    SelectedRows.AddRange(DynamicContext.OnGetSelectedRows().Cast<TItem>());
+                    SelectedRows = DynamicContext.OnGetSelectedRows(SelectedRows.Cast<IDynamicObject>()).Cast<TItem>().ToList();
+                }
+                else
+                {
+                    SelectedRows.Clear();
                 }
                 TotalCount = QueryItems.Count();
 
