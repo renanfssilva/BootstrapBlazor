@@ -440,7 +440,7 @@ public partial class Table<TItem>
             RowsCache = null;
         }
 
-        void ProcessSelectedRows() => QueryItems.Where(i => SelectedRows.Any(row => ComparerItem(i, row))).ToList();
+        void ProcessSelectedRows() => QueryItems?.Where(i => SelectedRows.Any(row => ComparerItem(i, row))).ToList();
 
         async Task OnQuery()
         {
