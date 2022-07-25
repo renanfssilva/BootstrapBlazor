@@ -84,8 +84,8 @@ public class DataTableDynamicContextTest : BootstrapBlazorTestBase
         var fooData = GenerateDataTable(localizer);
         var context = new DataTableDynamicContext(fooData);
         var items = context.GetItems().Take(1);
-        context.OnGetSelectedRows = () => items;
-        Assert.Equal(items, context.OnGetSelectedRows());
+        context.OnGetSelectedRows = _ => items;
+        Assert.Equal(items, context.OnGetSelectedRows(Enumerable.Empty<IDynamicObject>()));
     }
 
     [Fact]
