@@ -188,13 +188,12 @@ internal class CacheManager : ICacheManager
         {
             cultureName ??= CultureInfo.CurrentUICulture.Name;
             var key = $"{nameof(GetJsonStringByTypeName)}-{assembly.GetName().Name}-{cultureName}";
+            var typeKey = $"{key}-{typeName}";
             if (forceLoad)
             {
                 Instance.Cache.Remove(key);
+                Instance.Cache.Remove(typeKey);
             }
-
-            // 建立 Type 缓存
-            var typeKey = $"{key}-{typeName}";
             return Instance.GetOrCreate(typeKey, entry =>
             {
                 var sections = Instance.GetOrCreate(key, entry => option.GetJsonStringFromAssembly(assembly, cultureName));
