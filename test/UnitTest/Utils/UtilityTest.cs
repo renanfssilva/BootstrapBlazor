@@ -582,8 +582,8 @@ public class UtilityTest : BootstrapBlazorTestBase
                 "zh-CN.json"
             }
         };
-        var localizedStrings = Utility.GetJsonStringByTypeName(option, this.GetType().Assembly, "BootstrapBlazor.Shared.Foo", null, true);
-        Assert.NotEmpty(localizedStrings);
+        var localizedStrings = Utility.GetJsonStringByTypeName(option, this.GetType().Assembly, "BootstrapBlazor.Shared.Foo", "zh-CN", true);
+        Assert.Equal("Test-Name", localizedStrings.First(i => i.Name == "Name").Value);
     }
 
     [Fact]
