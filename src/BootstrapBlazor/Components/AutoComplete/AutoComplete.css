@@ -4,6 +4,9 @@
     --bb-ac-menu-left: 0;
     --bb-ac-menu-right: 0;
     --bb-ac-menu-max-height: 300px;
+    --bb-ac-menu-shadow: 0 2px 8px rgba(0, 0, 0, 0.176);
+    --bb-ac-menu-spin-top: 10.5px;
+    --bb-ac-menu-spin-right: .5rem;
     position: relative;
 }
 
@@ -16,14 +19,14 @@
         left: var(--bb-ac-menu-left);
         right: var(--bb-ac-menu-right);
         max-height: var(--bb-ac-menu-max-height);
+        box-shadow: var(--bb-ac-menu-shadow);
         overflow: auto;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.176);
     }
 
     .auto-complete .fa-spin {
         position: absolute;
-        top: 10.5px;
-        right: 8px;
+        top: var(--bb-ac-menu-spin-top);
+        right: var(--bb-ac-menu-spin-right);
         display: none;
     }
 
