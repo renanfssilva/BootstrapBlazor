@@ -34,16 +34,6 @@
     --bb-bg-disabled: #f5f8fa;
 }
 
-.btn,
-.form-control,
-.alert,
-.card,
-.toast,
-.modal-content,
-.form-select {
-    border-radius: var(--bs-border-radius);
-}
-
 .table-filter .card-header {
     border-bottom: 1px solid var(--bs-secondary);
     background-color: var(--bs-secondary);
