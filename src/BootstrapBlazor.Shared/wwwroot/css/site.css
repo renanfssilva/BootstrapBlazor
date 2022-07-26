@@ -1649,6 +1649,9 @@ section {
 }
 
 .btn-theme {
+    --bs-btn-bg: #034995;
+    --bs-btn-hover-bg: #034995;
+    --bs-btn-active-bg: #034995;
     width: 40px;
     height: 40px;
     border-radius: 50% !important;
@@ -1657,7 +1660,6 @@ section {
     z-index: 12;
     right: 1rem;
     bottom: 9rem;
-    background-color: #034995;
     padding: 11px;
 }
 
