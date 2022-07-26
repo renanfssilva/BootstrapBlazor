@@ -15,7 +15,7 @@ public partial class Alert
     protected override string? ClassName => CssBuilder.Default(base.ClassName)
         .AddClass("d-none", !IsShown)
         .AddClass("shadow", ShowShadow)
-        .AddClass($"border-{Color.ToDescriptionString()}", ShowBorder)
+        .AddClass($"border-{Color.ToDescriptionString()}", ShowBorder || ShowBar)
         .Build();
 
     private bool IsShown { get; set; } = true;
