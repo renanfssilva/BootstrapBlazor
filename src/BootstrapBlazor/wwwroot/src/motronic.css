@@ -30,7 +30,7 @@
     --bs-black-rgb: 0,0,0;
     --bs-body-rgb: 24,28,50;
     --bs-body-color: #181C32;
-    --bb-border-radius: .475rem;
+    --bs-border-radius: .475rem;
     --bb-bg-disabled: #f5f8fa;
 }
 
@@ -41,7 +41,7 @@
 .toast,
 .modal-content,
 .form-select {
-    border-radius: var(--bb-border-radius);
+    border-radius: var(--bs-border-radius);
 }
 
 .table-filter .card-header {
@@ -54,8 +54,8 @@
 }
 
 .picker-panel-footer {
-    border-bottom-left-radius: var(--bb-border-radius);
-    border-bottom-right-radius: var(--bb-border-radius);
+    border-bottom-left-radius: var(--bs-border-radius);
+    border-bottom-right-radius: var(--bs-border-radius);
 }
 
 .table-filter .card-arrow:before {
@@ -704,13 +704,13 @@
 }
 
 .page-item:first-child .page-link {
-    border-top-left-radius: var(--bb-border-radius);
-    border-bottom-left-radius: var(--bb-border-radius);
+    border-top-left-radius: var(--bs-border-radius);
+    border-bottom-left-radius: var(--bs-border-radius);
 }
 
 .page-item:last-child .page-link {
-    border-top-right-radius: var(--bb-border-radius);
-    border-bottom-right-radius: var(--bb-border-radius);
+    border-top-right-radius: var(--bs-border-radius);
+    border-bottom-right-radius: var(--bs-border-radius);
 }
 
 .page-link:hover {
@@ -785,5 +785,5 @@
 }
 
     .card-header:first-child {
-        border-radius: var(--bb-border-radius) var(--bb-border-radius) 0 0;
+        border-radius: var(--bs-border-radius) var(--bs-border-radius) 0 0;
     }
