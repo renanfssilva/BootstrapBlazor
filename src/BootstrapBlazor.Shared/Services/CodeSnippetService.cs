@@ -5,6 +5,7 @@
 using BootstrapBlazor.Components;
 using BootstrapBlazor.Localization.Json;
 using BootstrapBlazor.Shared.Extensions;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 
 namespace BootstrapBlazor.Shared.Services;
@@ -160,27 +161,19 @@ class CodeSnippetService
         if (Path.GetExtension(codeFile) == ".razor")
         {
             // 将资源文件信息替换
-            GetLocalizers().ForEach(kv =>
-            {
-                payload = payload.Replace($"@(((MarkupString)Localizer[\"{kv.Key}\"].Value).ToString())", kv.Value);
-                payload = payload.Replace($"@((MarkupString)Localizer[\"{kv.Key}\"].Value)", kv.Value);
-                payload = payload.Replace($"@Localizer[\"{kv.Key}\"]", kv.Value);
-            });
-            payload = payload.Replace("@@", "@");
-            payload = payload.Replace("&lt;", "<");
-            payload = payload.Replace("&gt;", ">");
+            CacheManager.GetLocalizedStrings(codeFile, LocalizerOptions).ToList().ForEach(ReplacePayload);
+            payload = payload.Replace("@@", "@")
+                .Replace("&lt;", "<")
+                .Replace("&gt;", ">");
         }
         return payload;
 
-        List<KeyValuePair<string, string>> GetLocalizers() => CacheManager.GetLocalizers(codeFile, entry =>
+        void ReplacePayload(LocalizedString l)
         {
-            var typeName = Path.GetFileNameWithoutExtension(codeFile);
-            var localizedStrings = Utility.GetJsonStringByTypeName(LocalizerOptions, typeof(CodeSnippetService).Assembly, $"BootstrapBlazor.Shared.Samples.{typeName}");
-            return localizedStrings.SelectMany(c => new KeyValuePair<string, string>[]
-            {
-                new KeyValuePair<string, string>(c.Name, c.Value)
-            }).ToList();
-        });
+            payload = payload.Replace($"@(((MarkupString)Localizer[\"{l.Name}\"].Value).ToString())", l.Value)
+                .Replace($"@((MarkupString)Localizer[\"{l.Name}\"].Value)", l.Value)
+                .Replace($"@Localizer[\"{l.Name}\"]", l.Value);
+        }
     });
 
     private async Task<string> ReadFileTextAsync(string codeFile)
