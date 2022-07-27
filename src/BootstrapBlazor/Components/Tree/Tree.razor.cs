@@ -7,7 +7,7 @@ namespace BootstrapBlazor.Components;
 /// <summary>
 /// Tree 组件
 /// </summary>
-public partial class Tree
+public partial class Tree<TItem>
 {
     /// <summary>
     /// 获得/设置 Tree 组件实例引用
@@ -36,7 +36,7 @@ public partial class Tree
     /// </summary>
     /// <param name="item"></param>
     /// <returns></returns>
-    private static string? GetIconClassString(TreeItem item) => CssBuilder.Default("tree-icon")
+    private static string? GetIconClassString(TreeItem<TItem> item) => CssBuilder.Default("tree-icon")
         .AddClass(item.Icon)
         .Build();
 
@@ -45,9 +45,9 @@ public partial class Tree
     /// </summary>
     /// <param name="item"></param>
     /// <returns></returns>
-    private static string? GetCaretClassString(TreeItem item) => CssBuilder.Default("fa fa-caret-right")
-        .AddClass("invisible", !item.HasChildNode && !item.Items.Any())
-        .AddClass("fa-rotate-90", !item.IsCollapsed)
+    private static string? GetCaretClassString(TreeItem<TItem> item) => CssBuilder.Default("fa fa-caret-right")
+        .AddClass("invisible", !item.HasChildren && !item.Items.Any())
+        .AddClass("fa-rotate-90", item.IsExpand)
         .Build();
 
     /// <summary>
@@ -55,7 +55,7 @@ public partial class Tree
     /// </summary>
     /// <param name="item"></param>
     /// <returns></returns>
-    private string? GetItemClassString(TreeItem item) => CssBuilder.Default("tree-item")
+    private string? GetItemClassString(TreeItem<TItem> item) => CssBuilder.Default("tree-item")
         .AddClass("active", ActiveItem == item)
         .Build();
 
@@ -64,15 +64,15 @@ public partial class Tree
     /// </summary>
     /// <param name="item"></param>
     /// <returns></returns>
-    private static string? GetTreeNodeClassString(TreeItem item) => CssBuilder.Default("tree-ul")
-        .AddClass("show", !item.IsCollapsed)
+    private static string? GetTreeNodeClassString(TreeItem<TItem> item) => CssBuilder.Default("tree-ul")
+        .AddClass("show", item.IsExpand)
         .Build();
 
     /// <summary>
     /// 获得/设置 选中节点 默认 null
     /// </summary>
     [Parameter]
-    public TreeItem? ActiveItem { get; set; }
+    public TreeItem<TItem>? ActiveItem { get; set; }
 
     /// <summary>
     /// 获得/设置 是否为手风琴效果 默认为 false
@@ -97,7 +97,7 @@ public partial class Tree
     /// </summary>
     [Parameter]
     [NotNull]
-    public List<TreeItem>? Items { get; set; }
+    public IEnumerable<TreeItem<TItem>>? Items { get; set; }
 
     /// <summary>
     /// 获得/设置 是否显示 CheckBox 默认 false 不显示
@@ -121,19 +121,19 @@ public partial class Tree
     /// 获得/设置 树形控件节点点击时回调委托
     /// </summary>
     [Parameter]
-    public Func<TreeItem, Task>? OnTreeItemClick { get; set; }
+    public Func<TreeItem<TItem>, Task>? OnTreeItemClick { get; set; }
 
     /// <summary>
     /// 获得/设置 树形控件节点选中时回调委托
     /// </summary>
     [Parameter]
-    public Func<List<TreeItem>, Task>? OnTreeItemChecked { get; set; }
+    public Func<List<TreeItem<TItem>>, Task>? OnTreeItemChecked { get; set; }
 
     /// <summary>
     /// 获得/设置 节点展开前回调委托
     /// </summary>
     [Parameter]
-    public Func<TreeItem, Task>? OnExpandNode { get; set; }
+    public Func<TreeItem<TItem>, Task>? OnExpandNode { get; set; }
 
     /// <summary>
     /// OnInitialized 方法
@@ -152,15 +152,7 @@ public partial class Tree
     {
         base.OnParametersSet();
 
-        //if (ActiveItem != null)
-        //{
-        //    var item = ActiveItem;
-        //    while (item.Parent != null)
-        //    {
-        //        item.Parent.IsExpanded = true;
-        //        item = item.Parent;
-        //    }
-        //}
+        Items ??= Enumerable.Empty<TreeItem<TItem>>();
     }
 
     /// <summary>
@@ -182,7 +174,7 @@ public partial class Tree
     /// 选中节点时触发此方法
     /// </summary>
     /// <returns></returns>
-    private async Task OnClick(TreeItem item)
+    private async Task OnClick(TreeItem<TItem> item)
     {
         ActiveItem = item;
         if (ClickToggleNode)
@@ -202,8 +194,7 @@ public partial class Tree
         else if (ShowCheckbox)
         {
             item.Checked = !item.Checked;
-            var status = item.Checked ? CheckboxState.Checked : CheckboxState.UnChecked;
-            await OnStateChanged(status, item);
+            await OnStateChanged(item);
         }
     }
 
@@ -211,16 +202,16 @@ public partial class Tree
     /// 更改节点是否展开方法
     /// </summary>
     /// <param name="item"></param>
-    private async Task OnExpandRowAsync(TreeItem item)
+    private async Task OnExpandRowAsync(TreeItem<TItem> item)
     {
         if (IsAccordion)
         {
-            foreach (var rootNode in Items.Where(p => !p.IsCollapsed && p != item))
+            foreach (var rootNode in Items.Where(p => p.IsExpand && p != item))
             {
-                rootNode.IsCollapsed = true;
+                rootNode.IsExpand = false;
             }
         }
-        item.IsCollapsed = !item.IsCollapsed;
+        item.IsExpand = !item.IsExpand;
         if (OnExpandNode != null)
         {
             await OnExpandNode(item);
@@ -230,10 +221,9 @@ public partial class Tree
     /// <summary>
     /// 节点 Checkbox 状态改变时触发此方法
     /// </summary>
-    /// <param name="state"></param>
     /// <param name="item"></param>
     /// <returns></returns>
-    private async Task OnStateChanged(CheckboxState state, TreeItem item)
+    private async Task OnStateChanged(TreeItem<TItem> item)
     {
         // 向下级联操作
         item.CascadeSetCheck(item.Checked);
@@ -248,14 +238,14 @@ public partial class Tree
     /// 获得 所有选中节点集合
     /// </summary>
     /// <returns></returns>
-    public IEnumerable<TreeItem> GetCheckedItems() => Items.Aggregate(new List<TreeItem>(), (t, item) =>
+    public IEnumerable<TreeItem<TItem>> GetCheckedItems() => Items.Aggregate(new List<TreeItem<TItem>>(), (t, item) =>
     {
         t.Add(item);
         t.AddRange(item.GetAllSubItems());
         return t;
     }).Where(i => i.Checked);
 
-    private async Task OnRadioClick(TreeItem item)
+    private async Task OnRadioClick(TreeItem<TItem> item)
     {
         if (ActiveItem != null)
         {
@@ -267,11 +257,11 @@ public partial class Tree
         // 其他设置为 false
         if (OnTreeItemChecked != null)
         {
-            await OnTreeItemChecked(new List<TreeItem> { item });
+            await OnTreeItemChecked(new List<TreeItem<TItem>> { item });
         }
     }
 
-    private static CheckboxState CheckState(TreeItem item)
+    private static CheckboxState CheckState(TreeItem<TItem> item)
     {
         return item.Checked ? CheckboxState.Checked : CheckboxState.UnChecked;
     }
