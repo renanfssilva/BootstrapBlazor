@@ -9,7 +9,7 @@ namespace BootstrapBlazor.Components;
 /// <summary>
 /// MenuItem 组件
 /// </summary>
-public class MenuItem : NodeItem
+public class MenuItem : NavigationNode
 {
     /// <summary>
     /// 获得 父级菜单
@@ -40,6 +40,11 @@ public class MenuItem : NodeItem
     /// 获得 当前菜单所在层次 从 0 开始
     /// </summary>
     public int Indent { get; private set; }
+
+    /// <summary>
+    /// 获得/设置 子组件模板 默认为 null
+    /// </summary>
+    public RenderFragment? Template { get; set; }
 
     /// <summary>
     /// 默认构造函数
