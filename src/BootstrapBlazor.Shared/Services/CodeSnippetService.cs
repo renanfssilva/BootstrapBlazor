@@ -175,14 +175,11 @@ class CodeSnippetService
         List<KeyValuePair<string, string>> GetLocalizers() => CacheManager.GetLocalizers(codeFile, entry =>
         {
             var typeName = Path.GetFileNameWithoutExtension(codeFile);
-            var sections = Utility.GetJsonStringFromAssembly(LocalizerOptions, typeof(CodeSnippetService).Assembly);
-            var v = sections.FirstOrDefault(s => $"BootstrapBlazor.Shared.Samples.{typeName}".Equals(s.Key, StringComparison.OrdinalIgnoreCase))?
-                .GetChildren()
-                .SelectMany(c => new KeyValuePair<string, string>[]
-                {
-                    new KeyValuePair<string, string>(c.Key, c.Value)
-                }).ToList();
-            return v ?? new List<KeyValuePair<string, string>>();
+            var localizedStrings = Utility.GetJsonStringFromAssembly(LocalizerOptions, typeof(CodeSnippetService).Assembly, $"BootstrapBlazor.Shared.Samples.{typeName}");
+            return localizedStrings.SelectMany(c => new KeyValuePair<string, string>[]
+            {
+                new KeyValuePair<string, string>(c.Name, c.Value)
+            }).ToList();
         });
     });
 
