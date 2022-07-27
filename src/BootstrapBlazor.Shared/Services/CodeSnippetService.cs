@@ -175,7 +175,7 @@ class CodeSnippetService
         List<KeyValuePair<string, string>> GetLocalizers() => CacheManager.GetLocalizers(codeFile, entry =>
         {
             var typeName = Path.GetFileNameWithoutExtension(codeFile);
-            var localizedStrings = Utility.GetJsonStringFromAssembly(LocalizerOptions, typeof(CodeSnippetService).Assembly, $"BootstrapBlazor.Shared.Samples.{typeName}");
+            var localizedStrings = Utility.GetJsonStringByTypeName(LocalizerOptions, typeof(CodeSnippetService).Assembly, $"BootstrapBlazor.Shared.Samples.{typeName}");
             return localizedStrings.SelectMany(c => new KeyValuePair<string, string>[]
             {
                 new KeyValuePair<string, string>(c.Name, c.Value)

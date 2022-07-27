@@ -169,7 +169,7 @@ internal class CacheManager : ICacheManager
     /// <param name="assembly"></param>
     /// <param name="typeName"></param>
     /// <returns></returns>
-    public static IEnumerable<LocalizedString>? GetAllStringsByCulture(Assembly assembly, string typeName) => GetJsonStringFromAssembly(GetJsonLocalizationOption(), assembly, typeName, CultureInfo.CurrentUICulture.Name);
+    public static IEnumerable<LocalizedString>? GetAllStringsByTypeName(Assembly assembly, string typeName) => GetJsonStringByTypeName(GetJsonLocalizationOption(), assembly, typeName, CultureInfo.CurrentUICulture.Name);
 
     /// <summary>
     /// 通过指定程序集获取所有本地化信息键值集合
@@ -180,14 +180,14 @@ internal class CacheManager : ICacheManager
     /// <param name="cultureName">cultureName 未空时使用 CultureInfo.CurrentUICulture.Name</param>
     /// <param name="forceLoad">默认 false 使用缓存值 设置 true 时内部强制重新加载</param>
     /// <returns></returns>
-    public static IEnumerable<LocalizedString> GetJsonStringFromAssembly(JsonLocalizationOptions option, Assembly assembly, string typeName, string? cultureName = null, bool forceLoad = false)
+    public static IEnumerable<LocalizedString> GetJsonStringByTypeName(JsonLocalizationOptions option, Assembly assembly, string typeName, string? cultureName = null, bool forceLoad = false)
     {
         cultureName ??= CultureInfo.CurrentUICulture.Name;
         return assembly.IsDynamic ? Enumerable.Empty<LocalizedString>() : GetJsonStringByTypeName();
 
         IEnumerable<LocalizedString> GetJsonStringByTypeName()
         {
-            var key = $"{nameof(GetJsonStringFromAssembly)}-{assembly.GetName().Name}-{cultureName}";
+            var key = $"{nameof(GetJsonStringByTypeName)}-{assembly.GetName().Name}-{cultureName}";
             if (forceLoad)
             {
                 Instance.Cache.Remove(key);
