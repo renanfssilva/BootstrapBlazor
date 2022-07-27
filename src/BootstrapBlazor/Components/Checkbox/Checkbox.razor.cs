@@ -148,11 +148,7 @@ public partial class Checkbox<TValue>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
-
-        if (State == CheckboxState.Indeterminate)
-        {
-            await JSRuntime.InvokeVoidAsync(Id, "bb_setIndeterminate");
-        }
+        await JSRuntime.InvokeVoidAsync(Id, "bb_setIndeterminate", State == CheckboxState.Indeterminate);
     }
 
     /// <summary>
