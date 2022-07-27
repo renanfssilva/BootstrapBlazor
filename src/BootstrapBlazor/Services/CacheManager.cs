@@ -180,27 +180,27 @@ internal class CacheManager : ICacheManager
     /// <param name="cultureName">cultureName 未空时使用 CultureInfo.CurrentUICulture.Name</param>
     /// <param name="forceLoad">默认 false 使用缓存值 设置 true 时内部强制重新加载</param>
     /// <returns></returns>
-    public static IEnumerable<LocalizedString> GetJsonStringByTypeName(JsonLocalizationOptions option, Assembly assembly, string typeName, string? cultureName = null, bool forceLoad = false)
+    public static IEnumerable<LocalizedString>? GetJsonStringByTypeName(JsonLocalizationOptions option, Assembly assembly, string typeName, string? cultureName = null, bool forceLoad = false)
     {
-        cultureName ??= CultureInfo.CurrentUICulture.Name;
-        return assembly.IsDynamic ? Enumerable.Empty<LocalizedString>() : GetJsonStringByTypeName();
+        return assembly.IsDynamic ? null : GetJsonStringByTypeName();
 
-        IEnumerable<LocalizedString> GetJsonStringByTypeName()
+        IEnumerable<LocalizedString>? GetJsonStringByTypeName()
         {
+            cultureName ??= CultureInfo.CurrentUICulture.Name;
             var key = $"{nameof(GetJsonStringByTypeName)}-{assembly.GetName().Name}-{cultureName}";
             if (forceLoad)
             {
                 Instance.Cache.Remove(key);
             }
-            var sections = Instance.GetOrCreate(key, entry => option.GetJsonStringFromAssembly(assembly, cultureName));
 
             // 建立 Type 缓存
             var typeKey = $"{key}-{typeName}";
             return Instance.GetOrCreate(typeKey, entry =>
             {
+                var sections = Instance.GetOrCreate(key, entry => option.GetJsonStringFromAssembly(assembly, cultureName));
                 return sections.FirstOrDefault(kv => typeName.Equals(kv.Key, StringComparison.OrdinalIgnoreCase))?
                     .GetChildren()
-                    .SelectMany(kv => new[] { new LocalizedString(kv.Key, kv.Value) }) ?? Enumerable.Empty<LocalizedString>();
+                    .SelectMany(kv => new[] { new LocalizedString(kv.Key, kv.Value) });
             });
         }
     }
