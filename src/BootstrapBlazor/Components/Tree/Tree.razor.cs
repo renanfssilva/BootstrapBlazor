@@ -9,6 +9,9 @@ namespace BootstrapBlazor.Components;
 /// <summary>
 /// Tree 组件
 /// </summary>
+#if NET6_0_OR_GREATER
+[CascadingTypeParameter(nameof(TItem))]
+#endif
 public partial class Tree<TItem> where TItem : class
 {
     /// <summary>
@@ -135,7 +138,7 @@ public partial class Tree<TItem> where TItem : class
     /// 获得/设置 点击节点获取子数据集合回调方法
     /// </summary>
     [Parameter]
-    public Func<TItem, Task<IEnumerable<IExpandableNode<TItem>>>>? OnExpandNode { get; set; }
+    public Func<TItem, Task<IEnumerable<TreeItem<TItem>>>>? OnExpandNodeAsync { get; set; }
 
     /// <summary>
     /// <inheritdoc/>
@@ -206,7 +209,7 @@ public partial class Tree<TItem> where TItem : class
             // 恢复当前节点状态
             foreach (var node in nodes)
             {
-                await treeNodeCache.CheckExpand(node, GetChildrenRow);
+                await treeNodeCache.CheckExpand(node, GetChildrenRowAsync);
 
                 if (node.Items.Any())
                 {
@@ -216,13 +219,13 @@ public partial class Tree<TItem> where TItem : class
         }
     }
 
-    private async Task<IEnumerable<IExpandableNode<TItem>>> GetChildrenRow(TreeItem<TItem> node, TItem item)
+    private async Task<IEnumerable<IExpandableNode<TItem>>> GetChildrenRowAsync(TreeItem<TItem> node, TItem item)
     {
-        if (OnExpandNode == null)
+        if (OnExpandNodeAsync == null)
         {
             throw new InvalidOperationException(NotSetOnTreeExpandErrorMessage);
         }
-        return await OnExpandNode(item);
+        return await OnExpandNodeAsync(item);
     }
 
     /// <summary>
@@ -284,7 +287,7 @@ public partial class Tree<TItem> where TItem : class
         //}
 
         // 重建缓存
-        await treeNodeCache.Rebuild(item, GetChildrenRow);
+        await treeNodeCache.Rebuild(item, GetChildrenRowAsync);
     }
 
     /// <summary>
