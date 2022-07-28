@@ -47,7 +47,7 @@ public class TreeItem<TItem> : NodeItem<TItem>
     /// <summary>
     /// 获得/设置 子节点数据源
     /// </summary>
-    public IEnumerable<TreeItem<TItem>> Items { get; set; } = Enumerable.Empty<TreeItem<TItem>>();
+    public List<TreeItem<TItem>> Items { get; set; } = new();
 
     /// <summary>
     /// 获得 所有子项集合
