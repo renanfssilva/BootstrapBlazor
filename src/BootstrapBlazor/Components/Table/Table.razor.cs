@@ -578,13 +578,14 @@ public partial class Table<TItem> : BootstrapComponentBase, IDisposable, ITable 
     {
         if (firstRender)
         {
+            // 设置渲染完毕
+            FirstRender = false;
+
             if (ShowSearch)
             {
                 // 注册 SeachBox 回调事件
                 await Interop.InvokeVoidAsync(this, TableElement, "bb_table_search", nameof(OnSearch), nameof(OnClearSearch));
             }
-
-            FirstRender = false;
 
             ScreenSize = await JSRuntime.InvokeAsync<decimal>(TableElement, "bb_table_width", UseComponentWidth);
 
