@@ -550,6 +550,7 @@ public partial class Table<TItem>
                     await CheckExpand(treeNodes);
                 }
 
+                TreeRows ??= new(100);
                 TreeRows.Clear();
                 TreeRows.AddRange(treeNodes);
 
