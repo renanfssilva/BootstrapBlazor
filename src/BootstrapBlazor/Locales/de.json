@@ -301,6 +301,9 @@
     "SearchPlaceHolderString": "Bitte eingeben ...",
     "Text": "Liste"
   },
+  "BootstrapBlazor.Components.Tree": {
+    "NotSetOnTreeExpandErrorMessage": "not set OnTreeExpand parameter"
+  },
   "BootstrapBlazor.Components.UploadBase": {
     "DeleteButtonText": "Löschen",
     "BrowserButtonText": "Browser",
