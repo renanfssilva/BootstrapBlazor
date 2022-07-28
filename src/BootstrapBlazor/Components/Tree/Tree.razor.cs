@@ -7,7 +7,7 @@ namespace BootstrapBlazor.Components;
 /// <summary>
 /// Tree 组件
 /// </summary>
-public partial class Tree<TItem>
+public partial class Tree<TItem> : IModelEqualityComparer<TItem> where TItem : class
 {
     /// <summary>
     /// 获得/设置 Tree 组件实例引用
@@ -136,6 +136,20 @@ public partial class Tree<TItem>
     public Func<TreeItem<TItem>, Task>? OnExpandNode { get; set; }
 
     /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    [NotNull]
+    public Type? CustomKeyAttribute { get; set; } = typeof(KeyAttribute);
+
+    /// <summary>
+    /// 获得/设置 比较数据是否相同回调方法 默认为 null
+    /// </summary>
+    /// <remarks>提供此回调方法时忽略 <see cref="CustomKeyAttribute"/> 属性</remarks>
+    [Parameter]
+    public Func<TItem, TItem, bool>? ModelEqualityComparer { get; set; }
+
+    /// <summary>
     /// OnInitialized 方法
     /// </summary>
     protected override void OnInitialized()
@@ -261,8 +275,45 @@ public partial class Tree<TItem>
         }
     }
 
-    private static CheckboxState CheckState(TreeItem<TItem> item)
+    private static CheckboxState CheckState(TreeItem<TItem> item) => item.Checked ? CheckboxState.Checked : CheckboxState.UnChecked;
+
+    private static CheckboxState CheckCascadeState(TreeItem<TItem> item)
     {
-        return item.Checked ? CheckboxState.Checked : CheckboxState.UnChecked;
+        var ret = item.Checked ? CheckboxState.Checked : CheckboxState.UnChecked;
+        if (item.Items.Any())
+        {
+            if (item.Items.All(i => i.Checked))
+            {
+                item.Checked = true;
+                ret = CheckboxState.Checked;
+            }
+            else if (item.Items.Any(i => i.Checked))
+            {
+                item.Checked = false;
+                ret = CheckboxState.Indeterminate;
+            }
+        }
+        return ret;
+    }
+
+    /// <summary>
+    /// 比较数据是否相同
+    /// </summary>
+    /// <param name="a"></param>
+    /// <param name="b"></param>
+    /// <returns></returns>
+    public bool ComparerItem(TItem a, TItem b) => ModelEqualityComparer?.Invoke(a, b)
+        ?? Utility.GetKeyValue<TItem, object>(a, CustomKeyAttribute)?.Equals(Utility.GetKeyValue<TItem, object>(b, CustomKeyAttribute))
+        ?? EqualityComparer(a, b)
+        ?? a.Equals(b);
+
+    private static bool? EqualityComparer(TItem a, TItem b)
+    {
+        bool? ret = null;
+        if (a is IEqualityComparer<TItem> comparer)
+        {
+            ret = comparer.Equals(a, b);
+        }
+        return ret;
     }
 }
