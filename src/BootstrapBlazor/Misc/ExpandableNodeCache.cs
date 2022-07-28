@@ -28,7 +28,7 @@ public class ExpandableNodeCache<TNode, TItem> where TNode : IExpandableNode<TIt
     /// </summary>
     public ExpandableNodeCache(Func<TItem, TItem, bool> comparer)
     {
-        equalityComparer = new TItemComparer<TItem>(comparer);
+        equalityComparer = new ModelComparer<TItem>(comparer);
     }
 
     /// <summary>
