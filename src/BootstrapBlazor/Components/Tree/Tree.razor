@@ -39,7 +39,7 @@ else
 private RenderFragment<TreeItem<TItem>> RenderTreeItem => item =>
 @<li role="treeitem" class="@GetItemClassString(item)">
     <div class="tree-content">
-        <i class="@GetCaretClassString(item)" @onclick="() => OnExpandRowAsync(item)"></i>
+        <i class="@GetCaretClassString(item)" @onclick="() => OnToggleNodeAsync(item)"></i>
         @if (ShowCheckbox)
         {
             <Checkbox @bind-Value="@item.Checked" IsDisabled="@item.IsDisabled" SkipValidate="true"

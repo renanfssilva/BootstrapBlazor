@@ -7,7 +7,7 @@ namespace BootstrapBlazor.Components;
 /// <summary>
 /// Tree 组件
 /// </summary>
-public partial class Tree<TItem> : IModelEqualityComparer<TItem> where TItem : class
+public partial class Tree<TItem>
 {
     /// <summary>
     /// 获得/设置 Tree 组件实例引用
@@ -150,6 +150,16 @@ public partial class Tree<TItem> : IModelEqualityComparer<TItem> where TItem : c
     public Func<TItem, TItem, bool>? ModelEqualityComparer { get; set; }
 
     /// <summary>
+    /// 获得 所有已展开行集合 作为缓存使用
+    /// </summary>
+    private List<TItem> ExpandedNodes { get; } = new(50);
+
+    /// <summary>
+    /// 获得 所有已收缩行集合 作为缓存使用
+    /// </summary>
+    private List<TItem> CollapsedNodes { get; } = new(50);
+
+    /// <summary>
     /// OnInitialized 方法
     /// </summary>
     protected override void OnInitialized()
@@ -193,7 +203,7 @@ public partial class Tree<TItem> : IModelEqualityComparer<TItem> where TItem : c
         ActiveItem = item;
         if (ClickToggleNode)
         {
-            await OnExpandRowAsync(item);
+            await OnToggleNodeAsync(item);
         }
 
         if (OnTreeItemClick != null)
@@ -216,7 +226,7 @@ public partial class Tree<TItem> : IModelEqualityComparer<TItem> where TItem : c
     /// 更改节点是否展开方法
     /// </summary>
     /// <param name="item"></param>
-    private async Task OnExpandRowAsync(TreeItem<TItem> item)
+    private async Task OnToggleNodeAsync(TreeItem<TItem> item)
     {
         if (IsAccordion)
         {

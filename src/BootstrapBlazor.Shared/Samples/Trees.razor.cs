@@ -168,7 +168,7 @@ public sealed partial class Trees
 
     private Task OnTreeItemChecked(List<TreeItem<TreeFoo>> items)
     {
-        TraceCheckedItems.Log($"当前共选中{items.Count}项");
+        //TraceCheckedItems.Log($"当前共选中{items.Count}项");
         return Task.CompletedTask;
     }
 
