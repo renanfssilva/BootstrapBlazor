@@ -28,7 +28,7 @@ public partial class Table<TItem>
     /// 获得/设置 树形数据集合
     /// </summary>
     [NotNull]
-    private List<TableTreeNode<TItem>>? TreeRows { get; set; }
+    private List<TableTreeNode<TItem>> TreeRows { get; } = new(100);
 
     /// <summary>
     /// 获得/设置 是否正在加载子项 默认为 false
