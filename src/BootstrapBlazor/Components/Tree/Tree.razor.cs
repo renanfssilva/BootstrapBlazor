@@ -300,6 +300,8 @@ public partial class Tree<TItem> where TItem : class
         // 向下级联操作
         item.CascadeSetCheck(item.Checked);
 
+        // TODO: 向上级联操作
+
         if (OnTreeItemChecked != null)
         {
             await OnTreeItemChecked(GetCheckedItems().ToList());
