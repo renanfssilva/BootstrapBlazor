@@ -87,13 +87,9 @@ public partial class Table<TItem>
         {
             if (treeNodeCache.TryFind(TreeRows, item, out var node))
             {
-                IsLoadChildren = true;
-
                 // 重建当前节点缓存
-                if (node is TableTreeNode<TItem> treeNode)
-                {
-                    await treeNodeCache.Rebuild(treeNode, GetChildrenRow);
-                }
+                IsLoadChildren = true;
+                await treeNodeCache.Rebuild(node, GetChildrenRow);
                 IsLoadChildren = false;
 
                 // 清除缓存

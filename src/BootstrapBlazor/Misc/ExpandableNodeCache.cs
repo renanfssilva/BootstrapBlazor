@@ -126,7 +126,7 @@ public class ExpandableNodeCache<TNode, TItem> where TNode : IExpandableNode<TIt
     /// <param name="ret">查询结果 查无资料时为 null</param>
     /// <returns>是否存在 <paramref name="target"/></returns>
     /// <remarks>采广度优先搜寻</remarks>
-    public bool TryFind(IEnumerable<IExpandableNode<TItem>> items, TItem target, [MaybeNullWhen(false)] out IExpandableNode<TItem> ret)
+    public bool TryFind(IEnumerable<TNode> items, TItem target, [MaybeNullWhen(false)] out TNode ret)
     {
         ret = Find(items, target);
         return ret != null;
@@ -139,7 +139,7 @@ public class ExpandableNodeCache<TNode, TItem> where TNode : IExpandableNode<TIt
     /// <param name="target"></param>
     /// <returns>查询结果 查无资料时为 null</returns>
     /// <remarks>采广度优先搜寻</remarks>
-    private IExpandableNode<TItem>? Find(IEnumerable<IExpandableNode<TItem>> items, TItem target) => Find(items, target, out _);
+    private TNode? Find(IEnumerable<TNode> items, TItem target) => Find(items, target, out _);
 
     /// <summary>
     /// 在全部树状结构 <paramref name="source"/> 中寻找指定 <paramref name="target"/>
@@ -149,13 +149,13 @@ public class ExpandableNodeCache<TNode, TItem> where TNode : IExpandableNode<TIt
     /// <param name="degree">树状阶层，起始为0</param>
     /// <returns>查询结果 查无资料时为 null</returns>
     /// <remarks>采广度优先搜寻</remarks>
-    public IExpandableNode<TItem>? Find(IEnumerable<IExpandableNode<TItem>> source, TItem target, out int degree)
+    public TNode? Find(IEnumerable<TNode> source, TItem target, out int degree)
     {
         degree = -1;
         var ret = source.FirstOrDefault(item => equalityComparer.Equals(item.Value, target));
         if (ret == null)
         {
-            var children = source.SelectMany(e => e.Items ?? Enumerable.Empty<IExpandableNode<TItem>>());
+            var children = source.SelectMany(e => e.Items?.Cast<TNode>() ?? Enumerable.Empty<TNode>());
             ret = Find(children, target, out degree);
         }
         if (ret != null)
