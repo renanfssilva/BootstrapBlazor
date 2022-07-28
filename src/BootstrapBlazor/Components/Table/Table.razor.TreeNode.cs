@@ -74,7 +74,7 @@ public partial class Table<TItem>
     /// 
     /// </summary>
     [NotNull]
-    protected NodeCache<TableTreeNode<TItem>, TItem>? treeNodeCache = null;
+    protected ExpandableNodeCache<TableTreeNode<TItem>, TItem>? treeNodeCache = null;
 
     /// <summary>
     /// 展开收缩树形数据节点方法
