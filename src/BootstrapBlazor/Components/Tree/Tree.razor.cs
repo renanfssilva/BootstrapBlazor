@@ -76,8 +76,7 @@ public partial class Tree<TItem> where TItem : class
     /// <summary>
     /// 获得/设置 选中节点 默认 null
     /// </summary>
-    [Parameter]
-    public TreeItem<TItem>? ActiveItem { get; set; }
+    private TreeItem<TItem>? ActiveItem { get; set; }
 
     /// <summary>
     /// 获得/设置 是否为手风琴效果 默认为 false
@@ -339,12 +338,15 @@ public partial class Tree<TItem> where TItem : class
 
     private async Task OnRadioClick(TreeItem<TItem> item)
     {
+        // 单选移除已选择
         if (ActiveItem != null)
         {
             ActiveItem.Checked = false;
+            treeNodeCache.ToggleCheck(ActiveItem);
         }
         ActiveItem = item;
         ActiveItem.Checked = true;
+        treeNodeCache.ToggleCheck(item);
 
         // 其他设置为 false
         if (OnTreeItemChecked != null)

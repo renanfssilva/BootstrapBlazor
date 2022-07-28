@@ -36,6 +36,8 @@ public sealed partial class Trees
 
     private List<TreeItem<TreeFoo>> CheckedItems { get; set; } = GetCheckedItems();
 
+    private List<TreeItem<TreeFoo>> RadioItems { get; set; } = GetCheckedItems();
+
     private List<TreeItem<TreeFoo>> ExpandItems { get; set; } = GetExpandItems();
 
     private List<TreeItem<TreeFoo>>? AsyncItems { get; set; }
@@ -48,6 +50,17 @@ public sealed partial class Trees
     {
         await OnLoadAsyncItems();
     }
+
+    private void OnRefresh()
+    {
+        CheckedItems = GetCheckedItems();
+    }
+
+    private bool IsReset { get; set; }
+
+    private void OnReset() => IsReset = !IsReset;
+
+    private MarkupString GetState() => new(IsReset ? "<span class=\"text-danger\">强制重置</span>" : "<span class=\"text-primary\">状态保持</span>");
 
     private async Task OnLoadAsyncItems()
     {

@@ -31,9 +31,16 @@
 
 <DemoBlock Title="多选框" Introduction="适用于需要选择层级时使用" Name="Checkbox">
     <p>
-        通过设置 <code>OnTreeItemChecked</code> 属性监控树形控件节点被勾选时的事件，选中树形控件节点前复选框时下面日志显示选中节点的数据
+        <div>通过设置 <code>OnTreeItemChecked</code> 属性监控树形控件节点被勾选时的事件，选中树形控件节点前复选框时下面日志显示选中节点的数据</div>
+        <div><code>Tree</code> 组件数据加载内部将会保持各个节点状态，改变节点选中状态点击 <b>刷新</b> 按钮，组件节点状态保持不变，可通过参数 <code>IsReset</code> 强制数据重置</div>
+        <div>
+            <span class="me-3">当前状态：@GetState()</span>
+            <Button Text="重置" OnClick="OnReset" class="me-3" />
+            <Button Text="刷新" OnClick="OnRefresh" />
+        </div>
+
     </p>
-    <Tree TItem="TreeFoo" Items="@CheckedItems" ShowCheckbox="true" OnTreeItemChecked="@OnTreeItemChecked" />
+    <Tree TItem="TreeFoo" Items="@CheckedItems" ShowCheckbox="true" OnTreeItemChecked="@OnTreeItemChecked" IsReset="@IsReset" />
     <BlockLogger @ref="TraceChecked" class="mt-3" />
 </DemoBlock>
 
@@ -41,7 +48,7 @@
     <p>
         通过设置 <code>ShowRadio</code> 属性节点前面显示 <code>Radio</code> 组件
     </p>
-    <Tree TItem="TreeFoo" Items="@CheckedItems" ShowRadio="true" />
+    <Tree TItem="TreeFoo" Items="@RadioItems" ShowRadio="true" />
 </DemoBlock>
 
 <DemoBlock Title="禁用状态" Introduction="可将 Tree 的某些节点设置为禁用状态" Name="TreeDisable">
