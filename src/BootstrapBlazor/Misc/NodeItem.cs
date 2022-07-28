@@ -9,8 +9,4 @@ namespace BootstrapBlazor.Components;
 /// </summary>
 public class NodeItem<TItem> : NodeBase<TItem>
 {
-    /// <summary>
-    /// 获得/设置 子组件模板 默认为 null
-    /// </summary>
-    public RenderFragment<TItem>? Template { get; set; }
 }

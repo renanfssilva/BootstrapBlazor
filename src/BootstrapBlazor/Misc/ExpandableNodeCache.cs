@@ -76,7 +76,7 @@ public class ExpandableNodeCache<TNode, TItem> where TNode : IExpandableNode<TIt
     }
 
     /// <summary>
-    /// 
+    /// 检查当前节点是否展开
     /// </summary>
     /// <param name="node"></param>
     /// <param name="callback"></param>

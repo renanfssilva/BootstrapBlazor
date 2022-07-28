@@ -2,12 +2,14 @@
 // Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
 // Website: https://www.blazor.zone or https://argozhang.github.io/
 
+using Microsoft.Extensions.Localization;
+
 namespace BootstrapBlazor.Components;
 
 /// <summary>
 /// Tree 组件
 /// </summary>
-public partial class Tree<TItem>
+public partial class Tree<TItem> where TItem : class
 {
     /// <summary>
     /// 获得/设置 Tree 组件实例引用
@@ -93,7 +95,7 @@ public partial class Tree<TItem>
     public bool ShowSkeleton { get; set; }
 
     /// <summary>
-    /// 获得/设置 菜单数据集合
+    /// 获得/设置 带层次数据集合
     /// </summary>
     [Parameter]
     [NotNull]
@@ -130,10 +132,10 @@ public partial class Tree<TItem>
     public Func<List<TreeItem<TItem>>, Task>? OnTreeItemChecked { get; set; }
 
     /// <summary>
-    /// 获得/设置 节点展开前回调委托
+    /// 获得/设置 点击节点获取子数据集合回调方法
     /// </summary>
     [Parameter]
-    public Func<TreeItem<TItem>, Task>? OnExpandNode { get; set; }
+    public Func<TItem, Task<IEnumerable<IExpandableNode<TItem>>>>? OnExpandNode { get; set; }
 
     /// <summary>
     /// <inheritdoc/>
@@ -149,15 +151,18 @@ public partial class Tree<TItem>
     [Parameter]
     public Func<TItem, TItem, bool>? ModelEqualityComparer { get; set; }
 
-    /// <summary>
-    /// 获得 所有已展开行集合 作为缓存使用
-    /// </summary>
-    private List<TItem> ExpandedNodes { get; } = new(50);
+    [NotNull]
+    private string? NotSetOnTreeExpandErrorMessage { get; set; }
+
+    [Inject]
+    [NotNull]
+    private IStringLocalizer<Tree<TItem>>? Localizer { get; set; }
 
     /// <summary>
-    /// 获得 所有已收缩行集合 作为缓存使用
+    /// 节点缓存类实例
     /// </summary>
-    private List<TItem> CollapsedNodes { get; } = new(50);
+    [NotNull]
+    protected ExpandableNodeCache<TreeItem<TItem>, TItem>? treeNodeCache = null;
 
     /// <summary>
     /// OnInitialized 方法
@@ -166,7 +171,11 @@ public partial class Tree<TItem>
     {
         base.OnInitialized();
 
+        // 初始化节点缓存
+        treeNodeCache ??= new(ComparerItem);
+
         GroupName = this.GetHashCode().ToString();
+        NotSetOnTreeExpandErrorMessage = Localizer[nameof(NotSetOnTreeExpandErrorMessage)];
     }
 
     /// <summary>
@@ -177,6 +186,43 @@ public partial class Tree<TItem>
         base.OnParametersSet();
 
         Items ??= Enumerable.Empty<TreeItem<TItem>>();
+    }
+
+    /// <summary>
+    /// OnParametersSetAsync 方法
+    /// </summary>
+    /// <returns></returns>
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+
+        if (Items.Any())
+        {
+            await CheckExpand(Items);
+        }
+
+        async Task CheckExpand(IEnumerable<TreeItem<TItem>> nodes)
+        {
+            // 恢复当前节点状态
+            foreach (var node in nodes)
+            {
+                await treeNodeCache.CheckExpand(node, GetChildrenRow);
+
+                if (node.Items.Any())
+                {
+                    await CheckExpand(node.Items);
+                }
+            }
+        }
+    }
+
+    private async Task<IEnumerable<IExpandableNode<TItem>>> GetChildrenRow(TreeItem<TItem> node, TItem item)
+    {
+        if (OnExpandNode == null)
+        {
+            throw new InvalidOperationException(NotSetOnTreeExpandErrorMessage);
+        }
+        return await OnExpandNode(item);
     }
 
     /// <summary>
@@ -228,18 +274,17 @@ public partial class Tree<TItem>
     /// <param name="item"></param>
     private async Task OnToggleNodeAsync(TreeItem<TItem> item)
     {
-        if (IsAccordion)
-        {
-            foreach (var rootNode in Items.Where(p => p.IsExpand && p != item))
-            {
-                rootNode.IsExpand = false;
-            }
-        }
-        item.IsExpand = !item.IsExpand;
-        if (OnExpandNode != null)
-        {
-            await OnExpandNode(item);
-        }
+        // 手风琴效果逻辑
+        //if (IsAccordion)
+        //{
+        //    foreach (var rootNode in Items.Where(p => p.IsExpand && p != item))
+        //    {
+        //        rootNode.IsExpand = false;
+        //    }
+        //}
+
+        // 重建缓存
+        await treeNodeCache.Rebuild(item, GetChildrenRow);
     }
 
     /// <summary>
@@ -312,7 +357,7 @@ public partial class Tree<TItem>
     /// <param name="a"></param>
     /// <param name="b"></param>
     /// <returns></returns>
-    public bool ComparerItem(TItem a, TItem b) => ModelEqualityComparer?.Invoke(a, b)
+    protected bool ComparerItem(TItem a, TItem b) => ModelEqualityComparer?.Invoke(a, b)
         ?? Utility.GetKeyValue<TItem, object>(a, CustomKeyAttribute)?.Equals(Utility.GetKeyValue<TItem, object>(b, CustomKeyAttribute))
         ?? EqualityComparer(a, b)
         ?? a.Equals(b);

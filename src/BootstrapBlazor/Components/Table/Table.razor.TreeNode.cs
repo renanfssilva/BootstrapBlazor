@@ -71,7 +71,7 @@ public partial class Table<TItem>
         .Build();
 
     /// <summary>
-    /// 
+    /// 节点缓存类实例
     /// </summary>
     [NotNull]
     protected ExpandableNodeCache<TableTreeNode<TItem>, TItem>? treeNodeCache = null;
