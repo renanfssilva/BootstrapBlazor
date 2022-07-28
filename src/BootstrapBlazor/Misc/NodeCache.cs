@@ -14,12 +14,12 @@ public class NodeCache<TNode, TItem> where TNode : IExpandableNode<TItem>
     /// <summary>
     /// 获得 所有已展开行集合 作为缓存使用
     /// </summary>
-    private readonly List<TItem> expandedRows = new(50);
+    private readonly List<TItem> expandedNodeCache = new(50);
 
     /// <summary>
     /// 获得 所有已收缩行集合 作为缓存使用
     /// </summary>
-    private readonly List<TItem> collapsedRows = new(50);
+    private readonly List<TItem> collapsedNodeCache = new(50);
 
     private readonly IEqualityComparer<TItem> equalityComparer;
 
@@ -46,14 +46,14 @@ public class NodeCache<TNode, TItem> where TNode : IExpandableNode<TItem>
             if (!node.IsExpand)
             {
                 // 展开节点缓存增加此节点
-                if (!expandedRows.Any(i => equalityComparer.Equals(i, node.Value)))
+                if (!expandedNodeCache.Any(i => equalityComparer.Equals(i, node.Value)))
                 {
-                    expandedRows.Add(node.Value);
+                    expandedNodeCache.Add(node.Value);
                 }
                 node.IsExpand = true;
 
                 // 收缩节点缓存移除此节点
-                collapsedRows.RemoveAll(i => equalityComparer.Equals(i, node.Value));
+                collapsedNodeCache.RemoveAll(i => equalityComparer.Equals(i, node.Value));
 
                 if (node.Items == null || !node.Items.Any())
                 {
@@ -63,13 +63,13 @@ public class NodeCache<TNode, TItem> where TNode : IExpandableNode<TItem>
             else
             {
                 // 展开节点缓存移除此节点
-                expandedRows.RemoveAll(i => equalityComparer.Equals(i, node.Value));
+                expandedNodeCache.RemoveAll(i => equalityComparer.Equals(i, node.Value));
                 node.IsExpand = false;
 
                 // 收缩节点缓存添加此节点
-                if (!collapsedRows.Any(i => equalityComparer.Equals(i, node.Value)))
+                if (!collapsedNodeCache.Any(i => equalityComparer.Equals(i, node.Value)))
                 {
-                    collapsedRows.Add(node.Value);
+                    collapsedNodeCache.Add(node.Value);
                 }
             }
         }
@@ -88,19 +88,19 @@ public class NodeCache<TNode, TItem> where TNode : IExpandableNode<TItem>
             if (node.IsExpand)
             {
                 // 已收缩
-                if (collapsedRows.Contains(node.Value, equalityComparer))
+                if (collapsedNodeCache.Contains(node.Value, equalityComparer))
                 {
                     node.IsExpand = false;
                 }
-                else if (!expandedRows.Contains(node.Value, equalityComparer))
+                else if (!expandedNodeCache.Contains(node.Value, equalityComparer))
                 {
                     // 状态为 展开
-                    expandedRows.Add(node.Value);
+                    expandedNodeCache.Add(node.Value);
                 }
             }
             else
             {
-                if (expandedRows.Any(i => equalityComparer.Equals(i, node.Value)))
+                if (expandedNodeCache.Any(i => equalityComparer.Equals(i, node.Value)))
                 {
                     // 原来是展开状态
                     node.IsExpand = true;
@@ -112,7 +112,7 @@ public class NodeCache<TNode, TItem> where TNode : IExpandableNode<TItem>
                 }
                 else
                 {
-                    expandedRows.RemoveAll(i => equalityComparer.Equals(i, node.Value));
+                    expandedNodeCache.RemoveAll(i => equalityComparer.Equals(i, node.Value));
                 }
             }
         }
