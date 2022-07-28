@@ -1,0 +1,167 @@
+﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
+// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
+// Website: https://www.blazor.zone or https://argozhang.github.io/
+
+namespace BootstrapBlazor.Components;
+
+/// <summary>
+/// 节点缓存类
+/// </summary>
+/// <typeparam name="TNode"></typeparam>
+/// <typeparam name="TItem"></typeparam>
+public class NodeCache<TNode, TItem> where TNode : IExpandableNode<TItem>
+{
+    /// <summary>
+    /// 获得 所有已展开行集合 作为缓存使用
+    /// </summary>
+    private readonly List<TItem> expandedRows = new(50);
+
+    /// <summary>
+    /// 获得 所有已收缩行集合 作为缓存使用
+    /// </summary>
+    private readonly List<TItem> collapsedRows = new(50);
+
+    private readonly IEqualityComparer<TItem> equalityComparer;
+
+    /// <summary>
+    /// 构造函数
+    /// </summary>
+    public NodeCache(Func<TItem, TItem, bool> comparer)
+    {
+        equalityComparer = new TItemComparer<TItem>(comparer);
+    }
+
+    /// <summary>
+    /// 重建缓存方法
+    /// </summary>
+    /// <param name="node"></param>
+    /// <param name="callback"></param>
+    /// <returns></returns>
+    /// <exception cref="InvalidOperationException"></exception>
+    public async Task Rebuild(TNode node, Func<TNode, TItem, Task<IEnumerable<IExpandableNode<TItem>>>> callback)
+    {
+        if (node.Value != null)
+        {
+            // 无子项时通过回调方法延时加载
+            if (!node.IsExpand)
+            {
+                // 展开节点缓存增加此节点
+                if (!expandedRows.Any(i => equalityComparer.Equals(i, node.Value)))
+                {
+                    expandedRows.Add(node.Value);
+                }
+                node.IsExpand = true;
+
+                // 收缩节点缓存移除此节点
+                collapsedRows.RemoveAll(i => equalityComparer.Equals(i, node.Value));
+
+                if (node.Items == null || !node.Items.Any())
+                {
+                    node.Items = await callback(node, node.Value);
+                }
+            }
+            else
+            {
+                // 展开节点缓存移除此节点
+                expandedRows.RemoveAll(i => equalityComparer.Equals(i, node.Value));
+                node.IsExpand = false;
+
+                // 收缩节点缓存添加此节点
+                if (!collapsedRows.Any(i => equalityComparer.Equals(i, node.Value)))
+                {
+                    collapsedRows.Add(node.Value);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="node"></param>
+    /// <param name="callback"></param>
+    /// <returns></returns>
+    public async Task CheckExpand(TNode node, Func<TNode, TItem, Task<IEnumerable<IExpandableNode<TItem>>>> callback)
+    {
+        if (node.Value != null && node.Items != null)
+        {
+            if (node.IsExpand)
+            {
+                // 已收缩
+                if (collapsedRows.Contains(node.Value, equalityComparer))
+                {
+                    node.IsExpand = false;
+                }
+                else if (!expandedRows.Contains(node.Value, equalityComparer))
+                {
+                    // 状态为 展开
+                    expandedRows.Add(node.Value);
+                }
+            }
+            else
+            {
+                if (expandedRows.Any(i => equalityComparer.Equals(i, node.Value)))
+                {
+                    // 原来是展开状态
+                    node.IsExpand = true;
+
+                    if (node.Items == null || !node.Items.Any())
+                    {
+                        node.Items = await callback(node, node.Value);
+                    }
+                }
+                else
+                {
+                    expandedRows.RemoveAll(i => equalityComparer.Equals(i, node.Value));
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// 尝试在全部树状结构 <paramref name="items"/> 中寻找指定 <paramref name="target"/>
+    /// </summary>
+    /// <param name="items"></param>
+    /// <param name="target"></param>
+    /// <param name="ret">查询结果 查无资料时为 null</param>
+    /// <returns>是否存在 <paramref name="target"/></returns>
+    /// <remarks>采广度优先搜寻</remarks>
+    public bool TryFind(IEnumerable<IExpandableNode<TItem>> items, TItem target, [MaybeNullWhen(false)] out IExpandableNode<TItem> ret)
+    {
+        ret = Find(items, target);
+        return ret != null;
+    }
+
+    /// <summary>
+    /// 在全部树状结构 <paramref name="items"/> 中寻找指定 <paramref name="target"/>
+    /// </summary>
+    /// <param name="items"></param>
+    /// <param name="target"></param>
+    /// <returns>查询结果 查无资料时为 null</returns>
+    /// <remarks>采广度优先搜寻</remarks>
+    private IExpandableNode<TItem>? Find(IEnumerable<IExpandableNode<TItem>> items, TItem target) => Find(items, target, out _);
+
+    /// <summary>
+    /// 在全部树状结构 <paramref name="source"/> 中寻找指定 <paramref name="target"/>
+    /// </summary>
+    /// <param name="source"></param>
+    /// <param name="target"></param>
+    /// <param name="degree">树状阶层，起始为0</param>
+    /// <returns>查询结果 查无资料时为 null</returns>
+    /// <remarks>采广度优先搜寻</remarks>
+    public IExpandableNode<TItem>? Find(IEnumerable<IExpandableNode<TItem>> source, TItem target, out int degree)
+    {
+        degree = -1;
+        var ret = source.FirstOrDefault(item => equalityComparer.Equals(item.Value, target));
+        if (ret == null)
+        {
+            var children = source.SelectMany(e => e.Items ?? Enumerable.Empty<IExpandableNode<TItem>>());
+            ret = Find(children, target, out degree);
+        }
+        if (ret != null)
+        {
+            degree++;
+        }
+        return ret;
+    }
+}

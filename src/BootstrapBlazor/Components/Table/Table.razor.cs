@@ -14,7 +14,7 @@ namespace BootstrapBlazor.Components;
 #if NET6_0_OR_GREATER
 [CascadingTypeParameter(nameof(TItem))]
 #endif
-public partial class Table<TItem> : BootstrapComponentBase, IModelEqualityComparer<TItem>, IDisposable, ITable where TItem : class, new()
+public partial class Table<TItem> : BootstrapComponentBase, IDisposable, ITable where TItem : class, new()
 {
     /// <summary>
     /// 获得/设置 内置虚拟化组件实例
@@ -444,9 +444,10 @@ public partial class Table<TItem> : BootstrapComponentBase, IModelEqualityCompar
     {
         base.OnInitialized();
 
-        OnInitLocalization();
+        // 初始化节点缓存
+        treeNodeCache ??= new(ComparerItem);
 
-        TItemComparer = new TItemComparer<TItem>(ComparerItem);
+        OnInitLocalization();
 
         Interop = new JSInterop<Table<TItem>>(JSRuntime);
 

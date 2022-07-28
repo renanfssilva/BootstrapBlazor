@@ -555,37 +555,11 @@ public partial class Table<TItem>
 
                 async Task CheckExpand(IEnumerable<TableTreeNode<TItem>> nodes)
                 {
+                    // 恢复当前节点状态
                     foreach (var node in nodes)
                     {
-                        if (node.IsExpand)
-                        {
-                            // 已收缩
-                            if (CollapsedRows.Contains(node.Value, TItemComparer))
-                            {
-                                node.IsExpand = false;
-                            }
-                            else if (!ExpandedRows.Contains(node.Value, TItemComparer))
-                            {
-                                // 状态为 展开
-                                ExpandedRows.Add(node.Value);
-                            }
-                        }
-                        else
-                        {
-                            if (ExpandedRows.Any(i => ComparerItem(i, node.Value)))
-                            {
-                                // 原来是展开状态
-                                node.IsExpand = true;
-                                if (!node.Items.Any())
-                                {
-                                    await GetChildrenRow(node, node.Value);
-                                }
-                            }
-                            else
-                            {
-                                ExpandedRows.RemoveAll(i => ComparerItem(i, node.Value));
-                            }
-                        }
+                        await treeNodeCache.CheckExpand(node, GetChildrenRow);
+
                         if (node.Items.Any())
                         {
                             await CheckExpand(node.Items);

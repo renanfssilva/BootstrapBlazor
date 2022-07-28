@@ -7,13 +7,18 @@ namespace BootstrapBlazor.Components;
 /// <summary>
 /// Table 组件树状结构类
 /// </summary>
-/// <typeparam name="TItem"></typeparam>
-public class TableTreeNode<TItem> : NodeBase<TItem>
+public class TableTreeNode<TItem> : NodeBase<TItem>, IExpandableNode<TItem>
 {
     /// <summary>
     /// 获得/设置 子节点集合
     /// </summary>
-    public IEnumerable<TableTreeNode<TItem>> Items { get; set; } = Enumerable.Empty<TableTreeNode<TItem>>();
+    [NotNull]
+    public IEnumerable<TableTreeNode<TItem>>? Items { get; set; } = Enumerable.Empty<TableTreeNode<TItem>>();
+
+    /// <summary>
+    /// 获得/设置 子节点集合
+    /// </summary>
+    IEnumerable<IExpandableNode<TItem>>? IExpandableNode<TItem>.Items { get => Items; set => Items = value?.OfType<TableTreeNode<TItem>>(); }
 
     /// <summary>
     /// 构造函数

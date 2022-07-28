@@ -633,11 +633,11 @@ RenderFragment<TItem> RenderRow => item =>
                     bool hasChildren = false;
                     if (isFirstColOfTree)
                     {
-                        var treeItem = TreeRows.Find(item, out degree, TItemComparer);
-                        if(treeItem != null)
+                        var treeItem = treeNodeCache.Find(TreeRows, item, out degree);
+                        if(treeItem is TableTreeNode<TItem> row)
                         {
-                            isExpend = treeItem.IsExpand;
-                            hasChildren = treeItem.HasChildren;
+                            isExpend = row.IsExpand;
+                            hasChildren = row.HasChildren;
                         }
                     }
                     bool hesTreeChildren = isFirstColOfTree && hasChildren;
