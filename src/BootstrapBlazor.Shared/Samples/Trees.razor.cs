@@ -144,31 +144,26 @@ public sealed partial class Trees
         return Task.CompletedTask;
     }
 
-    private static async Task OnExpandNode(TreeItem<TreeFoo> item)
+    private static async Task<IEnumerable<TreeItem<TreeFoo>>> OnExpandNodeAsync(TreeFoo item)
     {
-        if (!item.Items.Any() && item.HasChildren && !item.ShowLoading)
+        await Task.Delay(800);
+        return new TreeItem<TreeFoo>[]
         {
-            item.ShowLoading = true;
-            await Task.Delay(800);
-            item.Items = new List<TreeItem<TreeFoo>>()
+            new TreeItem<TreeFoo>(new TreeFoo() { Id = $"{item.Id}-101", ParentId = item.Id })
             {
-                new TreeItem<TreeFoo>(new TreeFoo() { Id = $"{item.Value.Id}-101", ParentId = item.Value.Id })
-                {
-                    Text = "懒加载子节点1",
-                    HasChildren = true
-                },
-                new TreeItem<TreeFoo>(new TreeFoo(){ Id = $"{item.Value.Id}-102", ParentId = item.Value.Id })
-                {
-                    Text = "懒加载子节点2"
-                }
-            };
-            item.ShowLoading = false;
-        }
+                Text = "懒加载子节点1",
+                HasChildren = true
+            },
+            new TreeItem<TreeFoo>(new TreeFoo(){ Id = $"{item.Id}-102", ParentId = item.Id })
+            {
+                Text = "懒加载子节点2"
+            }
+        };
     }
 
     private Task OnTreeItemChecked(List<TreeItem<TreeFoo>> items)
     {
-        //TraceCheckedItems.Log($"当前共选中{items.Count}项");
+        TraceCheckedItems.Log($"当前共选中{items.Count}项");
         return Task.CompletedTask;
     }
 
