@@ -7,7 +7,7 @@ namespace BootstrapBlazor.Components;
 /// <summary>
 /// TableTreeNode 扩展方法
 /// </summary>
-internal static class TableTreeNodeExtensions
+internal static class ExpandableNodeExtensions
 {
     /// <summary>
     /// 展开树状结构
@@ -15,7 +15,7 @@ internal static class TableTreeNodeExtensions
     /// <typeparam name="TItem"></typeparam>
     /// <param name="items"></param>
     /// <returns></returns>
-    public static List<TItem> GetAllRows<TItem>(this IEnumerable<TableTreeNode<TItem>> items) => items.GetAllRows(new List<TItem>());
+    public static List<TItem> GetAllRows<TItem>(this IEnumerable<IExpandableNode<TItem>> items) => items.GetAllRows(new List<TItem>());
 
     /// <summary>
     /// 展开树状结构
@@ -24,14 +24,20 @@ internal static class TableTreeNodeExtensions
     /// <param name="items"></param>
     /// <param name="results"></param>
     /// <returns></returns>
-    private static List<TItem> GetAllRows<TItem>(this IEnumerable<TableTreeNode<TItem>> items, List<TItem> results)
+    private static List<TItem> GetAllRows<TItem>(this IEnumerable<IExpandableNode<TItem>> items, List<TItem> results)
     {
         foreach (var item in items)
         {
-            results.Add(item.Value);
-            if (item.IsExpand && item.Items.Any())
+            if (item.Value != null)
             {
-                GetAllRows(item.Items.OfType<TableTreeNode<TItem>>(), results);
+                results.Add(item.Value);
+                if (item.Items != null)
+                {
+                    if (item.IsExpand && item.Items.Any())
+                    {
+                        GetAllRows(item.Items, results);
+                    }
+                }
             }
         }
         return results;
