@@ -12,18 +12,19 @@ public class TableTreeNode<TItem> : NodeBase<TItem>, IExpandableNode<TItem>
     /// <summary>
     /// 获得/设置 子节点集合
     /// </summary>
+    [DisallowNull]
     [NotNull]
     public IEnumerable<TableTreeNode<TItem>>? Items { get; set; } = Enumerable.Empty<TableTreeNode<TItem>>();
 
     /// <summary>
     /// 获得/设置 子节点集合
     /// </summary>
-    IEnumerable<IExpandableNode<TItem>>? IExpandableNode<TItem>.Items { get => Items; set => Items = value?.OfType<TableTreeNode<TItem>>(); }
+    IEnumerable<IExpandableNode<TItem>> IExpandableNode<TItem>.Items { get => Items; set => Items = value.OfType<TableTreeNode<TItem>>(); }
 
     /// <summary>
     /// 构造函数
     /// </summary>
-    public TableTreeNode(TItem item)
+    public TableTreeNode([DisallowNull] TItem item)
     {
         Value = item;
     }

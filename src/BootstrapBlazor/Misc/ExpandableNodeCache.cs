@@ -12,16 +12,19 @@ namespace BootstrapBlazor.Components;
 public class ExpandableNodeCache<TNode, TItem> where TNode : IExpandableNode<TItem>
 {
     /// <summary>
-    /// 获得 所有已展开行集合 作为缓存使用
+    /// 所有已展开行集合 作为缓存使用
     /// </summary>
-    private readonly List<TItem> expandedNodeCache = new(50);
+    protected readonly List<TItem> expandedNodeCache = new(50);
 
     /// <summary>
-    /// 获得 所有已收缩行集合 作为缓存使用
+    /// 所有已收缩行集合 作为缓存使用
     /// </summary>
-    private readonly List<TItem> collapsedNodeCache = new(50);
+    protected readonly List<TItem> collapsedNodeCache = new(50);
 
-    private readonly IEqualityComparer<TItem> equalityComparer;
+    /// <summary>
+    /// 对象比较器
+    /// </summary>
+    protected readonly IEqualityComparer<TItem> equalityComparer;
 
     /// <summary>
     /// 构造函数
@@ -32,45 +35,42 @@ public class ExpandableNodeCache<TNode, TItem> where TNode : IExpandableNode<TIt
     }
 
     /// <summary>
-    /// 重建缓存方法
+    /// 节点展开收缩状态切换方法
     /// </summary>
     /// <param name="node"></param>
     /// <param name="callback"></param>
     /// <returns></returns>
     /// <exception cref="InvalidOperationException"></exception>
-    public async Task Rebuild(TNode node, Func<TNode, TItem, Task<IEnumerable<IExpandableNode<TItem>>>> callback)
+    public virtual async Task ToggleNodeAsync(TNode node, Func<TNode, TItem, Task<IEnumerable<IExpandableNode<TItem>>>> callback)
     {
-        if (node.Value != null)
+        if (node.IsExpand)
         {
-            if (node.IsExpand)
-            {
-                // 展开节点缓存移除此节点
-                expandedNodeCache.RemoveAll(i => equalityComparer.Equals(i, node.Value));
-                node.IsExpand = false;
+            // 展开节点缓存移除此节点
+            expandedNodeCache.RemoveAll(i => equalityComparer.Equals(i, node.Value));
+            node.IsExpand = false;
 
-                // 收缩节点缓存添加此节点
-                if (!collapsedNodeCache.Any(i => equalityComparer.Equals(i, node.Value)))
-                {
-                    collapsedNodeCache.Add(node.Value);
-                }
+            // 收缩节点缓存添加此节点
+            if (!collapsedNodeCache.Any(i => equalityComparer.Equals(i, node.Value)))
+            {
+                collapsedNodeCache.Add(node.Value);
             }
-            else
+        }
+        else
+        {
+            // 展开节点缓存增加此节点
+            if (!expandedNodeCache.Any(i => equalityComparer.Equals(i, node.Value)))
             {
-                // 展开节点缓存增加此节点
-                if (!expandedNodeCache.Any(i => equalityComparer.Equals(i, node.Value)))
-                {
-                    expandedNodeCache.Add(node.Value);
-                }
-                node.IsExpand = true;
+                expandedNodeCache.Add(node.Value);
+            }
+            node.IsExpand = true;
 
-                // 收缩节点缓存移除此节点
-                collapsedNodeCache.RemoveAll(i => equalityComparer.Equals(i, node.Value));
+            // 收缩节点缓存移除此节点
+            collapsedNodeCache.RemoveAll(i => equalityComparer.Equals(i, node.Value));
 
-                // 无子项时通过回调方法延时加载
-                if (node.Items == null || !node.Items.Any())
-                {
-                    node.Items = await callback(node, node.Value);
-                }
+            // 无子项时通过回调方法延时加载
+            if (node.Items == null || !node.Items.Any())
+            {
+                node.Items = await callback(node, node.Value);
             }
         }
     }
@@ -83,37 +83,34 @@ public class ExpandableNodeCache<TNode, TItem> where TNode : IExpandableNode<TIt
     /// <returns></returns>
     public async Task CheckExpand(TNode node, Func<TNode, TItem, Task<IEnumerable<IExpandableNode<TItem>>>> callback)
     {
-        if (node.Value != null)
+        if (node.IsExpand)
         {
-            if (node.IsExpand)
+            // 已收缩
+            if (collapsedNodeCache.Contains(node.Value, equalityComparer))
             {
-                // 已收缩
-                if (collapsedNodeCache.Contains(node.Value, equalityComparer))
+                node.IsExpand = false;
+            }
+            else if (!expandedNodeCache.Contains(node.Value, equalityComparer))
+            {
+                // 状态为 展开
+                expandedNodeCache.Add(node.Value);
+            }
+        }
+        else
+        {
+            if (expandedNodeCache.Any(i => equalityComparer.Equals(i, node.Value)))
+            {
+                // 原来是展开状态
+                node.IsExpand = true;
+
+                if (node.Items == null || !node.Items.Any())
                 {
-                    node.IsExpand = false;
-                }
-                else if (!expandedNodeCache.Contains(node.Value, equalityComparer))
-                {
-                    // 状态为 展开
-                    expandedNodeCache.Add(node.Value);
+                    node.Items = await callback(node, node.Value);
                 }
             }
             else
             {
-                if (expandedNodeCache.Any(i => equalityComparer.Equals(i, node.Value)))
-                {
-                    // 原来是展开状态
-                    node.IsExpand = true;
-
-                    if (node.Items == null || !node.Items.Any())
-                    {
-                        node.Items = await callback(node, node.Value);
-                    }
-                }
-                else
-                {
-                    expandedNodeCache.RemoveAll(i => equalityComparer.Equals(i, node.Value));
-                }
+                expandedNodeCache.RemoveAll(i => equalityComparer.Equals(i, node.Value));
             }
         }
     }

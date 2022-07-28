@@ -7,7 +7,7 @@ namespace BootstrapBlazor.Components;
 /// <summary>
 /// TreeItem 组件
 /// </summary>
-public class TreeItem<TItem> : NodeBase<TItem>, IExpandableNode<TItem>
+public class TreeItem<TItem> : NodeBase<TItem>, ICheckableNode<TItem>
 {
     /// <summary>
     /// 获得/设置 显示文字
@@ -57,7 +57,7 @@ public class TreeItem<TItem> : NodeBase<TItem>, IExpandableNode<TItem>
     /// <summary>
     /// 获得/设置 子节点集合
     /// </summary>
-    IEnumerable<IExpandableNode<TItem>>? IExpandableNode<TItem>.Items { get => Items; set => Items = value?.OfType<TreeItem<TItem>>().ToList() ?? new(); }
+    IEnumerable<IExpandableNode<TItem>> IExpandableNode<TItem>.Items { get => Items; set => Items = value.OfType<TreeItem<TItem>>().ToList() ?? new(); }
 
     /// <summary>
     /// 获得 所有子项集合
@@ -70,7 +70,7 @@ public class TreeItem<TItem> : NodeBase<TItem>, IExpandableNode<TItem>
     /// <summary>
     /// 构造函数
     /// </summary>
-    public TreeItem(TItem item)
+    public TreeItem([DisallowNull] TItem item)
     {
         Value = item;
     }

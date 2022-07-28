@@ -5,8 +5,13 @@
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 节点类
+/// 
 /// </summary>
-public class NodeItem<TItem> : NodeBase<TItem>
+/// <typeparam name="TItem"></typeparam>
+public interface ICheckableNode<TItem> : IExpandableNode<TItem>
 {
+    /// <summary>
+    /// 获得/设置 是否被选中
+    /// </summary>
+    bool Checked { get; set; }
 }

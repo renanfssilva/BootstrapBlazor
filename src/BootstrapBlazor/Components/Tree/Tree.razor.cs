@@ -98,6 +98,12 @@ public partial class Tree<TItem> where TItem : class
     public bool ShowSkeleton { get; set; }
 
     /// <summary>
+    /// 获得/设置 页面刷新是否重置已加载数据 默认 false
+    /// </summary>
+    [Parameter]
+    public bool IsReset { get; set; }
+
+    /// <summary>
     /// 获得/设置 带层次数据集合
     /// </summary>
     [Parameter]
@@ -165,7 +171,7 @@ public partial class Tree<TItem> where TItem : class
     /// 节点缓存类实例
     /// </summary>
     [NotNull]
-    protected ExpandableNodeCache<TreeItem<TItem>, TItem>? treeNodeCache = null;
+    protected TreeNodeCache<TreeItem<TItem>, TItem>? treeNodeCache = null;
 
     /// <summary>
     /// OnInitialized 方法
@@ -189,6 +195,15 @@ public partial class Tree<TItem> where TItem : class
         base.OnParametersSet();
 
         Items ??= Enumerable.Empty<TreeItem<TItem>>();
+
+        if (!IsReset)
+        {
+            treeNodeCache.IsChecked(Items);
+        }
+        else
+        {
+            treeNodeCache.Reset();
+        }
     }
 
     /// <summary>
@@ -287,7 +302,7 @@ public partial class Tree<TItem> where TItem : class
         //}
 
         // 重建缓存
-        await treeNodeCache.Rebuild(item, GetChildrenRowAsync);
+        await treeNodeCache.ToggleNodeAsync(item, GetChildrenRowAsync);
     }
 
     /// <summary>
@@ -301,6 +316,9 @@ public partial class Tree<TItem> where TItem : class
         item.CascadeSetCheck(item.Checked);
 
         // TODO: 向上级联操作
+
+        // 更新 选中状态缓存
+        treeNodeCache.ToggleCheck(item);
 
         if (OnTreeItemChecked != null)
         {

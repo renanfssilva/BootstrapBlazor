@@ -17,10 +17,14 @@ public interface IExpandableNode<TItem>
     /// <summary>
     /// 获得/设置 子节点
     /// </summary>
+    [DisallowNull]
+    [NotNull]
     IEnumerable<IExpandableNode<TItem>>? Items { get; set; }
 
     /// <summary>
     /// 获得/设置 TItem 泛型值
     /// </summary>
+    [DisallowNull]
+    [NotNull]
     TItem? Value { get; set; }
 }

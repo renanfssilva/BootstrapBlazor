@@ -89,7 +89,7 @@ public partial class Table<TItem>
             {
                 // 重建当前节点缓存
                 IsLoadChildren = true;
-                await treeNodeCache.Rebuild(node, GetChildrenRow);
+                await treeNodeCache.ToggleNodeAsync(node, GetChildrenRow);
                 IsLoadChildren = false;
 
                 // 清除缓存
