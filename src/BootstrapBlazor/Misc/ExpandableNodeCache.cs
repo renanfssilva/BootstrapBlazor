@@ -9,7 +9,7 @@ namespace BootstrapBlazor.Components;
 /// </summary>
 /// <typeparam name="TNode"></typeparam>
 /// <typeparam name="TItem"></typeparam>
-public class NodeCache<TNode, TItem> where TNode : IExpandableNode<TItem>
+public class ExpandableNodeCache<TNode, TItem> where TNode : IExpandableNode<TItem>
 {
     /// <summary>
     /// 获得 所有已展开行集合 作为缓存使用
@@ -26,7 +26,7 @@ public class NodeCache<TNode, TItem> where TNode : IExpandableNode<TItem>
     /// <summary>
     /// 构造函数
     /// </summary>
-    public NodeCache(Func<TItem, TItem, bool> comparer)
+    public ExpandableNodeCache(Func<TItem, TItem, bool> comparer)
     {
         equalityComparer = new TItemComparer<TItem>(comparer);
     }
@@ -42,8 +42,19 @@ public class NodeCache<TNode, TItem> where TNode : IExpandableNode<TItem>
     {
         if (node.Value != null)
         {
-            // 无子项时通过回调方法延时加载
-            if (!node.IsExpand)
+            if (node.IsExpand)
+            {
+                // 展开节点缓存移除此节点
+                expandedNodeCache.RemoveAll(i => equalityComparer.Equals(i, node.Value));
+                node.IsExpand = false;
+
+                // 收缩节点缓存添加此节点
+                if (!collapsedNodeCache.Any(i => equalityComparer.Equals(i, node.Value)))
+                {
+                    collapsedNodeCache.Add(node.Value);
+                }
+            }
+            else
             {
                 // 展开节点缓存增加此节点
                 if (!expandedNodeCache.Any(i => equalityComparer.Equals(i, node.Value)))
@@ -55,21 +66,10 @@ public class NodeCache<TNode, TItem> where TNode : IExpandableNode<TItem>
                 // 收缩节点缓存移除此节点
                 collapsedNodeCache.RemoveAll(i => equalityComparer.Equals(i, node.Value));
 
+                // 无子项时通过回调方法延时加载
                 if (node.Items == null || !node.Items.Any())
                 {
                     node.Items = await callback(node, node.Value);
-                }
-            }
-            else
-            {
-                // 展开节点缓存移除此节点
-                expandedNodeCache.RemoveAll(i => equalityComparer.Equals(i, node.Value));
-                node.IsExpand = false;
-
-                // 收缩节点缓存添加此节点
-                if (!collapsedNodeCache.Any(i => equalityComparer.Equals(i, node.Value)))
-                {
-                    collapsedNodeCache.Add(node.Value);
                 }
             }
         }
@@ -83,7 +83,7 @@ public class NodeCache<TNode, TItem> where TNode : IExpandableNode<TItem>
     /// <returns></returns>
     public async Task CheckExpand(TNode node, Func<TNode, TItem, Task<IEnumerable<IExpandableNode<TItem>>>> callback)
     {
-        if (node.Value != null && node.Items != null)
+        if (node.Value != null)
         {
             if (node.IsExpand)
             {
