@@ -702,8 +702,7 @@ public partial class Table<TItem> : BootstrapComponentBase, IDisposable, ITable 
     /// <summary>
     /// OnQueryAsync 查询结果数据集合
     /// </summary>
-    [NotNull]
-    private IEnumerable<TItem>? QueryItems { get; set; }
+    private IEnumerable<TItem> QueryItems { get; set; } = Enumerable.Empty<TItem>();
 
     [NotNull]
     private List<TItem>? RowsCache { get; set; }
