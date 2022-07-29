@@ -778,5 +778,8 @@
 /*end select*/
 
 /*tree*/
-
+.tree {
+    --bb-tree-item-hover-color: var(--bs-primary);
+    --bb-tree-item-hover-bg: transparent;
+}
 /*end tree*/
