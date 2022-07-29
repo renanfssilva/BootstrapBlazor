@@ -109,7 +109,10 @@ public sealed partial class Trees
     private static List<TreeItem<TreeFoo>> GetTemplateItems()
     {
         var ret = TreeFoo.GetTreeItems();
-        ret[0].Template = foo => BootstrapDynamicComponent.CreateComponent<CustomerTreeItem>().Render();
+        ret[0].Template = foo => BootstrapDynamicComponent.CreateComponent<CustomerTreeItem>(new Dictionary<string, object?>()
+        {
+            [nameof(CustomerTreeItem.Foo)] = foo
+        }).Render();
         return ret;
     }
 
@@ -128,12 +131,21 @@ public sealed partial class Trees
         [NotNull]
         private ToastService? ToastService { get; set; }
 
+        [Parameter]
+        [NotNull]
+        public TreeFoo? Foo { get; set; }
+
         /// <summary>
         /// 
         /// </summary>
         /// <param name="builder"></param>
         protected override void BuildRenderTree(RenderTreeBuilder builder)
         {
+            builder.OpenElement(3, "span");
+            builder.AddAttribute(4, "class", "me-3");
+            builder.AddContent(5, Foo.Text);
+            builder.CloseElement();
+
             builder.OpenComponent<Button>(0);
             builder.AddAttribute(1, nameof(Button.Icon), "fa fa-fa");
             builder.AddAttribute(2, nameof(Button.Text), "Click");

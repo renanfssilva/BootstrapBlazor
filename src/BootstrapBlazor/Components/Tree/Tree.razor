@@ -63,7 +63,7 @@ private RenderFragment<TreeItem<TItem>> RenderTreeItem => item =>
             }
             else
             {
-                @item.Template    
+                @item.Template.Invoke(item.Value)    
             }
         </DynamicElement>
     </div>
