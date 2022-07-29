@@ -44,7 +44,7 @@ private RenderFragment<TreeItem<TItem>> RenderTreeItem => item =>
         {
             <Checkbox @bind-Value="@item.Checked" IsDisabled="@item.IsDisabled" SkipValidate="true"
                       ShowLabel="false" ShowAfterLabel="false" State="@CheckCascadeState(item)"
-                      OnStateChanged="(state, v) => OnStateChanged(item)" StopPropagation="true" />
+                      OnStateChanged="(state, v) => OnCheckStateChanged(item)" StopPropagation="true" />
         }
         else if (ShowRadio)
         {

@@ -62,6 +62,7 @@ public partial class Tree<TItem> where TItem : class
     /// <returns></returns>
     private string? GetItemClassString(TreeItem<TItem> item) => CssBuilder.Default("tree-item")
         .AddClass("active", ActiveItem == item)
+        .AddClass("disabled", item.IsDisabled)
         .Build();
 
     /// <summary>
@@ -285,8 +286,9 @@ public partial class Tree<TItem> where TItem : class
         else if (ShowCheckbox)
         {
             item.Checked = !item.Checked;
-            await OnStateChanged(item);
+            await OnCheckStateChanged(item);
         }
+        StateHasChanged();
     }
 
     /// <summary>
@@ -313,7 +315,7 @@ public partial class Tree<TItem> where TItem : class
     /// </summary>
     /// <param name="item"></param>
     /// <returns></returns>
-    private async Task OnStateChanged(TreeItem<TItem> item)
+    private async Task OnCheckStateChanged(TreeItem<TItem> item)
     {
         // 向下级联操作
         item.CascadeSetCheck(item.Checked);
