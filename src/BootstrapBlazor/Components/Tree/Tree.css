@@ -1,15 +1,19 @@
 ﻿.tree {
     position: relative;
+    --bb-tree-padding: 0;
+    --bb-tree-margin: 0;
+    --bb-tree-ul-padding-left: 20px;
+    --bb-tree-item-margin: 1px 0;
+    --bb-tree-item-height: 29px;
 }
 
     .tree .tree-root {
-        padding: 0;
-        margin: 0;
+        padding: var(--bb-tree-padding);
+        margin: var(--bb-tree-margin);
     }
 
     .tree .tree-ul {
-        padding: 0 0 0 20px;
-        margin: 0;
+        padding: 0 0 0 var(--bb-tree-ul-padding-left);
         display: none;
     }
 
@@ -20,7 +24,7 @@
     .tree .tree-item {
         list-style: none;
         cursor: pointer;
-        margin: 1px 0;
+        margin: var(--bb-tree-item-margin);
     }
 
         .tree .tree-item:before {
@@ -28,15 +32,15 @@
             position: absolute;
             left: 0;
             width: 100%;
-            height: 29px;
+            height: var(--bb-tree-item-height);
             transition: background-color .3s linear;
         }
 
-        .tree .tree-item.hover:before {
+        .tree .tree-item:not(.disabled).hover:before {
             background-color: #66a2e0a1;
         }
 
-        .tree .tree-item.active:before {
+        .tree .tree-item:not(.disabled).active:before {
             background-color: #409effa1;
         }
 
@@ -66,10 +70,24 @@
         align-items: center;
     }
 
+        .tree .tree-node.disabled {
+            opacity: var(--bb-checkbox-item-disabled-opacity);
+        }
+
     .tree .form-check {
         margin: 0 4px;
     }
 
-.tree-icon {
-    width: 18px;
-}
+    .tree .tree-icon {
+        width: 18px;
+    }
+
+    .tree .tree-item.hover:before,
+    .tree .tree-item.active:before {
+        background-color: transparent;
+    }
+
+    .tree .tree-node:not(.disabled):hover,
+    .tree .tree-item.active > .tree-content > .tree-node {
+        color: var(--bs-primary);
+    }
