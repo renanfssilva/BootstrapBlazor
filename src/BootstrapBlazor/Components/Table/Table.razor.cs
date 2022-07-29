@@ -717,7 +717,7 @@ public partial class Table<TItem> : BootstrapComponentBase, IDisposable, ITable 
             // https://gitee.com/LongbowEnterprise/BootstrapBlazor/issues/I5JG5D
             // 如果 QueryItems 无默认值
             // 页面 OnInitializedAsync 二刷再 OnAfterRender 过程中导致 QueryItems 变量为空 ToList 报错
-            RowsCache ??= IsTree ? TreeRows.GetAllRows() : (Items ?? QueryItems).ToList();
+            RowsCache ??= IsTree ? TreeRows.GetAllItems() : (Items ?? QueryItems).ToList();
             return RowsCache;
         }
     }
