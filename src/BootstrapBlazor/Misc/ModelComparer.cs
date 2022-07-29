@@ -37,3 +37,16 @@ public class ModelComparer<TItem> : IEqualityComparer<TItem>
     /// <returns></returns>
     public int GetHashCode([DisallowNull] TItem obj) => obj.GetHashCode();
 }
+
+internal static class ModelComparer
+{
+    public static bool? EqualityComparer<TItem>(TItem x, TItem y)
+    {
+        bool? ret = null;
+        if (x is IEqualityComparer<TItem> comparer)
+        {
+            ret = comparer.Equals(x, y);
+        }
+        return ret;
+    }
+}

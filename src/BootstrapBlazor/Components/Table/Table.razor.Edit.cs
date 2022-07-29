@@ -576,18 +576,8 @@ public partial class Table<TItem>
     public bool ComparerItem(TItem a, TItem b) => ModelEqualityComparer?.Invoke(a, b)
         ?? DynamicContext?.EqualityComparer?.Invoke((IDynamicObject)a, (IDynamicObject)b)
         ?? Utility.GetKeyValue<TItem, object>(a, CustomKeyAttribute)?.Equals(Utility.GetKeyValue<TItem, object>(b, CustomKeyAttribute))
-        ?? EqualityComparer(a, b)
+        ?? ModelComparer.EqualityComparer(a, b)
         ?? a.Equals(b);
-
-    private static bool? EqualityComparer(TItem a, TItem b)
-    {
-        bool? ret = null;
-        if (a is IEqualityComparer<TItem> comparer)
-        {
-            ret = comparer.Equals(a, b);
-        }
-        return ret;
-    }
 
     private async Task OnClickExtensionButton(TItem item, TableCellButtonArgs args)
     {
