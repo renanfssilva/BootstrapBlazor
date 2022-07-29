@@ -319,8 +319,12 @@ public partial class Tree<TItem> where TItem : class
         //    }
         //}
 
-        // 重建缓存
-        await treeNodeCache.ToggleNodeAsync(item, GetChildrenRowAsync);
+        if (item.HasChildren || item.Items.Any())
+        {
+            // 重建缓存
+            await treeNodeCache.ToggleNodeAsync(item, GetChildrenRowAsync);
+            StateHasChanged();
+        }
     }
 
     /// <summary>

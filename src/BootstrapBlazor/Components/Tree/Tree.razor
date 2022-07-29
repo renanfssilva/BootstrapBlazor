@@ -52,7 +52,7 @@ private RenderFragment<TreeItem<TItem>> RenderTreeItem => item =>
                    ShowLabel="false" ShowAfterLabel="false" GroupName="@GroupName"
                    OnClick="p => OnRadioClick(item)" State="@CheckState(item)" />
         }
-        <DynamicElement class="@GetNodeClassString(item)" TriggerClick="!item.IsDisabled" OnClick="() => OnClick(item)">
+        <DynamicElement class="@GetNodeClassString(item)" TriggerClick="TriggerNodeLabel(item)" OnClick="() => OnClick(item)">
             @if (ShowIcon)
             {
                 <i class="@GetIconClassString(item)"></i>
