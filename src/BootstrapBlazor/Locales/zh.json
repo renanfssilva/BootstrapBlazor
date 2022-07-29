@@ -302,7 +302,7 @@
     "Text": "列表"
   },
   "BootstrapBlazor.Components.Tree": {
-    "NotSetOnTreeExpandErrorMessage": "未设置 OnExpandNode 回调委托方法"
+    "NotSetOnTreeExpandErrorMessage": "未设置 OnExpandNodeAsync 回调委托方法"
   },
   "BootstrapBlazor.Components.UploadBase": {
     "DeleteButtonText": "删除",

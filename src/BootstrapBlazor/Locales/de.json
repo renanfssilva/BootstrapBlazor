@@ -302,7 +302,7 @@
     "Text": "Liste"
   },
   "BootstrapBlazor.Components.Tree": {
-    "NotSetOnTreeExpandErrorMessage": "not set OnTreeExpand parameter"
+    "NotSetOnTreeExpandErrorMessage": "not set OnExpandNodeAsync parameter"
   },
   "BootstrapBlazor.Components.UploadBase": {
     "DeleteButtonText": "Löschen",
