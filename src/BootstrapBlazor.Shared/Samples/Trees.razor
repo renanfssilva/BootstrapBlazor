@@ -10,6 +10,10 @@
         <li>设置 <code>TreeItem</code> 其 <code>IsExpand</code> 参数控制当前子节点是否展开</li>
         <li>点击子项展开小箭头时，通过 <code>OnExpandNodeAsync</code> 回调委托方法获取子项数据集合</li>
         <li>保持节点状态回落机制，<code>ModelEqualityComparer</code> <code>CustomKeyAttribute</code> <code>IEqualityComparer&lt;TItem&gt;</code> <code>Equals</code> 重载方法</li>
+        <li>组件将会保持 <code>展开</code> <code>收缩</code> <code>选中</code> 状态</li>
+        <li>通过 <code>TreeItem&lt;TItem&gt;.IsExpand</code> 设置节点是否 <b>展开</b> 状态</li>
+        <li>通过 <code>TreeItem&lt;TItem&gt;.IsActive</code> 设置节点是否 <b>选中</b> 状态</li>
+        <li>通过 <code>TreeItem&lt;TItem&gt;.Checked</code> 设置节点是否 <b>复选/单选</b> 状态</li>
     </ul>
 </Tips>
 

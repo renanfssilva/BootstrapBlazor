@@ -72,6 +72,7 @@ public sealed partial class Trees
     private static List<TreeItem<TreeFoo>> GetCheckedItems()
     {
         var ret = TreeFoo.GetTreeItems();
+        ret[1].IsActive = true;
         ret[1].Items[1].Checked = true;
         return ret;
     }
