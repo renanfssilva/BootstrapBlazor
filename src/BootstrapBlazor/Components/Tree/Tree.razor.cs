@@ -202,25 +202,26 @@ public partial class Tree<TItem> where TItem : class
     {
         base.OnParametersSet();
 
-        Items ??= Enumerable.Empty<TreeItem<TItem>>();
-
-        if (!IsReset)
+        if (Items != null)
         {
-            treeNodeCache.IsChecked(Items);
-
-            // 从数据源中恢复当前 active 节点
-            if (ActiveItem != null)
+            if (!IsReset)
             {
-                ActiveItem = treeNodeCache.Find(Items, ActiveItem.Value, out _);
-            }
-        }
-        else
-        {
-            treeNodeCache.Reset();
-        }
+                treeNodeCache.IsChecked(Items);
 
-        // 设置 ActiveItem 默认值
-        ActiveItem ??= Items.FirstOrDefaultActiveItem();
+                // 从数据源中恢复当前 active 节点
+                if (ActiveItem != null)
+                {
+                    ActiveItem = treeNodeCache.Find(Items, ActiveItem.Value, out _);
+                }
+            }
+            else
+            {
+                treeNodeCache.Reset();
+            }
+
+            // 设置 ActiveItem 默认值
+            ActiveItem ??= Items.FirstOrDefaultActiveItem();
+        }
     }
 
     /// <summary>
@@ -231,21 +232,24 @@ public partial class Tree<TItem> where TItem : class
     {
         await base.OnParametersSetAsync();
 
-        if (Items.Any())
+        if (Items != null)
         {
-            await CheckExpand(Items);
-        }
-
-        async Task CheckExpand(IEnumerable<TreeItem<TItem>> nodes)
-        {
-            // 恢复当前节点状态
-            foreach (var node in nodes)
+            if (Items.Any())
             {
-                await treeNodeCache.CheckExpand(node, GetChildrenRowAsync);
+                await CheckExpand(Items);
+            }
 
-                if (node.Items.Any())
+            async Task CheckExpand(IEnumerable<TreeItem<TItem>> nodes)
+            {
+                // 恢复当前节点状态
+                foreach (var node in nodes)
                 {
-                    await CheckExpand(node.Items);
+                    await treeNodeCache.CheckExpand(node, GetChildrenRowAsync);
+
+                    if (node.Items.Any())
+                    {
+                        await CheckExpand(node.Items);
+                    }
                 }
             }
         }

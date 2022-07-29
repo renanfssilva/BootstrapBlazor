@@ -67,6 +67,8 @@ public sealed partial class Trees
         AsyncItems = null;
         await Task.Delay(2000);
         AsyncItems = TreeFoo.GetTreeItems();
+        AsyncItems[2].Text = "延时加载";
+        AsyncItems[2].HasChildren = true;
     }
 
     private static List<TreeItem<TreeFoo>> GetCheckedItems()
