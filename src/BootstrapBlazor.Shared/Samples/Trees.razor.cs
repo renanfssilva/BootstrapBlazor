@@ -258,9 +258,9 @@ public sealed partial class Trees
         new AttributeItem() {
             Name = nameof(TreeItem<TreeFoo>.Items),
             Description = "子节点数据源",
-            Type = "IEnumerable<TreeItem>",
+            Type = "List<TreeItem<TItem>>",
             ValueList = " — ",
-            DefaultValue = "new List<TreeItem>(20)"
+            DefaultValue = "new ()"
         },
         new AttributeItem() {
             Name = nameof(TreeItem<TreeFoo>.Text),
@@ -298,7 +298,7 @@ public sealed partial class Trees
             DefaultValue = "false"
         },
         new AttributeItem() {
-            Name = "IsCollapsed",
+            Name = nameof(TreeItem<TreeFoo>.IsExpand),
             Description = "是否展开",
             Type = "bool",
             ValueList = "true|false",
