@@ -203,9 +203,16 @@ public partial class Tree<TItem> where TItem : class
         if (!IsReset)
         {
             treeNodeCache.IsChecked(Items);
+
+            // 从数据源中恢复当前 active 节点
+            if (ActiveItem != null)
+            {
+                ActiveItem = treeNodeCache.Find(Items, ActiveItem.Value, out _);
+            }
         }
         else
         {
+            //ActiveItem = Items.First
             treeNodeCache.Reset();
         }
     }

@@ -10,7 +10,7 @@ namespace BootstrapBlazor.Components;
 public static class ExpandableNodeExtensions
 {
     /// <summary>
-    /// 展开树状结构
+    /// 获得所有节点集合
     /// </summary>
     /// <typeparam name="TItem"></typeparam>
     /// <param name="items"></param>
@@ -18,7 +18,7 @@ public static class ExpandableNodeExtensions
     public static List<TItem> GetAllItems<TItem>(this IEnumerable<IExpandableNode<TItem>> items) => items.GetAllItems(new List<TItem>());
 
     /// <summary>
-    /// 展开树状结构
+    /// 获得所有节点集合
     /// </summary>
     /// <typeparam name="TItem"></typeparam>
     /// <param name="items"></param>
