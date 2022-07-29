@@ -84,7 +84,7 @@
     }
 
 
-    .tree .tree-item:not(.disabled).active {
+    .tree .tree-item:not(.disabled).active > .tree-content > .tree-node {
         color: var(--bb-tree-item-hover-color);
         background-color: var(--bb-tree-item-hover-bg);
     }
