@@ -212,9 +212,11 @@ public partial class Tree<TItem> where TItem : class
         }
         else
         {
-            //ActiveItem = Items.First
             treeNodeCache.Reset();
         }
+
+        // 设置 ActiveItem 默认值
+        ActiveItem ??= Items.FirstOrDefaultActiveItem();
     }
 
     /// <summary>
