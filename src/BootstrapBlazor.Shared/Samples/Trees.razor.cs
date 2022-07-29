@@ -99,10 +99,8 @@ public sealed partial class Trees
     {
         var ret = TreeFoo.GetTreeItems();
         ret[1].Items[0].IsExpand = true;
-        ret[1].Items[1].Text = "懒加载";
-        ret[1].Items[1].HasChildren = true;
-        ret[1].Items[2].Text = "懒加载延时";
-        ret[1].Items[2].HasChildren = true;
+        ret[2].Text = "懒加载延时";
+        ret[2].HasChildren = true;
         return ret;
     }
 

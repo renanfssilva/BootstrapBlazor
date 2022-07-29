@@ -257,7 +257,12 @@ public partial class Tree<TItem> where TItem : class
         {
             throw new InvalidOperationException(NotSetOnTreeExpandErrorMessage);
         }
-        return await OnExpandNodeAsync(item);
+        node.ShowLoading = true;
+        StateHasChanged();
+
+        var ret = await OnExpandNodeAsync(item);
+        node.ShowLoading = false;
+        return ret;
     }
 
     /// <summary>
