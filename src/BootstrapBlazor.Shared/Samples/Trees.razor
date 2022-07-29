@@ -64,7 +64,7 @@
 
 <DemoBlock Title="手风琴模式" Introduction="对于同一级的节点，每次只能展开一个" Name="AccordionModel">
     <p>通过设置 <code>Tree</code> 组件的 <code>IsAccordion</code> 属性开启手风琴效果</p>
-    <Tree TItem="TreeFoo" Items="@Items" ShowCheckbox="true" IsAccordion="true" />
+    <Tree TItem="TreeFoo" Items="@GetAccordionItems()" OnExpandNodeAsync="OnExpandNodeAsync" ShowCheckbox="true" IsAccordion="true" />
 </DemoBlock>
 
 <DemoBlock Title="默认展开和默认选中" Introduction="可将 <code>Tree</code> 的某些节点设置为默认展开或默认选中" Name="DefauleExpand">

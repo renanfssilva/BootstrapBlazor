@@ -120,6 +120,30 @@ public class TreeNodeCache<TNode, TItem> : ExpandableNodeCache<TNode, TItem> whe
     }
 
     /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="nodes"></param>
+    /// <param name="item"></param>
+    /// <returns></returns>
+    public TNode? FindParentNode(IEnumerable<TNode> nodes, TNode item)
+    {
+        TNode? ret = default;
+        foreach (var node in nodes)
+        {
+            if (equalityComparer.Equals(node.Value, item.Value))
+            {
+                ret = node;
+                break;
+            }
+            else if (node.Items.Any())
+            {
+                ret = FindParentNode(node.Items.OfType<TNode>(), item);
+            }
+        }
+        return ret;
+    }
+
+    /// <summary>
     /// 清除缓存方法
     /// </summary>
     public void Reset()

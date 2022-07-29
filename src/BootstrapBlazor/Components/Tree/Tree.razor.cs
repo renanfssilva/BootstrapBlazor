@@ -320,17 +320,28 @@ public partial class Tree<TItem> where TItem : class
     private async Task OnToggleNodeAsync(TreeItem<TItem> item)
     {
         // 手风琴效果逻辑
-        //if (IsAccordion)
-        //{
-        //    foreach (var rootNode in Items.Where(p => p.IsExpand && p != item))
-        //    {
-        //        rootNode.IsExpand = false;
-        //    }
-        //}
+        if (IsAccordion)
+        {
+            //if (!item.IsExpand)
+            //{
+            //    // 通过 item 找到父节点
+            //    var node = treeNodeCache.FindParentNode(Items, item);
+            //    if (node != null)
+            //    {
+            //        foreach (var subNode in node.Items)
+            //        {
+            //            if (subNode != item)
+            //            {
+            //                subNode.IsExpand = false;
+            //            }
+            //        }
+            //    }
+            //}
+        }
 
         if (item.HasChildren || item.Items.Any())
         {
-            // 重建缓存
+            // 重建缓存 并且更改节点展开状态
             await treeNodeCache.ToggleNodeAsync(item, GetChildrenRowAsync);
             StateHasChanged();
         }

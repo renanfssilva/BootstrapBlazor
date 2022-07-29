@@ -95,6 +95,13 @@ public sealed partial class Trees
         return ret;
     }
 
+    private static List<TreeItem<TreeFoo>> GetAccordionItems()
+    {
+        var ret = TreeFoo.GetTreeItems();
+        ret[1].Items[0].HasChildren = true;
+        return ret;
+    }
+
     private static List<TreeItem<TreeFoo>> GetIconItems() => TreeFoo.GetTreeItems();
 
     private static List<TreeItem<TreeFoo>> GetLazyItems()
