@@ -51,7 +51,7 @@ public partial class Tree<TItem> where TItem : class
     /// <param name="item"></param>
     /// <returns></returns>
     private static string? GetCaretClassString(TreeItem<TItem> item) => CssBuilder.Default("fa fa-caret-right")
-        .AddClass("invisible", !item.HasChildren && !item.Items.Any())
+        .AddClass("visible", item.HasChildren || item.Items.Any())
         .AddClass("fa-rotate-90", item.IsExpand)
         .Build();
 
@@ -77,6 +77,10 @@ public partial class Tree<TItem> where TItem : class
     private static string? GetNodeClassString(TreeItem<TItem> item) => CssBuilder.Default("tree-node")
         .AddClass("disabled", item.IsDisabled)
         .Build();
+
+    private bool TriggerNodeArrow(TreeItem<TItem> item) => !item.IsDisabled && (item.HasChildren || item.Items.Any());
+
+    private bool TriggerNodeLabel(TreeItem<TItem> item) => !item.IsDisabled;
 
     /// <summary>
     /// 获得/设置 选中节点 默认 null
