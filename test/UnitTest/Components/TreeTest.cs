@@ -62,6 +62,9 @@ public class TreeTest : BootstrapBlazorTestBase
     [Fact]
     public void OnStateChanged_Ok()
     {
+        var items = TreeFoo.GetTreeItems();
+        items[0].CssClass = "Test-Class";
+
         List<TreeItem<TreeFoo>>? checkedLists = null;
         var cut = Context.RenderComponent<Tree<TreeFoo>>(pb =>
         {
@@ -71,7 +74,7 @@ public class TreeTest : BootstrapBlazorTestBase
                 checkedLists = items;
                 return Task.CompletedTask;
             });
-            pb.Add(a => a.Items, TreeFoo.GetTreeItems());
+            pb.Add(a => a.Items, items);
         });
 
         cut.InvokeAsync(() => cut.Find("[type=\"checkbox\"]").Click());
@@ -151,11 +154,11 @@ public class TreeTest : BootstrapBlazorTestBase
         });
         cut.Find("[type=\"radio\"]").Click();
         Assert.Single(checkedLists);
-        Assert.Equal("Test1", checkedLists![0].Text);
+        Assert.Equal("导航一", checkedLists![0].Text);
 
         var radio = cut.FindAll("[type=\"radio\"]")[1];
         await cut.InvokeAsync(() => radio.Click());
-        Assert.Equal("Test2", checkedLists![0].Text);
+        Assert.Equal("导航二", checkedLists![0].Text);
 
         cut.SetParametersAndRender(pb =>
         {
