@@ -60,34 +60,6 @@ public class TreeTest : BootstrapBlazorTestBase
     }
 
     [Fact]
-    public async Task OnClick_Ok()
-    {
-        var clicked = false;
-        var expanded = false;
-        var cut = Context.RenderComponent<Tree<TreeFoo>>(pb =>
-        {
-            pb.Add(a => a.IsAccordion, true);
-            pb.Add(a => a.ShowRadio, true);
-            pb.Add(a => a.ClickToggleNode, true);
-            pb.Add(a => a.OnTreeItemClick, item =>
-            {
-                clicked = true;
-                return Task.CompletedTask;
-            });
-            pb.Add(a => a.OnExpandNodeAsync, item =>
-            {
-                expanded = true;
-                return OnExpandNodeAsync(item);
-            });
-            pb.Add(a => a.Items, TreeFoo.GetTreeItems());
-        });
-
-        await cut.InvokeAsync(() => cut.Find(".tree-node").Click());
-        Assert.True(clicked);
-        Assert.True(expanded);
-    }
-
-    [Fact]
     public void OnStateChanged_Ok()
     {
         List<TreeItem<TreeFoo>>? checkedLists = null;
@@ -128,6 +100,9 @@ public class TreeTest : BootstrapBlazorTestBase
     [Fact]
     public async Task OnExpandRowAsync_Ok()
     {
+        var items = TreeFoo.GetTreeItems();
+        items[0].HasChildren = true;
+
         var expanded = false;
         var cut = Context.RenderComponent<Tree<TreeFoo>>(pb =>
         {
@@ -136,10 +111,10 @@ public class TreeTest : BootstrapBlazorTestBase
                 expanded = true;
                 return OnExpandNodeAsync(item);
             });
-            pb.Add(a => a.Items, TreeFoo.GetTreeItems());
+            pb.Add(a => a.Items, items);
         });
 
-        await cut.InvokeAsync(() => cut.Find(".fa-caret-right").Click());
+        await cut.InvokeAsync(() => cut.Find(".fa-caret-right.visible").Click());
         Assert.True(expanded);
     }
 
