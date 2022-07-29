@@ -65,12 +65,16 @@ public partial class Tree<TItem> where TItem : class
         .Build();
 
     /// <summary>
-    /// 获得/设置 TreeNode 样式
+    /// 获得/设置 Tree 样式
     /// </summary>
     /// <param name="item"></param>
     /// <returns></returns>
-    private static string? GetTreeNodeClassString(TreeItem<TItem> item) => CssBuilder.Default("tree-ul")
+    private static string? GetTreeClassString(TreeItem<TItem> item) => CssBuilder.Default("tree-ul")
         .AddClass("show", item.IsExpand)
+        .Build();
+
+    private static string? GetNodeClassString(TreeItem<TItem> item) => CssBuilder.Default("tree-node")
+        .AddClass("disabled", item.IsDisabled)
         .Build();
 
     /// <summary>
