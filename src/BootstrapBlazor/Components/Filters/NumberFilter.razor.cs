@@ -1,133 +1,116 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
-
-using Microsoft.Extensions.Localization;
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 数字类型过滤条件
+/// <para lang="zh">NumberFilter 组件</para>
+/// <para lang="en">NumberFilter component</para>
 /// </summary>
 public partial class NumberFilter<TType>
 {
-    private TType? Value1 { get; set; }
+    private TType? _value1;
+    private FilterAction _action1 = FilterAction.GreaterThanOrEqual;
+    private TType? _value2;
+    private FilterAction _action2 = FilterAction.LessThanOrEqual;
+    private string? _step;
 
-    private FilterAction Action1 { get; set; } = FilterAction.GreaterThanOrEqual;
-
-    private TType? Value2 { get; set; }
-
-    private FilterAction Action2 { get; set; } = FilterAction.LessThanOrEqual;
-
-    [Inject]
-    [NotNull]
-    private IStringLocalizer<TableFilter>? Localizer { get; set; }
-
-    [NotNull]
-    private IEnumerable<SelectedItem>? Items { get; set; }
+    private string? FilterRowClassString => CssBuilder.Default("filter-row")
+        .AddClass("active", TableColumnFilter.HasFilter())
+        .Build();
 
     /// <summary>
-    /// 获得/设置 步长 默认 0.01
+    /// <para lang="zh">获得/设置 过滤候选项集合 建议使用静态数据以避免性能损耗</para>
+    /// <para lang="en">Gets or sets the filter candidate items. It is recommended to use static data to avoid performance loss</para>
     /// </summary>
     [Parameter]
-    public string Step { get; set; } = "0.01";
+    public IEnumerable<SelectedItem>? Items { get; set; }
 
     /// <summary>
-    /// OnInitialized 方法
+    /// <inheritdoc/>
     /// </summary>
-    protected override void OnInitialized()
+    protected override void OnParametersSet()
     {
-        base.OnInitialized();
+        base.OnParametersSet();
 
-        Items = new SelectedItem[]
-        {
+        Items ??=
+        [
             new SelectedItem("GreaterThanOrEqual", Localizer["GreaterThanOrEqual"].Value),
             new SelectedItem("LessThanOrEqual", Localizer["LessThanOrEqual"].Value),
             new SelectedItem("GreaterThan", Localizer["GreaterThan"].Value),
             new SelectedItem("LessThan", Localizer["LessThan"].Value),
             new SelectedItem("Equal", Localizer["Equal"].Value),
             new SelectedItem("NotEqual", Localizer["NotEqual"].Value)
-        };
+        ];
+        Items = AddNullFilterActions(Items);
+        _step = TableColumnFilter?.Column.Step;
     }
 
     /// <summary>
-    /// 
+    /// <inheritdoc cref="IFilterAction.Reset"/>
     /// </summary>
     public override void Reset()
     {
-        Value1 = default;
-        Value2 = default;
-        Action1 = FilterAction.GreaterThanOrEqual;
-        Action2 = FilterAction.LessThanOrEqual;
-        Count = 0;
+        _value1 = default;
+        _value2 = default;
+        _action1 = FilterAction.GreaterThanOrEqual;
+        _action2 = FilterAction.LessThanOrEqual;
+        SetCount(0);
         Logic = FilterLogic.And;
         StateHasChanged();
     }
 
     /// <summary>
-    /// 
+    /// <inheritdoc cref="IFilterAction.GetFilterConditions"/>
     /// </summary>
-    /// <returns></returns>
-    public override IEnumerable<FilterKeyValueAction> GetFilterConditions()
+    public override FilterKeyValueAction GetFilterConditions()
     {
-        var filters = new List<FilterKeyValueAction>();
-        if (Value1 != null)
+        var filter = new FilterKeyValueAction();
+        if (IsNullFilterAction(_action1) || _value1 != null)
         {
-            filters.Add(new FilterKeyValueAction()
-            {
-                FieldKey = FieldKey,
-                FieldValue = Value1,
-                FilterAction = Action1
-            });
+            filter.Filters.Add(CreateCondition(_value1, _action1));
         }
 
-        if (Count > 0 && Value2 != null)
+        if (Count > 0 && (IsNullFilterAction(_action2) || _value2 != null))
         {
-            filters.Add(new FilterKeyValueAction()
-            {
-                FieldKey = FieldKey,
-                FieldValue = Value2,
-                FilterAction = Action2,
-                FilterLogic = Logic
-            });
+            filter.Filters.Add(CreateCondition(_value2, _action2));
+            filter.FilterLogic = Logic;
         }
-        return filters;
+        return filter;
     }
 
     /// <summary>
-    /// Override existing filter conditions
+    /// <inheritdoc cref="IFilterAction.SetFilterConditionsAsync(FilterKeyValueAction)"/>
     /// </summary>
-    public override async Task SetFilterConditionsAsync(IEnumerable<FilterKeyValueAction> conditions)
+    public override async Task SetFilterConditionsAsync(FilterKeyValueAction filter)
     {
-        if (conditions.Any())
+        var first = filter.Filters.FirstOrDefault() ?? filter;
+        if (first.FieldValue is TType value)
         {
-            FilterKeyValueAction first = conditions.First();
-            if (first.FieldValue is TType value)
+            _value1 = value;
+        }
+        else
+        {
+            _value1 = default;
+        }
+        _action1 = first.FilterAction;
+
+        if (filter.Filters.Count > 1)
+        {
+            FilterKeyValueAction second = filter.Filters[1];
+            if (second.FieldValue is TType value2)
             {
-                Value1 = value;
+                _value2 = value2;
             }
             else
             {
-                Value1 = default;
+                _value2 = default;
             }
-            Action1 = first.FilterAction;
-
-            if (conditions.Count() == 2)
-            {
-                Count = 1;
-                FilterKeyValueAction second = conditions.ElementAt(1);
-                if (second.FieldValue is TType value2)
-                {
-                    Value2 = value2;
-                }
-                else
-                {
-                    Value2 = default;
-                }
-                Action1 = second.FilterAction;
-                Logic = second.FilterLogic;
-            }
+            _action2 = second.FilterAction;
+            Logic = filter.FilterLogic;
         }
-        await base.SetFilterConditionsAsync(conditions);
+        await base.SetFilterConditionsAsync(filter);
     }
 }

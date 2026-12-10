@@ -1,142 +1,135 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
-
-using BootstrapBlazor.Shared;
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace UnitTest.Components;
 
 public class TableDateTimeFilterTest : BootstrapBlazorTestBase
 {
     [Fact]
-    public void Reset_Ok()
+    public async Task OnFilterAsync_Ok()
     {
-        var cut = Context.RenderComponent<DateTimeFilter>();
+        var cut = Context.Render<TableColumnFilter>(pb =>
+        {
+            pb.Add(a => a.Table, new MockTable());
+            pb.Add(a => a.Column, new MockColumn());
+            pb.Add(a => a.IsHeaderRow, true);
+        });
 
+        var button = cut.Find(".is-now");
+        await cut.InvokeAsync(() => button.Click());
+
+        var action = cut.Find(".dropdown-item");
+        await cut.InvokeAsync(() => action.Click());
+    }
+
+    [Fact]
+    public async Task FilterAction_Ok()
+    {
+        var cut = Context.Render<DateTimeFilter>();
         var filter = cut.Instance;
-        cut.InvokeAsync(() => filter.Reset());
-    }
 
-    [Fact]
-    public void GetFilterConditions_Ok()
-    {
-        var cut = Context.RenderComponent<DateTimeFilter>();
-
-        var filter = cut.Instance;
-        IEnumerable<FilterKeyValueAction>? condtions = null;
-        cut.InvokeAsync(() => condtions = filter.GetFilterConditions());
-        Assert.Empty(condtions);
-
-        // Set Value
-        var dt = cut.FindComponent<DateTimePicker<DateTime?>>();
-        cut.InvokeAsync(() => dt.Instance.SetValue(DateTime.Now));
-        cut.InvokeAsync(() => condtions = filter.GetFilterConditions());
-        Assert.Single(condtions);
-    }
-
-    [Fact]
-    public void Count_Ok()
-    {
-        var cut = Context.RenderComponent<DateTimeFilter>(pb =>
+        var newConditions = new FilterKeyValueAction()
         {
-            pb.Add(a => a.Count, 2);
-        });
-
-        var logic = cut.FindComponent<FilterLogicItem>();
-        Assert.NotNull(logic);
-
-        var conditions = cut.Instance.GetFilterConditions();
-        Assert.Empty(conditions);
-
-        var dt = cut.FindComponent<DateTimePicker<DateTime?>>().Instance;
-        cut.InvokeAsync(() => dt.SetValue(DateTime.Now));
-
-        conditions = cut.Instance.GetFilterConditions();
-        Assert.Single(conditions);
-
-        dt = cut.FindComponents<DateTimePicker<DateTime?>>()[1].Instance;
-        cut.InvokeAsync(() => dt.SetValue(DateTime.Now));
-
-        conditions = cut.Instance.GetFilterConditions();
-        Assert.Equal(2, conditions.Count());
-    }
-
-    [Fact]
-    public void Misc_Ok()
-    {
-        var cut = Context.RenderComponent<BootstrapBlazorRoot>(pb =>
-        {
-            pb.AddChildContent<Table<Foo>>(pb =>
-            {
-                pb.Add(a => a.Items, new List<Foo>() { new Foo() });
-                pb.Add(a => a.RenderMode, TableRenderMode.Table);
-                pb.Add(a => a.ShowFilterHeader, true);
-                pb.Add(a => a.TableColumns, new RenderFragment<Foo>(foo => builder =>
-                {
-                    var index = 0;
-                    builder.OpenComponent<TableColumn<Foo, DateTime?>>(index++);
-                    builder.AddAttribute(index++, nameof(TableColumn<Foo, DateTime?>.Field), foo.DateTime);
-                    builder.AddAttribute(index++, nameof(TableColumn<Foo, DateTime?>.FieldExpression), foo.GenerateValueExpression(nameof(Foo.DateTime), typeof(DateTime?)));
-                    builder.AddAttribute(index++, nameof(TableColumn<Foo, DateTime?>.Filterable), true);
-                    builder.CloseComponent();
-                }));
-            });
-        });
-        var filter = cut.FindComponent<DateTimeFilter>();
-        var dt = filter.FindComponent<DateTimePicker<DateTime?>>();
-        IEnumerable<FilterKeyValueAction>? condtions = null;
-
-        // Click ToDay Cell
-        cut.InvokeAsync(() =>
-        {
-            dt.Find(".current.today .cell").Click();
-            dt.FindAll(".is-confirm")[1].Click();
-        });
-
-        // OnFilterValueChanged
-        var filterButton = cut.FindComponent<FilterButton<FilterAction>>();
-        var logics = filterButton.FindAll(".dropdown-item");
-        Assert.Equal(6, logics.Count);
-        cut.InvokeAsync(() =>
-        {
-            logics[1].Click();
-            condtions = filter.Instance.GetFilterConditions();
-        });
-        Assert.Single(condtions);
-        Assert.Equal(FilterAction.LessThanOrEqual, condtions?.First().FilterAction);
-
-        // OnClearFilter
-        cut.InvokeAsync(() =>
-        {
-            dt.Find(".is-confirm").Click();
-            condtions = filter.Instance.GetFilterConditions();
-        });
-        Assert.Empty(condtions);
-    }
-
-    [Fact]
-    public async Task SetFilterConditions_Ok()
-    {
-        var cut = Context.RenderComponent<DateTimeFilter>();
-        var filter = cut.Instance;
+            Filters =
+            [
+                new FilterKeyValueAction() { FieldValue = DateTime.Now },
+                new FilterKeyValueAction() { FieldValue = DateTime.Now }
+            ]
+        };
+        await cut.InvokeAsync(() => filter.SetFilterConditionsAsync(newConditions));
         var conditions = filter.GetFilterConditions();
-        Assert.Empty(conditions);
+        Assert.Equal(2, conditions.Filters.Count);
 
-        var newConditions = new List<FilterKeyValueAction>();
-        DateTime dati = DateTime.Now;
-        newConditions.Add(new FilterKeyValueAction() { FieldValue = dati });
-        newConditions.Add(new FilterKeyValueAction() { FieldValue = dati });
-        await filter.SetFilterConditionsAsync(newConditions);
+        await cut.InvokeAsync(() => filter.Reset());
         conditions = filter.GetFilterConditions();
+        Assert.Empty(conditions.Filters);
 
-        Assert.NotNull(conditions);
-        Assert.Equal(2, conditions.Count());
-
-        newConditions.Clear();
-        newConditions.Add(new FilterKeyValueAction() { FieldValue = null });
-        newConditions.Add(new FilterKeyValueAction() { FieldValue = null });
-        await filter.SetFilterConditionsAsync(newConditions);
+        // Improve test coverage
+        newConditions = new FilterKeyValueAction()
+        {
+            Filters =
+            [
+                new FilterKeyValueAction() { FieldValue = null },
+                new FilterKeyValueAction() { FieldValue = null }
+            ]
+        };
+        await cut.InvokeAsync(() => filter.SetFilterConditionsAsync(newConditions));
         conditions = filter.GetFilterConditions();
-        Assert.Empty(conditions);
+        Assert.Empty(conditions.Filters);
+
+        foreach (var action in new[] { FilterAction.IsNull, FilterAction.IsNotNull })
+        {
+            newConditions = new FilterKeyValueAction()
+            {
+                Filters =
+                [
+                    new FilterKeyValueAction() { FilterAction = action }
+                ]
+            };
+            await cut.InvokeAsync(() => filter.SetFilterConditionsAsync(newConditions));
+            conditions = filter.GetFilterConditions();
+            Assert.Single(conditions.Filters);
+            Assert.Equal(action, conditions.Filters[0].FilterAction);
+            Assert.Null(conditions.Filters[0].FieldValue);
+        }
+
+        foreach (var action in new[] { FilterAction.IsNull, FilterAction.IsNotNull })
+        {
+            newConditions = new FilterKeyValueAction()
+            {
+                FilterLogic = FilterLogic.Or,
+                Filters =
+                [
+                    new FilterKeyValueAction() { FieldValue = DateTime.Now },
+                    new FilterKeyValueAction() { FilterAction = action }
+                ]
+            };
+            await cut.InvokeAsync(() => filter.SetFilterConditionsAsync(newConditions));
+            conditions = filter.GetFilterConditions();
+            Assert.Equal(2, conditions.Filters.Count);
+            Assert.Equal(FilterAction.Equal, conditions.Filters[0].FilterAction);
+            Assert.Equal(action, conditions.Filters[1].FilterAction);
+            Assert.Null(conditions.Filters[1].FieldValue);
+            Assert.Equal(FilterLogic.Or, conditions.FilterLogic);
+        }
+
+        newConditions = new FilterKeyValueAction()
+        {
+            Filters =
+            [
+                new FilterKeyValueAction() { FieldValue = true },
+                new FilterKeyValueAction() { FieldValue = false }
+            ]
+        };
+        await cut.InvokeAsync(() => filter.SetFilterConditionsAsync(newConditions));
+        conditions = filter.GetFilterConditions();
+        Assert.Empty(conditions.Filters);
+
+        newConditions = new FilterKeyValueAction() { FieldValue = "1" };
+        await cut.InvokeAsync(() => filter.SetFilterConditionsAsync(newConditions));
+        conditions = filter.GetFilterConditions();
+        Assert.Empty(conditions.Filters);
+    }
+
+    class MockTable : ITable
+    {
+        public Dictionary<string, IFilterAction> Filters { get; set; } = [];
+
+        public Func<Task>? OnFilterAsync { get; set; }
+
+        public List<ITableColumn> Columns => [];
+
+        public List<ITableColumn> GetVisibleColumns() => Columns;
+    }
+
+    class MockColumn : TableColumn<Foo, DateTime>
+    {
+        public MockColumn()
+        {
+            PropertyType = typeof(DateTime);
+            FieldName = "DateTime";
+        }
     }
 }

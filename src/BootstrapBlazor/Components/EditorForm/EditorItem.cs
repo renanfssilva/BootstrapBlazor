@@ -1,6 +1,7 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using Microsoft.AspNetCore.Components.Forms;
 using System.Linq.Expressions;
@@ -8,99 +9,111 @@ using System.Linq.Expressions;
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// EditorItem 组件
+/// <para lang="zh">EditorItem 组件</para>
+/// <para lang="en">EditorItem component</para>
 /// </summary>
-/// <remarks>用于 EditorForm 的 FieldItems 模板内</remarks>
-#if NET6_0_OR_GREATER
 public class EditorItem<TModel, TValue> : ComponentBase, IEditorItem
-#else
-public class EditorItem<TValue> : ComponentBase, IEditorItem
-#endif
 {
     /// <summary>
-    /// 获得/设置 绑定字段值
+    /// <para lang="zh">获得/设置 绑定字段值</para>
+    /// <para lang="en">Gets or sets the bound field value</para>
     /// </summary>
     [Parameter]
     public TValue? Field { get; set; }
 
     /// <summary>
-    /// 获得/设置 绑定字段值变化回调委托
+    /// <para lang="zh">获得/设置 绑定字段值变化回调委托</para>
+    /// <para lang="en">Gets or sets the bound field value changed callback</para>
     /// </summary>
     [Parameter]
     public EventCallback<TValue> FieldChanged { get; set; }
 
     /// <summary>
-    /// 获得/设置 绑定列类型
-    /// </summary>
-    [NotNull]
-    public Type? PropertyType { get; set; }
-
-    /// <summary>
-    /// 获得/设置 ValueExpression 表达式
+    /// <para lang="zh">获得/设置 ValueExpression 表达式</para>
+    /// <para lang="en">Gets or sets the value expression</para>
     /// </summary>
     [Parameter]
     public Expression<Func<TValue>>? FieldExpression { get; set; }
 
     /// <summary>
-    /// 获得/设置 当前列是否可编辑 默认为 true 当设置为 false 时自动生成编辑 UI 不生成此列
+    /// <inheritdoc cref="IEditorItem.PropertyType"/>
+    /// </summary>
+    [NotNull]
+    public Type? PropertyType { get; set; }
+
+    /// <summary>
+    /// <inheritdoc cref="IEditorItem.Editable"/>
     /// </summary>
     [Parameter]
+    [Obsolete("已弃用，是否可编辑改用 Readonly 参数，是否可见改用 Ignore 参数; Deprecated, if it is editable, use the Readonly parameter. If it is visible, use the Ignore parameter.")]
+    [ExcludeFromCodeCoverage]
     public bool Editable { get; set; } = true;
 
     /// <summary>
-    /// 获得/设置 当前列编辑时是否为只读模式 默认为 false
+    /// <inheritdoc cref="IEditorItem.Ignore"/>
     /// </summary>
-    /// <remarks>此属性覆盖 <see cref="IsReadonlyWhenAdd"/> 与 <see cref="IsReadonlyWhenEdit"/> 即新建与编辑时均只读</remarks>
     [Parameter]
-    public bool Readonly { get; set; }
+    public bool? Ignore { get; set; }
 
     /// <summary>
-    /// 获得/设置 新建时此列只读 默认为 false
+    /// <inheritdoc cref="IEditorItem.Readonly"/>
     /// </summary>
-    public bool IsReadonlyWhenAdd { get; set; }
+    [Parameter]
+    public bool? Readonly { get; set; }
 
     /// <summary>
-    /// 获得/设置 编辑时此列只读 默认为 false
+    /// <inheritdoc cref="IEditorItem.Required"/>
     /// </summary>
-    public bool IsReadonlyWhenEdit { get; set; }
+    [Parameter]
+    public bool? Required { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否不进行验证 默认为 false
+    /// <inheritdoc cref="IEditorItem.RequiredErrorMessage"/>
+    /// </summary>
+    [Parameter]
+    public string? RequiredErrorMessage { get; set; }
+
+    /// <summary>
+    /// <inheritdoc cref="IEditorItem.SkipValidate"/>
     /// </summary>
     [Parameter]
     public bool SkipValidate { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否显示标签 Tooltip 多用于标签文字过长导致裁减时使用 默认 null
+    /// <inheritdoc cref="IEditorItem.ShowLabelTooltip"/>
     /// </summary>
     [Parameter]
     public bool? ShowLabelTooltip { get; set; }
 
     /// <summary>
-    /// 获得/设置 表头显示文字
+    /// <inheritdoc cref="IEditorItem.Text"/>
     /// </summary>
     [Parameter]
     public string? Text { get; set; }
 
     /// <summary>
-    /// 获得/设置 步长
+    /// <inheritdoc cref="IEditorItem.Step"/>
     /// </summary>
     [Parameter]
-    public object? Step { get; set; }
+    public string? Step { get; set; }
 
     /// <summary>
-    /// 获得/设置 Textarea行数
+    /// <inheritdoc cref="IEditorItem.Rows"/>
     /// </summary>
     [Parameter]
     public int Rows { get; set; }
 
     /// <summary>
-    /// 获得/设置 编辑模板
+    /// <inheritdoc cref="IEditorItem.Cols"/>
     /// </summary>
     [Parameter]
-#if NET5_0
-    public RenderFragment<object>? EditTemplate { get; set; }
-#elif NET6_0_OR_GREATER
+    public int Cols { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 编辑模板</para>
+    /// <para lang="en">Gets or sets the edit template</para>
+    /// </summary>
+    [Parameter]
     public RenderFragment<TModel>? EditTemplate { get; set; }
 
     RenderFragment<object>? IEditorItem.EditTemplate
@@ -116,83 +129,110 @@ public class EditorItem<TValue> : ComponentBase, IEditorItem
         {
         }
     }
-#endif
 
     /// <summary>
-    /// 获得/设置 组件类型 默认为 null
+    /// <inheritdoc cref="IEditorItem.ComponentType"/>
     /// </summary>
     [Parameter]
     public Type? ComponentType { get; set; }
 
     /// <summary>
-    /// 获得/设置 组件自定义类型参数集合 默认为 null
+    /// <inheritdoc cref="IEditorItem.ComponentParameters"/>
     /// </summary>
     [Parameter]
     public IEnumerable<KeyValuePair<string, object>>? ComponentParameters { get; set; }
 
     /// <summary>
-    /// 获得/设置 placeholder 文本 默认为 null
+    /// <inheritdoc cref="IEditorItem.PlaceHolder"/>
     /// </summary>
     [Parameter]
     public string? PlaceHolder { get; set; }
 
     /// <summary>
-    /// 获得/设置 显示顺序
+    /// <inheritdoc cref="IEditorItem.Order"/>
     /// </summary>
     [Parameter]
     public int Order { get; set; }
 
     /// <summary>
-    /// 获得/设置 额外数据源一般用于下拉框或者 CheckboxList 这种需要额外配置数据源组件使用
+    /// <inheritdoc cref="IEditorItem.Items"/>
     /// </summary>
     [Parameter]
     public IEnumerable<SelectedItem>? Items { get; set; }
 
     /// <summary>
-    /// 获得/设置 字典数据源 常用于外键自动转换为名称操作
+    /// <inheritdoc cref="ILookup.Lookup"/>
     /// </summary>
     [Parameter]
     public IEnumerable<SelectedItem>? Lookup { get; set; }
 
     /// <summary>
-    /// 获得/设置 字典数据源字符串比较规则 默认 StringComparison.OrdinalIgnoreCase 大小写不敏感 
+    /// <inheritdoc cref="IEditorItem.ShowSearchWhenSelect"/>
+    /// </summary>
+    [Parameter]
+    public bool ShowSearchWhenSelect { get; set; }
+
+    /// <summary>
+    /// <inheritdoc cref="IEditorItem.IsFixedSearchWhenSelect"/>
+    /// </summary>
+    [Parameter]
+    [Obsolete("已弃用，请删除；Deprecated, please delete")]
+    [ExcludeFromCodeCoverage]
+    public bool IsFixedSearchWhenSelect { get; set; }
+
+    /// <summary>
+    /// <inheritdoc cref="IEditorItem.IsPopover"/>
+    /// </summary>
+    [Parameter]
+    public bool IsPopover { get; set; }
+
+    /// <summary>
+    /// <inheritdoc cref="ILookup.LookupStringComparison"/>
     /// </summary>
     [Parameter]
     public StringComparison LookupStringComparison { get; set; } = StringComparison.OrdinalIgnoreCase;
 
     /// <summary>
-    /// 获得/设置 LookupService 服务获取 Lookup 数据集合键值 常用于外键自动转换为名称操作
+    /// <inheritdoc cref="ILookup.LookupServiceKey"/>
     /// </summary>
     [Parameter]
     public string? LookupServiceKey { get; set; }
 
     /// <summary>
-    /// 获得/设置 自定义验证集合
+    /// <inheritdoc cref="ILookup.LookupServiceData"/>
+    /// </summary>
+    [Parameter]
+    public object? LookupServiceData { get; set; }
+
+    /// <summary>
+    /// <inheritdoc cref="ILookup.LookupService"/>
+    /// </summary>
+    [Parameter]
+    public ILookupService? LookupService { get; set; }
+
+    /// <summary>
+    /// <inheritdoc cref="IEditorItem.ValidateRules"/>
     /// </summary>
     [Parameter]
     public List<IValidator>? ValidateRules { get; set; }
 
     /// <summary>
-    /// 获得/设置 IEditorItem 集合实例
-    /// </summary>
-    /// <remarks>EditorForm 组件级联传参下来的值</remarks>
-    [CascadingParameter]
-    private List<IEditorItem>? EditorItems { get; set; }
-
-    /// <summary>
-    /// 获得/设置 当前属性分组
+    /// <inheritdoc cref="IEditorItem.GroupName"/>
     /// </summary>
     [Parameter]
     public string? GroupName { get; set; }
 
     /// <summary>
-    /// 获得/设置 当前属性分组排序 默认 0
+    /// <inheritdoc cref="IEditorItem.GroupOrder"/>
     /// </summary>
     [Parameter]
     public int GroupOrder { get; set; }
 
+    [CascadingParameter]
+    private List<IEditorItem>? EditorItems { get; set; }
+
     /// <summary>
-    /// OnInitialized 方法
+    /// <inheritdoc/>
     /// </summary>
     protected override void OnInitialized()
     {
@@ -204,18 +244,18 @@ public class EditorItem<TValue> : ComponentBase, IEditorItem
             _fieldIdentifier = FieldIdentifier.Create(FieldExpression);
         }
 
-        // 获取模型属性定义类型
         PropertyType = typeof(TValue);
     }
 
     private FieldIdentifier? _fieldIdentifier;
-    /// <summary>
-    /// 获取绑定字段显示名称方法
-    /// </summary>
-    public string GetDisplayName() => Text ?? _fieldIdentifier?.GetDisplayName() ?? string.Empty;
 
     /// <summary>
-    /// 获取绑定字段信息方法
+    /// <inheritdoc cref="IEditorItem.GetDisplayName"/>
+    /// </summary>
+    public virtual string GetDisplayName() => Text ?? _fieldIdentifier?.GetDisplayName() ?? string.Empty;
+
+    /// <summary>
+    /// <inheritdoc cref="IEditorItem.GetFieldName"/>
     /// </summary>
     public string GetFieldName() => _fieldIdentifier?.FieldName ?? string.Empty;
 }

@@ -1,266 +1,348 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using Microsoft.AspNetCore.Components.Forms;
 using System.Linq.Expressions;
 
 namespace BootstrapBlazor.Components;
-#if NET5_0
+
 /// <summary>
-/// 表头组件
+/// <para lang="zh">表格 Column 列组件</para>
+/// <para lang="en">Table column header Component</para>
 /// </summary>
-/// <typeparam name="TType">绑定字段值类型</typeparam>
-public class TableColumn<TType> : BootstrapComponentBase, ITableColumn
-#elif NET6_0_OR_GREATER
-/// <summary>
-/// 表头组件
-/// </summary>
-/// <typeparam name="TItem">模型泛型</typeparam>
-/// <typeparam name="TType">绑定字段值类型</typeparam>
-public class TableColumn<TItem, TType> : BootstrapComponentBase, ITableColumn
-#endif
+/// <typeparam name="TItem"><para lang="zh">模型泛型</para><para lang="en">model generic type</para></typeparam>
+/// <typeparam name="TType"><para lang="zh">绑定字段值类型</para><para lang="en">binding field value type</para></typeparam>
+public class TableColumn<TItem, TType> : BootstrapComponentBase, ITableColumn, IAsyncDisposable
 {
     /// <summary>
-    /// 获得/设置 相关过滤器
+    /// <inheritdoc/>
     /// </summary>
     public IFilter? Filter { get; set; }
 
     /// <summary>
-    /// 获得/设置 组件类型 默认为 null
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public Type? ComponentType { get; set; }
 
     /// <summary>
-    /// 获得/设置 组件自定义类型参数集合 默认为 null
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public IEnumerable<KeyValuePair<string, object>>? ComponentParameters { get; set; }
 
     /// <summary>
-    /// 获得/设置 绑定列类型
+    /// <inheritdoc/>
     /// </summary>
     [NotNull]
     public Type? PropertyType { get; set; }
 
     /// <summary>
-    /// 获得/设置 数据绑定字段值
+    /// <para lang="zh">获得/设置 数据绑定字段值</para>
+    /// <para lang="en">Gets or sets data binding field value</para>
     /// </summary>
     [Parameter]
     [MaybeNull]
     public TType Field { get; set; }
 
     /// <summary>
-    /// 获得/设置 ValueExpression 表达式
+    /// <para lang="zh">获得/设置 ValueExpression 表达式</para>
+    /// <para lang="en">Gets or sets ValueExpression expression</para>
     /// </summary>
     [Parameter]
     public Expression<Func<TType>>? FieldExpression { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否排序 默认 false
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
-    public bool Sortable { get; set; }
+    public bool? IgnoreWhenExport { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否为默认排序列 默认为 false
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public bool? Sortable { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public bool DefaultSort { get; set; }
 
     /// <summary>
-    /// 获得/设置 本列是否允许换行 默认为 false
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
-    public bool TextWrap { get; set; }
+    public bool? TextWrap { get; set; }
 
     /// <summary>
-    /// 获得/设置 本列文本超出省略 默认为 false
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
-    public bool TextEllipsis { get; set; }
+    public bool? TextEllipsis { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否显示标签 Tooltip 多用于标签文字过长导致裁减时使用 默认 null
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public bool? ShowLabelTooltip { get; set; }
 
     /// <summary>
-    /// 获得/设置 步长 默认为 null
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
-    public object? Step { get; set; }
+    public bool HeaderTextWrap { get; set; }
 
     /// <summary>
-    /// 获得/设置 Textarea 行数 默认为 0
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public bool ShowHeaderTooltip { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public string? HeaderTextTooltip { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public bool HeaderTextEllipsis { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public string? Step { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public int Rows { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否为默认排序规则 默认为 SortOrder.Unset
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public int Cols { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public SortOrder DefaultSortOrder { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否可过滤数据 默认 false
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
-    public bool Filterable { get; set; }
+    public bool? Filterable { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否参与搜索自动生成 默认 false
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
-    public bool Searchable { get; set; }
+    public bool? Searchable { get; set; }
 
     /// <summary>
-    /// 获得/设置 当前列是否可编辑 默认为 true 当设置为 false 时自动生成编辑 UI 不生成此列
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
+    public ISearchFormItemMetadata? SearchFormItemMetadata { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public bool? Ignore { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    [ExcludeFromCodeCoverage]
+    [Obsolete("已弃用，是否可编辑改用 Readonly 参数，是否可见改用 Ignore 参数; Deprecated, if it is editable, use the Readonly parameter. If it is visible, use the Ignore parameter.")]
     public bool Editable { get; set; } = true;
 
     /// <summary>
-    /// 获得/设置 当前列编辑时是否为只读模式 默认为 false
-    /// </summary>
-    /// <remarks>此属性覆盖 <see cref="IsReadonlyWhenAdd"/> 与 <see cref="IsReadonlyWhenEdit"/> 即新建与编辑时均只读</remarks>
-    [Parameter]
-    public bool Readonly { get; set; }
-
-    /// <summary>
-    /// 获得/设置 新建时此列只读 默认为 false
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
-    public bool IsReadonlyWhenAdd { get; set; }
+    public bool? Readonly { get; set; }
 
     /// <summary>
-    /// 获得/设置 编辑时此列只读 默认为 false
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
-    public bool IsReadonlyWhenEdit { get; set; }
+    public bool? IsReadonlyWhenAdd { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否不进行验证 默认为 false
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public bool? IsReadonlyWhenEdit { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public bool? Visible { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public bool? IsVisibleWhenAdd { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public bool? IsVisibleWhenEdit { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public bool? Required { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public bool? IsRequiredWhenAdd { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public bool? IsRequiredWhenEdit { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public string? RequiredErrorMessage { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public Func<ITableColumn, string?, SearchFilterAction>? CustomSearch { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public bool SkipValidate { get; set; }
 
     /// <summary>
-    /// 获得/设置 表头显示文字
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public string? Text { get; set; }
 
     /// <summary>
-    /// 获得/设置 placeholder 文本 默认为 null
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public string? PlaceHolder { get; set; }
 
     /// <summary>
-    /// 获得/设置 列宽 默认为 auto
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public int? Width { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否固定本列 默认 false 不固定
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public bool Fixed { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否显示本列 默认 true 显示
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
-    public bool Visible { get; set; } = true;
+    public bool? ShowCopyColumn { get; set; }
 
     /// <summary>
-    /// 获得/设置 字段鼠标悬停提示
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
-    public bool ShowTips { get; set; }
+    public bool? ShowTips { get; set; }
 
     /// <summary>
-    /// 获得/设置 列 td 自定义样式 默认为 null 未设置
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public Func<object?, Task<string?>>? GetTooltipTextCallback { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public string? CssClass { get; set; }
 
     /// <summary>
-    /// 获得/设置 文字对齐方式 默认为 Alignment.None
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
-    public Alignment Align { get; set; }
+    public Alignment? Align { get; set; }
 
     /// <summary>
-    /// 获得/设置 格式化字符串 如时间类型设置 yyyy-MM-dd
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public string? FormatString { get; set; }
 
     /// <summary>
-    /// 获得/设置 列格式化回调委托
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
-    public Func<object?, Task<string>>? Formatter { get; set; }
+    public Func<object?, Task<string?>>? Formatter { get; set; }
 
     /// <summary>
-    /// 获得/设置 显示模板
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
-#if NET5_0
-    public RenderFragment<TableColumnContext<object, TType>>? Template { get; set; }
+    public RenderFragment<TableColumnContext<TItem, TType?>>? Template { get; set; }
 
     /// <summary>
-    /// 内部使用负责把 object 类型的绑定数据值转化为泛型数据传递给前端
+    /// <inheritdoc/>
     /// </summary>
     RenderFragment<object>? ITableColumn.Template
     {
         get => Template == null ? null : new RenderFragment<object>(context => builder =>
         {
             // 此处 context 为行数据
-            var fieldName = GetFieldName();
-            var value = Utility.GetPropertyValue<object, TType>(context, fieldName);
-            builder.AddContent(0, Template.Invoke(new TableColumnContext<object, TType>(context, value)));
+            if (this is TableTemplateColumn<TItem>)
+            {
+                builder.AddContent(0, Template.Invoke(new TableColumnContext<TItem, TType?>((TItem)context, default)));
+            }
+            else
+            {
+                var fieldName = GetFieldName();
+                var value = Utility.GetPropertyValue<object, TType?>(context, fieldName);
+                builder.AddContent(0, Template.Invoke(new TableColumnContext<TItem, TType?>((TItem)context, value)));
+            }
         });
         set
         {
 
         }
     }
-#elif NET6_0_OR_GREATER
-    public RenderFragment<TableColumnContext<TItem, TType>>? Template { get; set; }
 
     /// <summary>
-    /// 内部使用负责把 object 类型的绑定数据值转化为泛型数据传递给前端
-    /// </summary>
-    RenderFragment<object>? ITableColumn.Template
-    {
-        get => Template == null ? null : new RenderFragment<object>(context => builder =>
-        {
-            // 此处 context 为行数据
-            var fieldName = GetFieldName();
-            var value = Utility.GetPropertyValue<object, TType>(context, fieldName);
-            builder.AddContent(0, Template.Invoke(new TableColumnContext<TItem, TType>((TItem)context, value)));
-        });
-        set
-        {
-
-        }
-    }
-#endif
-
-    /// <summary>
-    /// 获得/设置 编辑模板
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
-#if NET5_0
-    public RenderFragment<object>? EditTemplate { get; set; }
-#elif NET6_0_OR_GREATER
     public RenderFragment<TItem>? EditTemplate { get; set; }
 
     RenderFragment<object>? IEditorItem.EditTemplate
@@ -276,16 +358,11 @@ public class TableColumn<TItem, TType> : BootstrapComponentBase, ITableColumn
         {
         }
     }
-#endif
 
     /// <summary>
-    /// 获得/设置 搜索模板
+    /// <inheritdoc/>
     /// </summary>
-    /// <value></value>
     [Parameter]
-#if NET5_0
-    public RenderFragment<object>? SearchTemplate { get; set; }
-#elif NET6_0_OR_GREATER
     public RenderFragment<TItem>? SearchTemplate { get; set; }
 
     RenderFragment<object>? ITableColumn.SearchTemplate
@@ -301,80 +378,142 @@ public class TableColumn<TItem, TType> : BootstrapComponentBase, ITableColumn
         {
         }
     }
-#endif
 
     /// <summary>
-    /// 获得/设置 过滤模板
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public RenderFragment? FilterTemplate { get; set; }
 
     /// <summary>
-    /// 获得/设置 表头模板
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public RenderFragment<ITableColumn>? HeaderTemplate { get; set; }
 
     /// <summary>
-    /// 获得/设置 显示节点阈值 默认值 BreakPoint.None 未设置
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public RenderFragment<ITableColumn>? ToolboxTemplate { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public BreakPoint ShownWithBreakPoint { get; set; }
 
     /// <summary>
-    /// 获得/设置 额外数据源一般用于下拉框或者 CheckboxList 这种需要额外配置数据源组件使用
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public IEnumerable<SelectedItem>? Items { get; set; }
 
     /// <summary>
-    /// 获得/设置 显示顺序
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public int Order { get; set; }
 
     /// <summary>
-    /// 获得/设置 字典数据源 常用于外键自动转换为名称操作
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public IEnumerable<SelectedItem>? Lookup { get; set; }
 
     /// <summary>
-    /// 获得/设置 字典数据源字符串比较规则 默认 StringComparison.OrdinalIgnoreCase 大小写不敏感 
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public bool ShowSearchWhenSelect { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    [Obsolete("已弃用，请删除；Deprecated, please delete")]
+    [ExcludeFromCodeCoverage]
+    public bool IsFixedSearchWhenSelect { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public bool IsPopover { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public StringComparison LookupStringComparison { get; set; } = StringComparison.OrdinalIgnoreCase;
 
     /// <summary>
-    /// 获得/设置 字典数据源服务的类别 常用于外键自动转换为名称操作
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public ILookupService? LookupService { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public string? LookupServiceKey { get; set; }
 
     /// <summary>
-    /// 获得/设置 单元格回调方法
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public object? LookupServiceData { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public Action<TableCellArgs>? OnCellRender { get; set; }
 
     /// <summary>
-    /// 获得/设置 自定义验证集合
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public bool IsMarkupString { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
     /// </summary>
     [Parameter]
     public List<IValidator>? ValidateRules { get; set; }
 
     /// <summary>
-    /// 获得/设置 Table 实例
+    /// <inheritdoc/>
     /// </summary>
-    [CascadingParameter]
-    protected ITable? Table { get; set; }
+    [Parameter]
+    public string? FieldName { get; set; }
 
     /// <summary>
-    /// 组件初始化方法
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public string? GroupName { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    [Parameter]
+    public int GroupOrder { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    [CascadingParameter]
+    protected List<ITableColumn>? Columns { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
     /// </summary>
     protected override void OnInitialized()
     {
-        Table?.Columns.Add(this);
+        Columns?.Add(this);
+
         if (FieldExpression != null)
         {
             _fieldIdentifier = FieldIdentifier.Create(FieldExpression);
@@ -385,31 +524,14 @@ public class TableColumn<TItem, TType> : BootstrapComponentBase, ITableColumn
     }
 
     private FieldIdentifier? _fieldIdentifier;
-    /// <summary>
-    /// 获取绑定字段显示名称方法
-    /// </summary>
-    public string GetDisplayName() => Text ?? _fieldIdentifier?.GetDisplayName() ?? FieldName ?? "";
 
     /// <summary>
-    /// 获得/设置 绑定类字段名称
+    /// <inheritdoc/>
     /// </summary>
-    [Parameter]
-    public string? FieldName { get; set; }
+    public virtual string GetDisplayName() => Text ?? _fieldIdentifier?.GetDisplayName() ?? FieldName ?? "";
 
     /// <summary>
-    /// 获得/设置 当前属性分组 默认 null
-    /// </summary>
-    [Parameter]
-    public string? GroupName { get; set; }
-
-    /// <summary>
-    /// 获得/设置 当前属性分组排序 默认 0
-    /// </summary>
-    [Parameter]
-    public int GroupOrder { get; set; }
-
-    /// <summary>
-    /// 获取绑定字段信息方法
+    /// <inheritdoc/>
     /// </summary>
     public string GetFieldName()
     {
@@ -432,7 +554,7 @@ public class TableColumn<TItem, TType> : BootstrapComponentBase, ITableColumn
                 express = member.Expression;
             }
 
-            if (fields.Any())
+            if (fields.Count != 0)
             {
                 fields.Reverse();
                 FieldName = string.Join(".", fields);
@@ -443,5 +565,28 @@ public class TableColumn<TItem, TType> : BootstrapComponentBase, ITableColumn
             }
         }
         return FieldName ?? "";
+    }
+
+    /// <summary>
+    /// <para lang="zh">DisposeAsync 方法</para>
+    /// <para lang="en">DisposeAsync method</para>
+    /// </summary>
+    protected virtual ValueTask DisposeAsync(bool disposing)
+    {
+        if (disposing)
+        {
+            Columns?.Remove(this);
+        }
+
+        return ValueTask.CompletedTask;
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public virtual async ValueTask DisposeAsync()
+    {
+        await DisposeAsync(true);
+        GC.SuppressFinalize(this);
     }
 }

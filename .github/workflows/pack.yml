@@ -4,26 +4,42 @@ on:
   push:
     branches:
       - pack
+      - release
       - hotfix
 
 jobs:
   pack:
-    runs-on: ubuntu-latest
-    
-    steps:
-    - uses: actions/checkout@v2
+    runs-on: ubuntu-24.04
+    permissions:
+      id-token: write
+      contents: read
 
-    - name: Setup .NET Core 6
-      uses: actions/setup-dotnet@v1
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Setup .NET Core SDK
+      uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: 6.0.x
+        dotnet-version: 11.0.x
+
+    - name: Restore dependencies
+      run: dotnet restore src/BootstrapBlazor
+
+    - name: NuGet login
+      uses: NuGet/login@v1
+      id: login
+      with:
+        user: ${{ secrets.NUGET_USER }}
 
     - name: Publish to Nuget
-      env: 
-        NUGET_API_KEY: ${{secrets.NUGET_API_KEY}}
+      env:
+        NUGET_API_KEY: ${{steps.login.outputs.NUGET_API_KEY}}
         Bundle: True
 
       run: |
         dotnet build src/BootstrapBlazor
-        dotnet pack src/BootstrapBlazor -c Release -o publish
+        dotnet pack src/BootstrapBlazor -c Release -o publish -p:VisualStudioVersion='17.0'
+        dotnet nuget push publish/BootstrapBlazor.*.nupkg -s https://api.nuget.org/v3/index.json -k $NUGET_API_KEY --skip-duplicate
+        rm -f publish/BootstrapBlazor.*.nupkg
+        dotnet pack src/BootstrapBlazor -c Release -o publish -p:VisualStudioVersion='18.0'
         dotnet nuget push publish/BootstrapBlazor.*.nupkg -s https://api.nuget.org/v3/index.json -k $NUGET_API_KEY --skip-duplicate

@@ -1,170 +1,138 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// RibbonTab 组件
+/// <para lang="zh">RibbonTab 组件</para>
+/// <para lang="en">RibbonTab Component</para>
 /// </summary>
-public partial class RibbonTab : IDisposable
+public partial class RibbonTab
 {
     /// <summary>
-    /// 获得/设置 是否显示悬浮小箭头 默认 false 不显示
+    /// <para lang="zh">获得/设置 是否显示悬浮小箭头，默认为 false</para>
+    /// <para lang="en">Gets or sets whether to show float button. Default is false</para>
     /// </summary>
     [Parameter]
     public bool ShowFloatButton { get; set; }
 
     /// <summary>
-    /// 获得/设置 组件是否悬浮状态改变时回调方法 默认 null
+    /// <para lang="zh">获得/设置 组件悬浮状态改变时的回调方法，默认为 null</para>
+    /// <para lang="en">Gets or sets the callback method when float state changes. Default is null</para>
     /// </summary>
     [Parameter]
     public Func<bool, Task>? OnFloatChanged { get; set; }
 
     /// <summary>
-    /// 获得/设置 选项卡向上箭头图标
+    /// <para lang="zh">获得/设置 选项卡向上箭头图标</para>
+    /// <para lang="en">Gets or sets the tab arrow up icon</para>
     /// </summary>
     [Parameter]
-    public string RibbonArrowUpIcon { get; set; } = "fa fa-angle-up fa-2x";
+    public string? RibbonArrowUpIcon { get; set; }
 
     /// <summary>
-    /// 获得/设置 选项卡向下箭头图标
+    /// <para lang="zh">获得/设置 选项卡向下箭头图标</para>
+    /// <para lang="en">Gets or sets the tab arrow down icon</para>
     /// </summary>
     [Parameter]
-    public string RibbonArrowDownIcon { get; set; } = "fa fa-angle-down fa-2x";
+    public string? RibbonArrowDownIcon { get; set; }
 
     /// <summary>
-    /// 获得/设置 选项卡可固定图标
+    /// <para lang="zh">获得/设置 选项卡可固定图标</para>
+    /// <para lang="en">Gets or sets the tab pin icon</para>
     /// </summary>
     [Parameter]
-    public string RibbonArrowPinIcon { get; set; } = "fa fa-thumb-tack fa-rotate-90";
-
-    private bool IsFloat { get; set; }
-
-    private string? ArrowIconClassString => CssBuilder.Default()
-        .AddClass(RibbonArrowUpIcon, !IsFloat)
-        .AddClass(RibbonArrowDownIcon, IsFloat && !IsExpand)
-        .AddClass(RibbonArrowPinIcon, IsFloat && IsExpand)
-        .Build();
+    public string? RibbonArrowPinIcon { get; set; }
 
     /// <summary>
-    /// 获得/设置 数据源
+    /// <para lang="zh">获得/设置 是否开启 Url 锚点</para>
+    /// <para lang="en">Gets or sets whether to enable URL anchor</para>
     /// </summary>
     [Parameter]
-#if NET6_0_OR_GREATER
+    public bool IsSupportAnchor { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 编码锚点回调方法。第一参数是当前地址 Url，第二个参数是当前选项 Text 属性，返回值为地址全路径</para>
+    /// <para lang="en">Gets or sets the encode anchor callback method. First parameter is current URL, second parameter is current item Text property. Return value is full path</para>
+    /// </summary>
+    [Parameter]
+    public Func<string, string?, string?>? EncodeAnchorCallback { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 解码锚点回调方法</para>
+    /// <para lang="en">Gets or sets the decode anchor callback method</para>
+    /// </summary>
+    [Parameter]
+    public Func<string, string?>? DecodeAnchorCallback { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 数据源</para>
+    /// <para lang="en">Gets or sets the items</para>
+    /// </summary>
+    [Parameter]
+    [NotNull]
     [EditorRequired]
-#endif
     public IEnumerable<RibbonTabItem>? Items { get; set; }
 
     /// <summary>
-    /// 获得/设置 点击命令按钮回调方法
+    /// <para lang="zh">获得/设置 点击命令按钮回调方法</para>
+    /// <para lang="en">Gets or sets the click command button callback method</para>
     /// </summary>
     [Parameter]
-    public Func<RibbonTabItem, Task>? OnTabItemClickAsync { get; set; }
+    public Func<RibbonTabItem, Task>? OnItemClickAsync { get; set; }
 
     /// <summary>
-    /// 获得/设置 右侧按钮模板
+    /// <para lang="zh">获得/设置 点击标签 Menu 回调方法</para>
+    /// <para lang="en">Gets or sets the click tab menu callback method</para>
+    /// </summary>
+    [Parameter]
+    public Func<RibbonTabItem, Task>? OnMenuClickAsync { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 右侧按钮模板</para>
+    /// <para lang="en">Gets or sets the right buttons template</para>
     /// </summary>
     [Parameter]
     public RenderFragment? RightButtonsTemplate { get; set; }
 
-    private bool IsExpand { get; set; }
+    /// <summary>
+    /// <para lang="zh">获得/设置 内容模板</para>
+    /// <para lang="en">Gets or sets the child content</para>
+    /// </summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
 
-    private JSInterop<RibbonTab>? Interop { get; set; }
+    /// <summary>
+    /// <para lang="zh">获得/设置 是否为带边框卡片样式，默认为 true</para>
+    /// <para lang="en">Gets or sets whether to have border. Default is true</para>
+    /// </summary>
+    [Parameter]
+    public bool IsBorder { get; set; } = true;
+
+    private RibbonTabHeader _header = default!;
 
     private string? HeaderClassString => CssBuilder.Default("ribbon-tab")
-        .AddClass("is-float", IsFloat)
-        .AddClass("is-expand", IsFloat && IsExpand)
+        .AddClass("border", IsBorder)
         .AddClassFromAttributes(AdditionalAttributes)
         .Build();
 
-    private static string? GetClassString(RibbonTabItem item) => CssBuilder.Default()
-        .AddClass("active", item.IsActive)
-        .Build();
-
     /// <summary>
-    /// OnAfterRenderAsync 方法
+    /// <inheritdoc/>
     /// </summary>
-    /// <param name="firstRender"></param>
-    /// <returns></returns>
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            Interop = new(JSRuntime);
-            await Interop.InvokeVoidAsync(this, Id, "bb_ribbon", nameof(SetExpand));
-        }
-    }
+    protected override Task InvokeInitAsync() => InvokeVoidAsync("init", Id, Interop, nameof(SetExpand));
 
     /// <summary>
-    /// SetExpand 方法
+    /// <para lang="zh">SetExpand 方法</para>
+    /// <para lang="en">SetExpand method</para>
     /// </summary>
     [JSInvokable]
-    public void SetExpand()
-    {
-        IsExpand = false;
-        StateHasChanged();
-    }
-
-    private async Task OnClick(RibbonTabItem item)
-    {
-        if (OnTabItemClickAsync != null)
-        {
-            await OnTabItemClickAsync(item);
-        }
-    }
-
-    private async Task OnClickTab(TabItem item)
-    {
-        if (OnTabItemClickAsync != null)
-        {
-            var tab = GetItems().First(i => i.Text == item.Text);
-            await OnTabItemClickAsync(tab);
-        }
-        if (IsFloat)
-        {
-            IsExpand = true;
-            StateHasChanged();
-        }
-    }
-
-    private IEnumerable<RibbonTabItem> GetItems() => Items ?? Enumerable.Empty<RibbonTabItem>();
-
-    private async Task OnToggleFloat()
-    {
-        IsFloat = !IsFloat;
-        if (!IsFloat)
-        {
-            IsExpand = false;
-        }
-        if (OnFloatChanged != null)
-        {
-            await OnFloatChanged(IsFloat);
-        }
-    }
+    public void SetExpand() => _header.SetExpand();
 
     /// <summary>
-    /// Dispose 方法
+    /// <para lang="zh">重新渲染组件</para>
+    /// <para lang="en">Renders the component</para>
     /// </summary>
-    /// <param name="disposing"></param>
-    protected virtual void Dispose(bool disposing)
-    {
-        if (disposing)
-        {
-            if (Interop != null)
-            {
-                Interop.Dispose();
-                Interop = null;
-            }
-        }
-    }
-
-    /// <summary>
-    /// Dispose 方法
-    /// </summary>
-    public void Dispose()
-    {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
+    public void Render() => _header.Render();
 }

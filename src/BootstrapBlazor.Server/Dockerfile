@@ -1,20 +1,31 @@
+# syntax=docker/dockerfile:1
 #Depending on the operating system of the host machines(s) that will build or run the containers, the image specified in the FROM statement may need to be changed.
 #For more information, please see https://aka.ms/containercompat
 
-FROM mcr.microsoft.com/dotnet/aspnet:6.0 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS base
 WORKDIR /app
-EXPOSE 80
+EXPOSE 8080
 
-FROM mcr.microsoft.com/dotnet/sdk:6.0 AS build
-WORKDIR /
+RUN apt-get update && apt-get install -y wget
+RUN wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+RUN apt install -y ./google-chrome-stable_current_amd64.deb
+RUN rm ./google-chrome-stable_current_amd64.deb
+RUN apt install -y fonts-wqy-microhei
+
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
+WORKDIR /repo
 COPY . .
 
-WORKDIR "src/BootstrapBlazor.Server"
+WORKDIR /repo/src/BootstrapBlazor.Server
 FROM build AS publish
-RUN dotnet publish -c Release -o /app
+RUN dotnet tool restore && dotnet bb-mediamtx --download
+RUN dotnet build
+RUN dotnet publish -c Release -o /repo/publish \
+    && test -x /repo/publish/mediamtx-tools/linux-*/mediamtx \
+    && test -s /repo/publish/mediamtx-tools/linux-*/LICENSE.MediaMTX
 
 FROM base AS final
-ENV LANG zh_CN.utf8
+ENV LANG=zh_CN.utf8
 WORKDIR /app
-COPY --from=publish /app .
+COPY --from=publish /repo/publish .
 ENTRYPOINT ["dotnet", "BootstrapBlazor.Server.dll"]

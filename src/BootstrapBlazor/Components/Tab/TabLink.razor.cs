@@ -1,40 +1,47 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 
+/// <para lang="zh">表示标签页组件内的链接</para>
+/// <para lang="en">Represents a link within a tab component</para>
 /// </summary>
 public sealed partial class TabLink
 {
     /// <summary>
-    /// 获得/设置 文本文字
+    /// <para lang="zh">获得/设置 链接的文本，默认为 null</para>
+    /// <para lang="en">Gets or sets the text of the link. Default is null</para>
     /// </summary>
     [Parameter]
     public string? Text { get; set; }
 
     /// <summary>
-    /// 获得/设置 请求地址
+    /// <para lang="zh">获得/设置 链接的 URL，默认为 null</para>
+    /// <para lang="en">Gets or sets the URL of the link. Default is null</para>
     /// </summary>
     [Parameter]
     public string? Url { get; set; }
 
     /// <summary>
-    /// 获得/设置 图标字符串 如 "fa fa"
+    /// <para lang="zh">获得/设置 链接的图标，默认为 null</para>
+    /// <para lang="en">Gets or sets the icon of the link. Default is null</para>
     /// </summary>
     [Parameter]
     public string? Icon { get; set; }
 
     /// <summary>
-    /// 获得/设置 当前 TabItem 是否可关闭 默认为 true 可关闭
+    /// <para lang="zh">获得/设置 标签项是否可关闭的值，默认为 true</para>
+    /// <para lang="en">Gets or sets a value indicating whether the tab item is closable. Default is true</para>
     /// </summary>
     [Parameter]
     public bool Closable { get; set; } = true;
 
     /// <summary>
-    /// 点击组件时回调此委托方法 默认为空
+    /// <para lang="zh">获得/设置 链接被单击时的回调方法，默认为 null</para>
+    /// <para lang="en">Gets or sets the callback method when the link is clicked. Default is null</para>
     /// </summary>
     [Parameter]
     public Func<Task>? OnClick { get; set; }
@@ -44,7 +51,8 @@ public sealed partial class TabLink
     private TabItemTextOptions? TabItemOptions { get; set; }
 
     /// <summary>
-    /// 获得/设置 组件内容
+    /// <para lang="zh">获得/设置 组件的内容，默认为 null</para>
+    /// <para lang="en">Gets or sets the content of the component. Default is null</para>
     /// </summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
@@ -63,23 +71,22 @@ public sealed partial class TabLink
 
     private RenderFragment RenderChildContent() => builder =>
     {
-        var index = 0;
         if (ChildContent == null)
         {
             if (!string.IsNullOrEmpty(Icon))
             {
-                builder.OpenElement(index++, "i");
-                builder.AddAttribute(index++, "class", Icon);
+                builder.OpenElement(0, "i");
+                builder.AddAttribute(1, "class", Icon);
                 builder.CloseElement();
             }
             if (!string.IsNullOrEmpty(Text))
             {
-                builder.AddContent(index++, Text);
+                builder.AddContent(2, Text);
             }
         }
         else
         {
-            builder.AddContent(index++, ChildContent);
+            builder.AddContent(3, ChildContent);
         }
     };
 }

@@ -1,18 +1,21 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// NavigationManager 扩展方法
+/// <para lang="zh">NavigationManager 扩展方法</para>
+/// <para lang="en">NavigationManager extension methods</para>
 /// </summary>
 public static class NavigationManagerExtensions
 {
     /// <summary>
-    /// 导航并添加 TabItem 方法
+    /// <para lang="zh">导航并添加 TabItem 方法</para>
+    /// <para lang="en">Navigate and add TabItem method</para>
     /// </summary>
     /// <param name="navigation"></param>
     /// <param name="provider"></param>
@@ -27,5 +30,28 @@ public static class NavigationManagerExtensions
         option.Icon = icon;
         option.Closable = closable;
         navigation.NavigateTo(url);
+    }
+
+    /// <summary>
+    /// <para lang="zh">获得当前 Url 的相对路径，不包含 QueryString 和 Fragment（Hash）</para>
+    /// <para lang="en">Get the relative path of the current Url, excluding QueryString and Fragment (Hash)</para>
+    /// </summary>
+    /// <param name="navigationManager"></param>
+    public static string ToBaseRelativePathWithoutQueryAndFragment(this NavigationManager navigationManager)
+    {
+        var url = navigationManager.ToBaseRelativePath(navigationManager.Uri);
+
+        var index = url.IndexOf('?');
+        if (index > -1)
+        {
+            url = url[..index];
+        }
+
+        index = url.IndexOf('#');
+        if (index > -1)
+        {
+            url = url[..index];
+        }
+        return url;
     }
 }

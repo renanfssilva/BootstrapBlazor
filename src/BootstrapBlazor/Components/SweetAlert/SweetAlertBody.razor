@@ -1,4 +1,5 @@
-﻿@namespace BootstrapBlazor.Components
+@namespace BootstrapBlazor.Components
+@inherits BootstrapComponentBase
 
 <div class="swal2-header">
     @if (Category == SwalCategory.Success)
@@ -19,9 +20,23 @@
             </span>
         </div>
     }
-    else
+    else if (Category == SwalCategory.Warning)
     {
-        <div class="@IconClassString"></div>
+        <div class="@IconClassString">
+            <div class="swal2-icon-content">!</div>
+        </div>
+    }
+    else if (Category == SwalCategory.Question)
+    {
+        <div class="@IconClassString">
+            <div class="swal2-icon-content">?</div>
+        </div>
+    }
+    else if (Category == SwalCategory.Information)
+    {
+        <div class="@IconClassString">
+            <div class="swal2-icon-content">i</div>
+        </div>
     }
     @if (!string.IsNullOrEmpty(Title))
     {
@@ -43,17 +58,11 @@ else
 <div class="swal2-actions">
     @if (ShowClose)
     {
-        <button type="button" class="btn btn-secondary" @onclick="@OnClickClose">
-            <i class="fa fa-times"></i>
-            <span>@(IsConfirm ? CancelButtonText : CloseButtonText)</span>
-        </button>
+        <Button Color="Color.Secondary" Icon="@CloseButtonIcon" Text="@InternalCloseButtonText" OnClickWithoutRender="OnClickClose" />
     }
     @if (IsConfirm)
     {
-        <button type="button" class="btn btn-danger ms-3" @onclick="@OnClickConfirm">
-            <i class="fa fa-check"></i>
-            <span>@ConfirmButtonText</span>
-        </button>
+        <Button Color="Color.Danger" Icon="@ConfirmButtonIcon" Text="@ConfirmButtonText" OnClickWithoutRender="OnClickConfirm" class="ms-3" />
     }
     @ButtonTemplate
 </div>
@@ -61,6 +70,13 @@ else
 @if (ShowFooter)
 {
     <div class="swal2-footer d-flex">
-        @FooterTemplate
+        @if (FooterTemplate != null)
+        {
+            @FooterTemplate
+        }
+        else
+        {
+            @Footer
+        }
     </div>
 }

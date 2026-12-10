@@ -1,381 +1,255 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
-
-using Microsoft.Extensions.Localization;
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// Tree 组件
+/// <para lang="zh">Tree 组件</para>
+/// <para lang="en">Tree Component</para>
 /// </summary>
-#if NET6_0_OR_GREATER
-[CascadingTypeParameter(nameof(TItem))]
-#endif
-public partial class Tree<TItem> where TItem : class
+[ExcludeFromCodeCoverage]
+[Obsolete("已弃用，请使用 TreeView 组件代替；Deprecated, please use TreeView component")]
+public partial class Tree
 {
-    /// <summary>
-    /// 获得/设置 Tree 组件实例引用
-    /// </summary>
-    private ElementReference TreeElement { get; set; }
-
     [NotNull]
     private string? GroupName { get; set; }
 
     /// <summary>
-    /// 获得 按钮样式集合
+    /// <para lang="zh">获得 按钮样式集合</para>
+    /// <para lang="en">Gets buttonstylecollection</para>
     /// </summary>
     private string? ClassString => CssBuilder.Default("tree")
         .AddClassFromAttributes(AdditionalAttributes)
         .Build();
 
     /// <summary>
-    /// 获得 Loading 样式集合
+    /// <para lang="zh">获得 Loading 样式集合</para>
+    /// <para lang="en">Gets Loading stylecollection</para>
     /// </summary>
     private string? LoadingClassString => CssBuilder.Default("table-loading")
         .AddClassFromAttributes(AdditionalAttributes)
         .Build();
 
     /// <summary>
-    /// 获得/设置 TreeItem 图标
+    /// <para lang="zh">获得/设置 TreeItem 图标</para>
+    /// <para lang="en">Gets or sets TreeItem icon</para>
     /// </summary>
     /// <param name="item"></param>
-    /// <returns></returns>
-    private static string? GetIconClassString(TreeItem<TItem> item) => CssBuilder.Default("tree-icon")
+    private static string? GetIconClassString(TreeItem item) => CssBuilder.Default("tree-icon")
         .AddClass(item.Icon)
         .Build();
 
     /// <summary>
-    /// 获得/设置 TreeItem 小箭头样式
+    /// <para lang="zh">获得/设置 TreeItem 小箭头样式</para>
+    /// <para lang="en">Gets or sets TreeItem 小箭头style</para>
     /// </summary>
     /// <param name="item"></param>
-    /// <returns></returns>
-    private static string? GetCaretClassString(TreeItem<TItem> item) => CssBuilder.Default("fa fa-caret-right")
-        .AddClass("visible", item.HasChildren || item.Items.Any())
-        .AddClass("fa-rotate-90", item.IsExpand)
+    private string? GetCaretClassString(TreeItem item) => CssBuilder.Default("node-icon")
+        .AddClass("invisible", !item.HasChildNode && !item.Items.Any())
+        .AddClass(NodeIcon, item.IsCollapsed)
+        .AddClass(ExpandNodeIcon, !item.IsCollapsed)
         .Build();
 
     /// <summary>
-    /// 获得/设置 当前行样式
+    /// <para lang="zh">获得/设置 当前行样式</para>
+    /// <para lang="en">Gets or sets 当前行style</para>
     /// </summary>
     /// <param name="item"></param>
-    /// <returns></returns>
-    private string? GetItemClassString(TreeItem<TItem> item) => CssBuilder.Default("tree-item")
+    private string? GetItemClassString(TreeItem item) => CssBuilder.Default("tree-item")
         .AddClass("active", ActiveItem == item)
-        .AddClass("disabled", item.IsDisabled)
         .Build();
 
     /// <summary>
-    /// 获得/设置 Tree 样式
+    /// <para lang="zh">获得/设置 TreeNode 样式</para>
+    /// <para lang="en">Gets or sets TreeNode style</para>
     /// </summary>
     /// <param name="item"></param>
-    /// <returns></returns>
-    private static string? GetTreeClassString(TreeItem<TItem> item) => CssBuilder.Default("tree-ul")
-        .AddClass("show", item.IsExpand)
+    private static string? GetTreeNodeClassString(TreeItem item) => CssBuilder.Default("tree-ul")
+        .AddClass("show", !item.IsCollapsed)
         .Build();
-
-    private static string? GetNodeClassString(TreeItem<TItem> item) => CssBuilder.Default("tree-node")
-        .AddClass("disabled", item.IsDisabled)
-        .Build();
-
-    private bool TriggerNodeArrow(TreeItem<TItem> item) => !item.IsDisabled && (item.HasChildren || item.Items.Any());
-
-    private bool TriggerNodeLabel(TreeItem<TItem> item) => !item.IsDisabled;
 
     /// <summary>
-    /// 获得/设置 选中节点 默认 null
+    /// <para lang="zh">获得/设置 选中节点 默认 null</para>
+    /// <para lang="en">Gets or sets 选中节点 Default is null</para>
     /// </summary>
-    private TreeItem<TItem>? ActiveItem { get; set; }
+    [Parameter]
+    public TreeItem? ActiveItem { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否为手风琴效果 默认为 false
+    /// <para lang="zh">获得/设置 是否为手风琴效果 默认为 false</para>
+    /// <para lang="en">Gets or sets whether为手风琴效果 Default is为 false</para>
     /// </summary>
     [Parameter]
     public bool IsAccordion { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否点击节点时展开或者收缩子项 默认 false
+    /// <para lang="zh">获得/设置 是否点击节点时展开或者收缩子项 默认 false</para>
+    /// <para lang="en">Gets or sets whether点击节点时展开或者收缩子项 Default is false</para>
     /// </summary>
     [Parameter]
     public bool ClickToggleNode { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否显示加载骨架屏 默认 false 不显示
+    /// <para lang="zh">获得/设置 是否显示加载骨架屏 默认 false 不显示</para>
+    /// <para lang="en">Gets or sets whetherdisplay加载骨架屏 Default is false 不display</para>
     /// </summary>
     [Parameter]
     public bool ShowSkeleton { get; set; }
 
     /// <summary>
-    /// 获得/设置 页面刷新是否重置已加载数据 默认 false
+    /// <para lang="zh">获得/设置 Tree Node 节点图标</para>
+    /// <para lang="en">Gets or sets Tree Node 节点icon</para>
     /// </summary>
     [Parameter]
-    public bool IsReset { get; set; }
+    public string? NodeIcon { get; set; }
 
     /// <summary>
-    /// 获得/设置 带层次数据集合
+    /// <para lang="zh">获得/设置 Tree Node 展开节点图标</para>
+    /// <para lang="en">Gets or sets Tree Node 展开节点icon</para>
+    /// </summary>
+    [Parameter]
+    public string? ExpandNodeIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 菜单数据集合</para>
+    /// <para lang="en">Gets or sets 菜单datacollection</para>
     /// </summary>
     [Parameter]
     [NotNull]
-    public IEnumerable<TreeItem<TItem>>? Items { get; set; }
+    public List<TreeItem>? Items { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否显示 CheckBox 默认 false 不显示
+    /// <para lang="zh">获得/设置 是否显示 CheckBox 默认 false 不显示</para>
+    /// <para lang="en">Gets or sets whetherdisplay CheckBox Default is false 不display</para>
     /// </summary>
     [Parameter]
     public bool ShowCheckbox { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否显示 Radio 默认 false 不显示
+    /// <para lang="zh">获得/设置 是否显示 Radio 默认 false 不显示</para>
+    /// <para lang="en">Gets or sets whetherdisplay Radio Default is false 不display</para>
     /// </summary>
     [Parameter]
     public bool ShowRadio { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否显示 Icon 图标 默认 false 不显示
+    /// <para lang="zh">获得/设置 是否显示 Icon 图标 默认 false 不显示</para>
+    /// <para lang="en">Gets or sets whetherdisplay Icon icon Default is false 不display</para>
     /// </summary>
     [Parameter]
     public bool ShowIcon { get; set; }
 
     /// <summary>
-    /// 获得/设置 树形控件节点点击时回调委托
+    /// <para lang="zh">获得/设置 树形控件节点点击时回调委托</para>
+    /// <para lang="en">Gets or sets 树形控件节点点击时回调delegate</para>
     /// </summary>
     [Parameter]
-    public Func<TreeItem<TItem>, Task>? OnTreeItemClick { get; set; }
+    public Func<TreeItem, Task>? OnTreeItemClick { get; set; }
 
     /// <summary>
-    /// 获得/设置 树形控件节点选中时回调委托
+    /// <para lang="zh">获得/设置 树形控件节点选中时回调委托</para>
+    /// <para lang="en">Gets or sets 树形控件节点选中时回调delegate</para>
     /// </summary>
     [Parameter]
-    public Func<List<TreeItem<TItem>>, Task>? OnTreeItemChecked { get; set; }
+    public Func<List<TreeItem>, Task>? OnTreeItemChecked { get; set; }
 
     /// <summary>
-    /// 获得/设置 点击节点获取子数据集合回调方法
+    /// <para lang="zh">获得/设置 节点展开前回调委托</para>
+    /// <para lang="en">Gets or sets 节点展开前回调delegate</para>
     /// </summary>
     [Parameter]
-    public Func<TItem, Task<IEnumerable<TreeItem<TItem>>>>? OnExpandNodeAsync { get; set; }
-
-    /// <summary>
-    /// <inheritdoc/>
-    /// </summary>
-    [Parameter]
-    [NotNull]
-    public Type? CustomKeyAttribute { get; set; } = typeof(KeyAttribute);
-
-    /// <summary>
-    /// 获得/设置 比较数据是否相同回调方法 默认为 null
-    /// </summary>
-    /// <remarks>提供此回调方法时忽略 <see cref="CustomKeyAttribute"/> 属性</remarks>
-    [Parameter]
-    public Func<TItem, TItem, bool>? ModelEqualityComparer { get; set; }
-
-    [NotNull]
-    private string? NotSetOnTreeExpandErrorMessage { get; set; }
+    public Func<TreeItem, Task>? OnExpandNode { get; set; }
 
     [Inject]
     [NotNull]
-    private IStringLocalizer<Tree<TItem>>? Localizer { get; set; }
+    private IIconTheme? IconTheme { get; set; }
 
     /// <summary>
-    /// 节点缓存类实例
-    /// </summary>
-    [NotNull]
-    protected TreeNodeCache<TreeItem<TItem>, TItem>? treeNodeCache = null;
-
-    /// <summary>
-    /// OnInitialized 方法
+    /// <inheritdoc/>
     /// </summary>
     protected override void OnInitialized()
     {
         base.OnInitialized();
 
-        // 初始化节点缓存
-        treeNodeCache ??= new(ComparerItem);
-
         GroupName = this.GetHashCode().ToString();
-        NotSetOnTreeExpandErrorMessage = Localizer[nameof(NotSetOnTreeExpandErrorMessage)];
     }
 
     /// <summary>
-    /// OnParametersSet 方法
+    /// <inheritdoc/>
     /// </summary>
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
 
-        if (Items != null)
-        {
-            if (!IsReset)
-            {
-                treeNodeCache.IsChecked(Items);
-
-                // 从数据源中恢复当前 active 节点
-                if (ActiveItem != null)
-                {
-                    ActiveItem = treeNodeCache.Find(Items, ActiveItem.Value, out _);
-                }
-            }
-            else
-            {
-                treeNodeCache.Reset();
-            }
-
-            // 设置 ActiveItem 默认值
-            ActiveItem ??= Items.FirstOrDefaultActiveItem();
-        }
+        NodeIcon ??= IconTheme.GetIconByKey(ComponentIcons.TreeViewNodeIcon);
+        ExpandNodeIcon ??= IconTheme.GetIconByKey(ComponentIcons.TreeViewExpandNodeIcon);
     }
 
     /// <summary>
-    /// OnParametersSetAsync 方法
+    /// <para lang="zh">选中节点时触发此方法</para>
+    /// <para lang="en">选中节点时触发此方法</para>
     /// </summary>
-    /// <returns></returns>
-    protected override async Task OnParametersSetAsync()
+    private async Task OnClick(TreeItem item)
     {
-        await base.OnParametersSetAsync();
-
-        if (Items != null)
+        if (!item.IsDisabled)
         {
-            if (Items.Any())
+            ActiveItem = item;
+            if (ClickToggleNode)
             {
-                await CheckExpand(Items);
+                await OnExpandRowAsync(item);
             }
 
-            async Task CheckExpand(IEnumerable<TreeItem<TItem>> nodes)
+            if (OnTreeItemClick != null)
             {
-                // 恢复当前节点状态
-                foreach (var node in nodes)
-                {
-                    await treeNodeCache.CheckExpand(node, GetChildrenRowAsync);
+                await OnTreeItemClick(item);
+            }
 
-                    if (node.Items.Any())
-                    {
-                        await CheckExpand(node.Items);
-                    }
-                }
+            if (ShowRadio)
+            {
+                await OnRadioClick(item);
+            }
+            else if (ShowCheckbox)
+            {
+                item.Checked = !item.Checked;
+                var status = item.Checked ? CheckboxState.Checked : CheckboxState.UnChecked;
+                await OnStateChanged(status, item);
             }
         }
     }
 
-    private async Task<IEnumerable<IExpandableNode<TItem>>> GetChildrenRowAsync(TreeItem<TItem> node, TItem item)
-    {
-        if (OnExpandNodeAsync == null)
-        {
-            throw new InvalidOperationException(NotSetOnTreeExpandErrorMessage);
-        }
-        node.ShowLoading = true;
-        StateHasChanged();
-
-        var ret = await OnExpandNodeAsync(item);
-        node.ShowLoading = false;
-        return ret;
-    }
-
     /// <summary>
-    /// OnAfterRenderAsync 方法
-    /// </summary>
-    /// <param name="firstRender"></param>
-    /// <returns></returns>
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        await base.OnAfterRenderAsync(firstRender);
-
-        if (firstRender)
-        {
-            await JSRuntime.InvokeVoidAsync(TreeElement, "bb_tree");
-        }
-    }
-
-    /// <summary>
-    /// 选中节点时触发此方法
-    /// </summary>
-    /// <returns></returns>
-    private async Task OnClick(TreeItem<TItem> item)
-    {
-        ActiveItem = item;
-        if (ClickToggleNode)
-        {
-            await OnToggleNodeAsync(item);
-        }
-
-        if (OnTreeItemClick != null)
-        {
-            await OnTreeItemClick(item);
-        }
-
-        if (ShowRadio)
-        {
-            await OnRadioClick(item);
-        }
-        else if (ShowCheckbox)
-        {
-            item.Checked = !item.Checked;
-            await OnCheckStateChanged(item);
-        }
-        StateHasChanged();
-    }
-
-    /// <summary>
-    /// 更改节点是否展开方法
+    /// <para lang="zh">更改节点是否展开方法</para>
+    /// <para lang="en">更改节点whether展开方法</para>
     /// </summary>
     /// <param name="item"></param>
-    /// <param name="shouldRender"></param>
-    private async Task OnToggleNodeAsync(TreeItem<TItem> item, bool shouldRender = false)
+    private async Task OnExpandRowAsync(TreeItem item)
     {
-        // 手风琴效果逻辑
         if (IsAccordion)
         {
-            item.IsExpand = !item.IsExpand;
-            await treeNodeCache.ToggleNodeAsync(item, GetChildrenRowAsync);
-
-            // 展开此节点关闭其他同级节点
-            if (item.IsExpand)
+            foreach (var rootNode in Items.Where(p => !p.IsCollapsed && p != item))
             {
-                // 通过 item 找到父节点
-                var nodes = treeNodeCache.FindParentNode(Items, item)?.Items ?? Items;
-                foreach (var node in nodes)
-                {
-                    if (node != item)
-                    {
-                        // 收缩同级节点
-                        node.IsExpand = false;
-                        await treeNodeCache.ToggleNodeAsync(node, GetChildrenRowAsync);
-                    }
-                }
+                rootNode.IsCollapsed = true;
             }
         }
-        else
+        item.IsCollapsed = !item.IsCollapsed;
+        if (OnExpandNode != null)
         {
-            await ToggleNodeAsync();
-        }
-
-        if (shouldRender)
-        {
-            StateHasChanged();
-        }
-
-        async Task ToggleNodeAsync()
-        {
-            if (item.HasChildren || item.Items.Any())
-            {
-                // 重建缓存 并且更改节点展开状态
-                await treeNodeCache.ToggleNodeAsync(item, GetChildrenRowAsync);
-            }
+            await OnExpandNode(item);
         }
     }
 
     /// <summary>
-    /// 节点 Checkbox 状态改变时触发此方法
+    /// <para lang="zh">节点 Checkbox 状态改变时触发此方法</para>
+    /// <para lang="en">节点 Checkbox 状态改变时触发此方法</para>
     /// </summary>
+    /// <param name="state"></param>
     /// <param name="item"></param>
-    /// <returns></returns>
-    private async Task OnCheckStateChanged(TreeItem<TItem> item)
+    private async Task OnStateChanged(CheckboxState state, TreeItem item)
     {
         // 向下级联操作
         item.CascadeSetCheck(item.Checked);
-
-        // TODO: 向上级联操作
-
-        // 更新 选中状态缓存
-        treeNodeCache.ToggleCheck(item);
 
         if (OnTreeItemChecked != null)
         {
@@ -384,64 +258,37 @@ public partial class Tree<TItem> where TItem : class
     }
 
     /// <summary>
-    /// 获得 所有选中节点集合
+    /// <para lang="zh">获得 所有选中节点集合</para>
+    /// <para lang="en">Gets 所有选中节点collection</para>
     /// </summary>
-    /// <returns></returns>
-    public IEnumerable<TreeItem<TItem>> GetCheckedItems() => Items.Aggregate(new List<TreeItem<TItem>>(), (t, item) =>
+    public IEnumerable<TreeItem> GetCheckedItems() => Items.Aggregate(new List<TreeItem>(), (t, item) =>
     {
         t.Add(item);
         t.AddRange(item.GetAllSubItems());
         return t;
     }).Where(i => i.Checked);
 
-    private async Task OnRadioClick(TreeItem<TItem> item)
+    private async Task OnRadioClick(TreeItem item)
     {
-        // 单选移除已选择
-        if (ActiveItem != null)
+        if (!item.IsDisabled)
         {
-            ActiveItem.Checked = false;
-            treeNodeCache.ToggleCheck(ActiveItem);
-        }
-        ActiveItem = item;
-        ActiveItem.Checked = true;
-        treeNodeCache.ToggleCheck(item);
+            if (ActiveItem != null)
+            {
+                ActiveItem.Checked = false;
+            }
+            ActiveItem = item;
+            ActiveItem.Checked = true;
 
-        // 其他设置为 false
-        if (OnTreeItemChecked != null)
-        {
-            await OnTreeItemChecked(new List<TreeItem<TItem>> { item });
+            // 其他设置为 false
+            if (OnTreeItemChecked != null)
+            {
+                await OnTreeItemChecked([item]);
+            }
         }
     }
 
-    private static CheckboxState CheckState(TreeItem<TItem> item) => item.Checked ? CheckboxState.Checked : CheckboxState.UnChecked;
-
-    private static CheckboxState CheckCascadeState(TreeItem<TItem> item)
+    private static CheckboxState CheckState(TreeItem item)
     {
-        var ret = item.Checked ? CheckboxState.Checked : CheckboxState.UnChecked;
-        if (item.Items.Any())
-        {
-            if (item.Items.All(i => i.Checked))
-            {
-                item.Checked = true;
-                ret = CheckboxState.Checked;
-            }
-            else if (item.Items.Any(i => i.Checked))
-            {
-                item.Checked = false;
-                ret = CheckboxState.Indeterminate;
-            }
-        }
-        return ret;
+        return item.Checked ? CheckboxState.Checked : CheckboxState.UnChecked;
     }
-
-    /// <summary>
-    /// 比较数据是否相同
-    /// </summary>
-    /// <param name="a"></param>
-    /// <param name="b"></param>
-    /// <returns></returns>
-    protected bool ComparerItem(TItem a, TItem b) => ModelEqualityComparer?.Invoke(a, b)
-        ?? Utility.GetKeyValue<TItem, object>(a, CustomKeyAttribute)?.Equals(Utility.GetKeyValue<TItem, object>(b, CustomKeyAttribute))
-        ?? ModelComparer.EqualityComparer(a, b)
-        ?? a.Equals(b);
 }

@@ -1,33 +1,39 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace UnitTest.Components;
 
-public class RowTest : TestBase
+public class RowTest : BootstrapBlazorTestBase
 {
     [Fact]
     public void RowType_Normal()
     {
-        var cut = Context.RenderComponent<Row>(pb =>
+        var cut = Context.Render<Row>(pb =>
         {
             pb.Add(a => a.RowType, RowType.Normal);
             pb.Add(a => a.ChildContent, CreateContent());
+            pb.Add(a => a.AdditionalAttributes, new Dictionary<string, object>()
+            {
+                { "class", "test-row" }
+            });
         });
 
-        Assert.Contains("data-type=\"row\"", cut.Markup);
+        Assert.Contains("data-bb-type=\"row\"", cut.Markup);
+        Assert.Contains("class=\"d-none test-row\"", cut.Markup);
     }
 
     [Fact]
     public void RowType_Inline()
     {
-        var cut = Context.RenderComponent<Row>(pb =>
+        var cut = Context.Render<Row>(pb =>
         {
             pb.Add(a => a.RowType, RowType.Inline);
             pb.Add(a => a.ChildContent, CreateContent());
         });
 
-        Assert.Contains("data-type=\"inline\"", cut.Markup);
+        Assert.Contains("data-bb-type=\"inline\"", cut.Markup);
     }
 
     [Theory]
@@ -39,25 +45,25 @@ public class RowTest : TestBase
     [InlineData(ItemsPerRow.Twelve, 1)]
     public void ItemsPerRow_Ok(ItemsPerRow items, int cols)
     {
-        var cut = Context.RenderComponent<Row>(pb =>
+        var cut = Context.Render<Row>(pb =>
         {
             pb.Add(a => a.ItemsPerRow, items);
             pb.Add(a => a.ChildContent, CreateContent());
         });
 
-        Assert.Contains($"data-items=\"{cols}\"", cut.Markup);
+        Assert.Contains($"data-bb-items=\"{cols}\"", cut.Markup);
     }
 
     [Fact]
     public void ColSpan_Ok()
     {
-        var cut = Context.RenderComponent<Row>(pb =>
+        var cut = Context.Render<Row>(pb =>
         {
             pb.Add(a => a.ColSpan, 1);
             pb.Add(a => a.ChildContent, CreateContent());
         });
 
-        Assert.Contains($"data-colspan=\"1\"", cut.Markup);
+        Assert.Contains($"data-bb-colspan=\"1\"", cut.Markup);
     }
 
     private static RenderFragment CreateContent() => new(builder =>

@@ -1,54 +1,24 @@
-﻿@namespace BootstrapBlazor.Components
+@namespace BootstrapBlazor.Components
 @typeparam TValue
-@inherits ButtonUploadBase<TValue>
+@inherits FileListUploadBase<TValue>
 
 @if (IsShowLabel)
 {
     <BootstrapLabel required="@Required" ShowLabelTooltip="ShowLabelTooltip" Value="@DisplayText" />
 }
-<div @attributes="@AdditionalAttributes" class="@ClassString" @ref="UploaderElement">
-    <Button class="@BrowserButtonClassString" IsDisabled="@IsUploadButtonDisabled" Icon="@BrowserButtonIcon" Text="@BrowserButtonText" />
-    <div class="upload-body is-list">
-        @foreach (var item in GetUploadFiles())
-        {
-            <div @key="item" class="@GetItemClassString(item)">
-                <i class="@GetFileFormatClassString(item)"></i>
-                <div class="fn">
-                    <span>@GetFileName(item)</span>
-                    <span>(@item.Size.ToFileSizeString())</span>
-                </div>
-                @if (GetShowProgress(item))
-                {
-                    <i class="fa fa-spinner fa-spin fa-fw text-success"></i>
-                    <Progress Color="Color.Success" Height="2" Value="@item.ProgressPercent" />
-                }
-                else
-                {
-                    <div class="upload-buttons">
-                        @if (ShowDownloadButton)
-                        {
-                            <i class="fa fa-download text-primary" @onclick="() => OnClickDownload(item)"></i>
-                        }
-                        @if (item.Code == 0)
-                        {
-                            <i class="fa fa-check-circle-o text-success"></i>
-                            @if (!IsDisabled)
-                            {
-                                <i class="fa fa-trash-o text-danger" @onclick:stopPropagation @onclick="@(e => OnFileDelete(item))"></i>
-                            }
-                        }
-                        else
-                        {
-                            @if (!IsDisabled)
-                            {
-                                <i class="fa fa-times-circle-o"></i>
-                                <i class="fa fa-trash-o text-danger" @onclick:stopPropagation @onclick="@(e => OnFileDelete(item))"></i>
-                            }
-                        }
-                    </div>
-                }
-            </div>
-        }
-    </div>
+<div @attributes="@AdditionalAttributes" class="@ClassString" id="@Id">
+    <Button class="@BrowserButtonClassString" IsDisabled="@CheckStatus()" Size="Size" Icon="@BrowserButtonIcon"
+            Text="@BrowserButtonText" Color="@BrowserButtonColor">
+        @ChildContent
+    </Button>
+    @if (ShowUploadFileList)
+    {
+        <UploadPreviewList Items="Files" IsDisabled="@IsDisabled" ShowProgress="@ShowProgress"
+                           OnGetFileFormat="@OnGetFileFormat" OnCancel="OnCancel" CancelIcon="@CancelIcon" LoadingIcon="@LoadingIcon"
+                           InvalidStatusIcon="@InvalidStatusIcon" ValidStatusIcon="@ValidStatusIcon"
+                           ShowDownloadButton="@ShowDownloadButton" DownloadIcon="@DownloadIcon" OnDownload="@OnDownload"
+                           ShowDeleteButton="@ShowDeleteButton" DeleteIcon="@DeleteIcon" OnDelete="@OnFileDelete">
+        </UploadPreviewList>
+    }
     <InputFile AdditionalAttributes="@GetUploadAdditionalAttributes()" OnChange="OnFileChange" />
 </div>

@@ -1,0 +1,311 @@
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
+
+namespace BootstrapBlazor.Components;
+
+/// <summary>
+/// <para lang="zh">UploadPreviewList 组件</para>
+/// <para lang="en">UploadPreviewList Component</para>
+/// </summary>
+public partial class UploadPreviewList
+{
+    /// <summary>
+    /// <para lang="zh">获得/设置 待上传文件集合</para>
+    /// <para lang="en">Gets or sets the collection of files to be uploaded</para>
+    /// </summary>
+    [Parameter]
+    [NotNull]
+    public List<UploadFile>? Items { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 上传列表禁用状态</para>
+    /// <para lang="en">Gets or sets the disable status of the upload list</para>
+    /// </summary>
+    [Parameter]
+    public bool IsDisabled { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 是否在操作期间显示进度</para>
+    /// <para lang="en">Gets or sets a value indicating whether progress should be displayed during the operation</para>
+    /// </summary>
+    [Parameter]
+    public bool ShowProgress { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 上传文件格式回调方法</para>
+    /// <para lang="en">Gets or sets the upload file format callback method</para>
+    /// </summary>
+    [Parameter]
+    public Func<string?, string>? OnGetFileFormat { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 点击取消按钮回调方法，默认 null</para>
+    /// <para lang="en">Gets or sets the callback method for the cancel button click event. Default is null</para>
+    /// </summary>
+    [Parameter]
+    public Func<UploadFile, Task>? OnCancel { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 取消按钮图标</para>
+    /// <para lang="en">Gets or sets the cancel button icon</para>
+    /// </summary>
+    [Parameter]
+    public string? CancelIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 加载状态图标</para>
+    /// <para lang="en">Gets or sets the loading state icon</para>
+    /// </summary>
+    [Parameter]
+    public string? LoadingIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 下载按钮图标</para>
+    /// <para lang="en">Gets or sets the download button icon</para>
+    /// </summary>
+    [Parameter]
+    public string? DownloadIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 上传失败状态图标</para>
+    /// <para lang="en">Gets or sets the upload failed status icon</para>
+    /// </summary>
+    [Parameter]
+    public string? InvalidStatusIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 上传成功状态图标</para>
+    /// <para lang="en">Gets or sets the upload success status icon</para>
+    /// </summary>
+    [Parameter]
+    public string? ValidStatusIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 删除按钮图标</para>
+    /// <para lang="en">Gets or sets the delete button icon</para>
+    /// </summary>
+    [Parameter]
+    public string? DeleteIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 是否显示下载按钮，默认 false</para>
+    /// <para lang="en">Gets or sets whether to display the download button. Default is false</para>
+    /// </summary>
+    [Parameter]
+    public bool ShowDownloadButton { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 是否显示删除按钮，默认 false</para>
+    /// <para lang="en">Gets or sets whether to display the delete button. Default is false</para>
+    /// </summary>
+    [Parameter]
+    public bool ShowDeleteButton { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 点击下载按钮回调方法，默认 null</para>
+    /// <para lang="en">Gets or sets the callback method for the download button click event. Default is null</para>
+    /// </summary>
+    [Parameter]
+    public Func<UploadFile, Task>? OnDownload { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 点击删除按钮回调方法，默认 null</para>
+    /// <para lang="en">Gets or sets the callback method for the delete button click event. Default is null</para>
+    /// </summary>
+    [Parameter]
+    public Func<UploadFile, Task<bool>>? OnDelete { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 Excel 类型文件图标</para>
+    /// <para lang="en">Gets or sets the Excel file type icon</para>
+    /// </summary>
+    [Parameter]
+    public string? FileIconExcel { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 Word 文档文件图标</para>
+    /// <para lang="en">Gets or sets the Word document file type icon</para>
+    /// </summary>
+    [Parameter]
+    public string? FileIconDocx { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 PowerPoint 文件图标</para>
+    /// <para lang="en">Gets or sets the PowerPoint file type icon</para>
+    /// </summary>
+    [Parameter]
+    public string? FileIconPPT { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 音频文件图标</para>
+    /// <para lang="en">Gets or sets the audio file type icon</para>
+    /// </summary>
+    [Parameter]
+    public string? FileIconAudio { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 视频文件图标</para>
+    /// <para lang="en">Gets or sets the video file type icon</para>
+    /// </summary>
+    [Parameter]
+    public string? FileIconVideo { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 代码文件图标</para>
+    /// <para lang="en">Gets or sets the code file type icon</para>
+    /// </summary>
+    [Parameter]
+    public string? FileIconCode { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 PDF 文件图标</para>
+    /// <para lang="en">Gets or sets the PDF file type icon</para>
+    /// </summary>
+    [Parameter]
+    public string? FileIconPdf { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 压缩文件图标</para>
+    /// <para lang="en">Gets or sets the compressed file type icon</para>
+    /// </summary>
+    [Parameter]
+    public string? FileIconZip { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 档案文件图标</para>
+    /// <para lang="en">Gets or sets the archive file type icon</para>
+    /// </summary>
+    [Parameter]
+    public string? FileIconArchive { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 图像文件图标</para>
+    /// <para lang="en">Gets or sets the image file type icon</para>
+    /// </summary>
+    [Parameter]
+    public string? FileIconImage { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 通用文件图标</para>
+    /// <para lang="en">Gets or sets the generic file type icon</para>
+    /// </summary>
+    [Parameter]
+    public string? FileIconFile { get; set; }
+
+    [Inject]
+    [NotNull]
+    private IIconTheme? IconTheme { get; set; }
+
+    private string? ItemClassString => CssBuilder.Default("upload-item")
+         .AddClass("disabled", IsDisabled)
+         .Build();
+
+    private string? GetItemClassString(UploadFile item) => CssBuilder.Default(ItemClassString)
+        .AddClass("is-valid", item is { Uploaded: true, Code: 0 })
+        .AddClass("is-invalid", item.Code != 0)
+        .Build();
+
+    private string? LoadingIconString => CssBuilder.Default("loading-icon")
+        .AddClass(LoadingIcon)
+        .Build();
+
+    private string? CancelIconString => CssBuilder.Default("cancel-icon")
+        .AddClass(CancelIcon)
+        .Build();
+
+    private string? DownloadIconString => CssBuilder.Default("download-icon")
+        .AddClass(DownloadIcon)
+        .Build();
+
+    private string? DeleteIconString => CssBuilder.Default("delete-icon")
+        .AddClass(DeleteIcon)
+        .Build();
+
+    private string? ValidStatusIconString => CssBuilder.Default("valid-icon")
+        .AddClass(ValidStatusIcon)
+        .Build();
+
+    private string? InvalidStatusIconString => CssBuilder.Default("invalid-icon")
+        .AddClass(InvalidStatusIcon)
+        .Build();
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+
+        LoadingIcon ??= IconTheme.GetIconByKey(ComponentIcons.UploadLoadingIcon);
+        InvalidStatusIcon ??= IconTheme.GetIconByKey(ComponentIcons.UploadInvalidStatusIcon);
+        ValidStatusIcon ??= IconTheme.GetIconByKey(ComponentIcons.UploadValidStatusIcon);
+
+        FileIconExcel ??= IconTheme.GetIconByKey(ComponentIcons.FileIconExcel);
+        FileIconDocx ??= IconTheme.GetIconByKey(ComponentIcons.FileIconDocx);
+        FileIconPPT ??= IconTheme.GetIconByKey(ComponentIcons.FileIconPPT);
+        FileIconAudio ??= IconTheme.GetIconByKey(ComponentIcons.FileIconAudio);
+        FileIconVideo ??= IconTheme.GetIconByKey(ComponentIcons.FileIconVideo);
+        FileIconCode ??= IconTheme.GetIconByKey(ComponentIcons.FileIconCode);
+        FileIconPdf ??= IconTheme.GetIconByKey(ComponentIcons.FileIconPdf);
+        FileIconZip ??= IconTheme.GetIconByKey(ComponentIcons.FileIconZip);
+        FileIconArchive ??= IconTheme.GetIconByKey(ComponentIcons.FileIconArchive);
+        FileIconImage ??= IconTheme.GetIconByKey(ComponentIcons.FileIconImage);
+        FileIconFile ??= IconTheme.GetIconByKey(ComponentIcons.FileIconFile);
+    }
+
+    private async Task OnClickDownload(UploadFile item)
+    {
+        if (OnDownload != null)
+        {
+            await OnDownload(item);
+        }
+    }
+
+    private async Task OnFileDelete(UploadFile item)
+    {
+        if (OnDelete != null)
+        {
+            await OnDelete(item);
+        }
+    }
+
+    private bool GetShowProgress(UploadFile item) => ShowProgress && !item.Uploaded;
+
+    private async Task OnClickCancel(UploadFile item)
+    {
+        if (OnCancel != null)
+        {
+            await OnCancel(item);
+        }
+    }
+
+    private string? GetFileFormatClassString(UploadFile item)
+    {
+        var builder = CssBuilder.Default("file-icon");
+        var fileExtension = Path.GetExtension(item.GetFileName());
+        if (!string.IsNullOrEmpty(fileExtension))
+        {
+            fileExtension = fileExtension.ToLowerInvariant();
+            var icon = OnGetFileFormat?.Invoke(fileExtension) ?? GetFileExtensions(fileExtension);
+            builder.AddClass(icon);
+        }
+        return builder.Build();
+    }
+
+    private string? GetFileExtensions(string fileExtension) => fileExtension switch
+    {
+        ".csv" or ".xls" or ".xlsx" => FileIconExcel,
+        ".doc" or ".docx" or ".dot" or ".dotx" => FileIconDocx,
+        ".ppt" or ".pptx" => FileIconPPT,
+        ".wav" or ".mp3" => FileIconAudio,
+        ".mp4" or ".mov" or ".mkv" => FileIconVideo,
+        ".cs" or ".html" or ".vb" => FileIconCode,
+        ".pdf" => FileIconPdf,
+        ".zip" or ".rar" or ".iso" => FileIconZip,
+        ".txt" or ".log" => FileIconArchive,
+        ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif" => FileIconImage,
+        _ => FileIconFile
+    };
+}

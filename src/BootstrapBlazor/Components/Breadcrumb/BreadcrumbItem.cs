@@ -1,32 +1,34 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// BreadcrumbItem 实体类
+/// <para lang="zh">BreadcrumbItem 类</para>
+/// <para lang="en">BreadcrumbItem Class</para>
 /// </summary>
-public class BreadcrumbItem
+/// <param name="text"></param>
+/// <param name="url"></param>
+/// <param name="cssClass"></param>
+public class BreadcrumbItem(string text, string? url = null, string? cssClass = null)
 {
     /// <summary>
-    /// 获得/设置 导航地址
+    /// <para lang="zh">获得/设置 显示文字</para>
+    /// <para lang="en">Gets or sets the display text</para>
     /// </summary>
-    public string? Url { get; }
+    public string Text { get; } = text;
 
     /// <summary>
-    /// 获得/设置 显示文字
+    /// <para lang="zh">获得/设置 导航地址</para>
+    /// <para lang="en">Gets or sets the navigation URL</para>
     /// </summary>
-    public string Text { get; }
+    public string? Url { get; } = url;
 
     /// <summary>
-    /// 构造函数
+    /// <para lang="zh">获得/设置 样式名称</para>
+    /// <para lang="en">Gets or sets the style name</para>
     /// </summary>
-    /// <param name="text"></param>
-    /// <param name="url"></param>
-    public BreadcrumbItem(string text, string? url = null)
-    {
-        Text = text;
-        Url = url;
-    }
+    public string? CssClass { get; } = cssClass;
 }

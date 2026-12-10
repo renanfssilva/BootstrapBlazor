@@ -1,7 +1,8 @@
 ﻿@namespace BootstrapBlazor.Components
-@inherits BootstrapComponentBase
+@inherits BootstrapModuleComponentBase
+@attribute [BootstrapModuleAutoLoader]
 
-<div @attributes="AdditionalAttributes" class="@ClassString" @ref="ImageElement">
+<div @attributes="AdditionalAttributes" class="@ClassString" id="@Id">
     @if (ShowImage)
     {
         @RenderChildContent()
@@ -13,7 +14,7 @@
 
     @if (ShowPreviewList)
     {
-        <ImagePreview ZIndex="@ZIndex" PreviewList="PreviewList" />
+        <ImagePreviewer Id="@PreviewerId" ZIndex="@ZIndex" ZoomSpeed="@ZoomSpeed" PreviewList="PreviewList" />
     }
 </div>
 
@@ -21,7 +22,7 @@
     RenderFragment RenderErrorTemplate() =>
     @<div class="bb-img-holder bb-img-error">
         <div class="bb-img-loading">
-            <i class="fa fa-file-picture-o fa-2x"></i>
+            <i class="@FileIcon"></i>
         </div>
     </div>;
 

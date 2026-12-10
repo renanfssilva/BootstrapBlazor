@@ -1,14 +1,15 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
-using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.Extensions.Localization;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// MenuLink 组件内部封装 NavLink 组件
+/// <para lang="zh">MenuLink 组件内部封装 NavLink 组件</para>
+/// <para lang="en">MenuLink Component internally encapsulates NavLink Component</para>
 /// </summary>
 public sealed partial class MenuLink
 {
@@ -16,25 +17,36 @@ public sealed partial class MenuLink
         .AddClass(Item.CssClass, !string.IsNullOrEmpty(Item.CssClass))
         .AddClass("active", Parent.DisableNavigation && Item.IsActive && !Item.IsDisabled)
         .AddClass("disabled", Item.IsDisabled)
-        .AddClass("expand", Parent.IsVertical && Item.IsExpand)
         .AddClassFromAttributes(AdditionalAttributes)
         .Build();
 
     private string? MenuArrowClassString => CssBuilder.Default("arrow")
-        .AddClass("fa fa-fw", Parent.IsVertical)
-        .AddClass("fa-angle-left", Item.Items.Any())
+        .AddClass(ArrowIcon, Item.Items.Any())
         .Build();
 
     private string? HrefString => (Parent.DisableNavigation || Item.IsDisabled || Item.Items.Any() || string.IsNullOrEmpty(Item.Url)) ? "#" : Item.Url.TrimStart('/');
 
     private string? TargetString => string.IsNullOrEmpty(Item.Target) ? null : Item.Target;
 
+    private bool PreventDefault => HrefString == "#";
+
+    private string? AriaExpandedString => Parent.IsCollapsedPopup ? (Item.Items.Any() ? "false" : null)
+        : (Parent.IsVertical && !Item.IsCollapsed ? "true" : "false");
+
     /// <summary>
-    /// 获得/设置 MenuItem 实例 不可为空
+    /// <para lang="zh">获得/设置 MenuItem 实例 不可为空</para>
+    /// <para lang="en">Gets or sets MenuItem Instance. Cannot be null</para>
     /// </summary>
     [Parameter]
     [NotNull]
     public MenuItem? Item { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 ArrowIcon 图标</para>
+    /// <para lang="en">Gets or sets ArrowIcon Icon</para>
+    /// </summary>
+    [Parameter]
+    public string? ArrowIcon { get; set; }
 
     [CascadingParameter]
     [NotNull]
@@ -44,29 +56,20 @@ public sealed partial class MenuLink
     [NotNull]
     private IStringLocalizer<Menu>? Localizer { get; set; }
 
-    private NavLinkMatch ItemMatch => string.IsNullOrEmpty(Item.Url) ? NavLinkMatch.All : Item.Match;
+    private string? IconString => CssBuilder.Default("menu-icon")
+        .AddClass(Item.Icon)
+        .Build();
 
-    private string? IconString => string.IsNullOrEmpty(Item.Icon)
-        ? (Parent.IsVertical
-            ? (Parent.IsCollapsed
-                ? "fa-none"
-                : "fa fa-fw")
-            : null)
-        : Item.Icon.Contains("fa-fw", StringComparison.OrdinalIgnoreCase)
-            ? Item.Icon
-            : $"{Item.Icon} fa-fw";
-
-    private string? StyleClassString => Parent.IsVertical
+    private string? StyleClassString => Parent.IsVertical && !Parent.IsCollapsedPopup
         ? (Item.Indent == 0
             ? null
             : $"padding-left: {Item.Indent * Parent.IndentSize}px;")
         : null;
 
     /// <summary>
-    /// SetParametersAsync 方法
+    /// <inheritdoc/>
     /// </summary>
     /// <param name="parameters"></param>
-    /// <returns></returns>
     public override Task SetParametersAsync(ParameterView parameters)
     {
         parameters.SetParameterProperties(this);

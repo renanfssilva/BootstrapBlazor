@@ -1,143 +1,171 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using Microsoft.Extensions.Localization;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// ResultDialog 对话框类
+/// <para lang="zh">ResultDialog 对话框类</para>
+/// <para lang="en">ResultDialog Component</para>
 /// </summary>
 public partial class ResultDialogFooter
 {
     /// <summary>
-    /// 显示确认按钮
+    /// <para lang="zh">显示确认按钮</para>
+    /// <para lang="en">Show Yes Button</para>
     /// </summary>
     [Parameter]
     [NotNull]
     public bool ShowYesButton { get; set; } = true;
 
     /// <summary>
-    /// 确认按钮文本
+    /// <para lang="zh">确认按钮文本</para>
+    /// <para lang="en">Yes Button Text</para>
     /// </summary>
     [Parameter]
     [NotNull]
     public string? ButtonYesText { get; set; }
 
     /// <summary>
-    /// 确认按钮图标
+    /// <para lang="zh">确认按钮图标</para>
+    /// <para lang="en">Yes Button Icon</para>
     /// </summary>
     [Parameter]
-    [NotNull]
-    public string? ButtonYesIcon { get; set; } = "fa fa-check";
+    public string? ButtonYesIcon { get; set; }
 
     /// <summary>
-    /// 确认按钮颜色
+    /// <para lang="zh">确认按钮颜色</para>
+    /// <para lang="en">Yes Button Color</para>
     /// </summary>
     [Parameter] public Color ButtonYesColor { get; set; } = Color.Primary;
 
     /// <summary>
-    /// 显示取消按钮
+    /// <para lang="zh">显示取消按钮</para>
+    /// <para lang="en">Show No Button</para>
     /// </summary>
     [Parameter]
     [NotNull]
     public bool ShowNoButton { get; set; } = true;
 
     /// <summary>
-    /// 取消按钮文本
+    /// <para lang="zh">取消按钮文本</para>
+    /// <para lang="en">No Button Text</para>
     /// </summary>
     [Parameter]
     [NotNull]
     public string? ButtonNoText { get; set; }
 
     /// <summary>
-    /// 取消按钮图标
+    /// <para lang="zh">取消按钮图标</para>
+    /// <para lang="en">No Button Icon</para>
     /// </summary>
     [Parameter]
     [NotNull]
-    public string? ButtonNoIcon { get; set; } = "fa fa-close";
+    public string? ButtonNoIcon { get; set; }
 
     /// <summary>
-    /// 取消按钮颜色
+    /// <para lang="zh">取消按钮颜色</para>
+    /// <para lang="en">No Button Color</para>
     /// </summary>
     [Parameter]
     public Color ButtonNoColor { get; set; } = Color.Danger;
 
     /// <summary>
-    /// 显示关闭按钮
+    /// <para lang="zh">显示关闭按钮</para>
+    /// <para lang="en">Show Close Button</para>
     /// </summary>
     [Parameter]
-    [NotNull]
+    [Obsolete("已弃用，请删除；Deprecated, please delete")]
+    [ExcludeFromCodeCoverage]
     public bool ShowCloseButton { get; set; } = true;
 
     /// <summary>
-    /// 关闭按钮文本
+    /// <para lang="zh">关闭按钮文本</para>
+    /// <para lang="en">Close Button Text</para>
     /// </summary>
     [Parameter]
-    [NotNull]
+    [Obsolete("已弃用，请删除；Deprecated, please delete")]
+    [ExcludeFromCodeCoverage]
     public string? ButtonCloseText { get; set; }
 
     /// <summary>
-    /// 关闭按钮图标
+    /// <para lang="zh">关闭按钮图标</para>
+    /// <para lang="en">Close Button Icon</para>
     /// </summary>
     [Parameter]
-    [NotNull]
-    public string? ButtonCloseIcon { get; set; } = "fa fa-close";
+    [Obsolete("已弃用，请删除；Deprecated, please delete")]
+    [ExcludeFromCodeCoverage]
+    public string? ButtonCloseIcon { get; set; }
 
     /// <summary>
-    /// 关闭按钮颜色
+    /// <para lang="zh">关闭按钮颜色</para>
+    /// <para lang="en">Close Button Color</para>
     /// </summary>
     [Parameter]
+    [Obsolete("已弃用，请删除；Deprecated, please delete")]
+    [ExcludeFromCodeCoverage]
     public Color ButtonCloseColor { get; set; } = Color.Secondary;
 
     /// <summary>
-    /// 获得/设置 点击关闭按钮回调方法
+    /// <para lang="zh">获得/设置 点击关闭按钮回调方法</para>
+    /// <para lang="en">Gets or sets Click Close Button Callback Method</para>
     /// </summary>
     [Parameter]
+    [Obsolete("已弃用，请删除；Deprecated, please delete")]
+    [ExcludeFromCodeCoverage]
     public Func<Task>? OnClickClose { get; set; }
 
     /// <summary>
-    /// 获得/设置 点击确认按钮回调方法
+    /// <para lang="zh">获得/设置 点击确认按钮回调方法</para>
+    /// <para lang="en">Gets or sets Click Yes Button Callback Method</para>
     /// </summary>
     [Parameter]
+    [Obsolete("已弃用，请删除；Deprecated, please delete")]
+    [ExcludeFromCodeCoverage]
     public Func<Task>? OnClickYes { get; set; }
 
     /// <summary>
-    /// 获得/设置 点击取消按钮回调方法
+    /// <para lang="zh">获得/设置 点击取消按钮回调方法</para>
+    /// <para lang="en">Gets or sets Click No Button Callback Method</para>
     /// </summary>
     [Parameter]
+    [Obsolete("已弃用，请删除；Deprecated, please delete")]
+    [ExcludeFromCodeCoverage]
     public Func<Task>? OnClickNo { get; set; }
+
+    [CascadingParameter(Name = "ResultDialogContext")]
+    private Func<DialogResult, Task>? SetResultAsync { get; set; }
 
     [Inject]
     [NotNull]
     private IStringLocalizer<ResultDialogOption>? Localizer { get; set; }
 
-    /// <summary>
-    /// OnInitialized 方法
-    /// </summary>
-    protected override void OnInitialized()
-    {
-        base.OnInitialized();
+    [Inject]
+    [NotNull]
+    private IIconTheme? IconTheme { get; set; }
 
-        ButtonCloseText ??= Localizer[nameof(ButtonCloseText)];
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+
         ButtonNoText ??= Localizer[nameof(ButtonNoText)];
         ButtonYesText ??= Localizer[nameof(ButtonYesText)];
+
+        ButtonNoIcon ??= IconTheme.GetIconByKey(ComponentIcons.ResultDialogNoIcon);
+        ButtonYesIcon ??= IconTheme.GetIconByKey(ComponentIcons.ResultDialogYesIcon);
     }
 
-    private async Task ButtonClick(DialogResult dialogResult)
+    private async Task OnClick(DialogResult dialogResult)
     {
-        if (dialogResult == DialogResult.Yes && OnClickYes != null)
+        if (SetResultAsync != null)
         {
-            await OnClickYes();
-        }
-        if (dialogResult == DialogResult.No && OnClickNo != null)
-        {
-            await OnClickNo();
-        }
-        if (dialogResult == DialogResult.Close && OnClickClose != null)
-        {
-            await OnClickClose();
+            await SetResultAsync(dialogResult);
         }
     }
 }

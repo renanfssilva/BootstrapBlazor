@@ -1,45 +1,122 @@
-﻿export function bb_upload_drag_init(element) {
-    var $el = $(element);
-    var $inputFile = $el.find(':file');
-    var inputFile = $inputFile[0];
-    $el.on('click', '.btn-browser', function (e) {
-        $inputFile.trigger('click');
+import Data from "./data.js"
+import EventHandler from "./event-handler.js"
+
+export function init(id) {
+    const el = document.getElementById(id)
+    if (el === null) {
+        return
+    }
+    const preventHandler = e => e.preventDefault();
+    const body = el.querySelector('.upload-drop-body');
+    const inputFile = el.querySelector('[type="file"]');
+    const upload = { el, body, preventHandler, inputFile };
+    Data.set(id, upload)
+
+    EventHandler.on(el, 'click', '.btn-browser', () => {
+        inputFile.click()
+    })
+    EventHandler.on(inputFile, 'change', e => {
+        upload.files = e.delegateTarget.files;
     });
 
-    //阻止浏览器默认行为
-    document.addEventListener("dragleave", function (e) {
-        e.preventDefault();
-    });
-    document.addEventListener("drop", function (e) {
-        e.preventDefault();
-    });
-    document.addEventListener("dragenter", function (e) {
-        e.preventDefault();
-    });
-    document.addEventListener("dragover", function (e) {
-        e.preventDefault();
+    EventHandler.on(document, "dragleave", preventHandler)
+    EventHandler.on(document, 'drop', preventHandler)
+    EventHandler.on(document, 'dragenter', preventHandler)
+    EventHandler.on(document, 'dragover', preventHandler)
+
+    EventHandler.on(body, 'dragenter', e => {
+        el.classList.add('dropping');
+    })
+
+    EventHandler.on(body, 'dragleave', e => {
+        el.classList.remove('dropping');
     });
 
-    element.addEventListener("drop", function (e) {
+    EventHandler.on(body, 'drop', e => {
+        el.classList.remove('dropping');
+
+        if (el.classList.contains('disabled')) {
+            return;
+        }
         try {
-            var fileList = e.dataTransfer.files; //获取文件对象
-            //检测是否是拖拽文件到页面的操作
-            if (fileList.length == 0) {
-                return false;
+            const fileList = e.dataTransfer.files
+            if (fileList.length === 0) {
+                return false
             }
 
-            inputFile.files = e.dataTransfer.files;
-            const event = new Event('change', { bubbles: true });
-            inputFile.dispatchEvent(event);
+            inputFile.files = fileList
+            const event = new Event('change', { bubbles: true })
+            inputFile.dispatchEvent(event)
         }
         catch (e) {
-            console.error(e);
+            console.error(e)
         }
-    });
+    })
 
-    element.addEventListener('paste', function (e) {
-        inputFile.files = e.clipboardData.files;
-        const event = new Event('change', { bubbles: true });
-        inputFile.dispatchEvent(event);
-    });
+    EventHandler.on(el, 'paste', e => {
+        if (el.classList.contains('disabled')) {
+            return;
+        }
+
+        inputFile.files = e.clipboardData.files
+        const event = new Event('change', { bubbles: true })
+        inputFile.dispatchEvent(event)
+    })
+    const getIndex = target => {
+        let index = 0;
+        let item = target.closest('.upload-item');
+        const items = [...el.querySelectorAll('.upload-item')]
+        index = items.indexOf(item);
+        return index;
+    };
+
+    EventHandler.on(el, 'click', '.btn-zoom, .upload-item-body-image', e => {
+        const zoom = e.delegateTarget.closest('.upload-item').classList.contains('is-preview');
+        if (zoom) {
+            const prev = Data.get(el.getAttribute('data-bb-previewer-id'));
+            prev.viewer.updatePrevList([...el.querySelectorAll('.upload-body img')].map(v => v.src));
+            prev.viewer.show(getIndex(e.delegateTarget));
+        }
+    })
+}
+
+export function preview(previewerId, index) {
+    const prev = Data.get(previewerId);
+    if (prev) {
+        prev.viewer.show(index);
+    }
+}
+
+export function getPreviewUrl(id, fileName) {
+    let url = '';
+    const upload = Data.get(id);
+    const { files, inputFile } = upload;
+    const file = [...(files || inputFile.files)].find(v => v.name === fileName);
+    if (file) {
+        url = URL.createObjectURL(file);
+    }
+    return url;
+}
+
+export function dispose(id) {
+    const upload = Data.get(id)
+    Data.remove(id)
+
+    if (upload) {
+        const { el, body, preventHandler, inputFile } = upload;
+
+        EventHandler.off(document, 'dragleave', preventHandler)
+        EventHandler.off(document, 'drop', preventHandler)
+        EventHandler.off(document, 'dragenter', preventHandler)
+        EventHandler.off(document, 'dragover', preventHandler)
+
+        EventHandler.off(el, 'click')
+        EventHandler.off(el, 'paste')
+
+        EventHandler.off(inputFile, 'change');
+
+        EventHandler.off(body, 'dragleave')
+        EventHandler.off(body, 'drop')
+        EventHandler.off(body, 'dragenter')
+    }
 }

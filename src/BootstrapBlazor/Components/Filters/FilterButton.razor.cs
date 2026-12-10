@@ -1,19 +1,47 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 
+/// <para lang="zh">FilterButton 组件</para>
+/// <para lang="en">FilterButton Component</para>
 /// </summary>
-public partial class FilterButton<TValue>
+public partial class FilterButton<TValue> : Dropdown<TValue>
 {
     /// <summary>
-    /// 获得/设置 清除过滤条件时的回调方法
+    /// <para lang="zh">获得/设置 清除过滤条件时的回调方法</para>
+    /// <para lang="en">Gets or sets Callback Method When Clearing Filter Conditions</para>
     /// </summary>
     [Parameter]
     public Func<Task>? OnClearFilter { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 过滤按钮图标</para>
+    /// <para lang="en">Gets or sets Filter Button Icon</para>
+    /// </summary>
+    [Parameter]
+    public string? FilterIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 重置按钮图标</para>
+    /// <para lang="en">Gets or sets Reset Button Icon</para>
+    /// </summary>
+    [Parameter]
+    public string? ClearIcon { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+
+        FilterIcon ??= IconTheme.GetIconByKey(ComponentIcons.FilterButtonFilterIcon);
+        ClearIcon ??= IconTheme.GetIconByKey(ComponentIcons.FilterButtonClearIcon);
+    }
 
     private async Task ClearFilter()
     {

@@ -1,8 +1,9 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
-using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace UnitTest.Services;
 
@@ -11,15 +12,22 @@ public class WebClientServiceTest : BootstrapBlazorTestBase
     [Fact]
     public async Task WebClientService_Ok()
     {
-        var service = Context.Services.GetRequiredService<WebClientService>();
-        service.SetData("test_id", "192.168.0.1", "ios", "chrome", "mobile", "zh", "engine", "test_agent");
-        ClientInfo? client = null;
-        _ = Task.Run(async () => client = await service.GetClientInfo());
-        while (client == null)
+        var mockData = new ClientInfo()
         {
-            await Task.Delay(100);
-            service.SetData("test_id", "192.168.0.1", "ios", "chrome", "mobile", "zh", "engine", "test_agent");
-        }
+            Id = "test_id",
+            Ip = "192.168.0.1",
+            City = "保留",
+            OS = "ios",
+            Browser = "chrome",
+            Device = WebClientDeviceType.Mobile,
+            Language = "zh",
+            Engine = "engine",
+            UserAgent = "test_agent"
+        };
+        Context.JSInterop.Setup<ClientInfo>("ping", _ => true).SetResult(mockData);
+        var service = Context.Services.GetRequiredService<WebClientService>();
+        var client = await service.GetClientInfo(CancellationToken.None);
+
         client.City = "test_city";
         client.RequestUrl = "test_url";
         Assert.Equal("test_id", client.Id);
@@ -35,8 +43,42 @@ public class WebClientServiceTest : BootstrapBlazorTestBase
     }
 
     [Fact]
-    public void WebClientService_Dispose()
+    public async Task WebClientOptions_Ok()
     {
-        using var service = Context.Services.GetRequiredService<WebClientService>();
+        var options = Context.Services.GetRequiredService<IOptionsMonitor<BootstrapBlazorOptions>>();
+        options.CurrentValue.WebClientOptions.EnableIpLocator = true;
+
+        var service = Context.Services.GetRequiredService<WebClientService>();
+        var client = await service.GetClientInfo(CancellationToken.None);
+        Assert.Null(client.Ip);
+    }
+
+    [Fact]
+    public async Task GetClientInfo_Error()
+    {
+        var service = Context.Services.GetRequiredService<WebClientService>();
+
+        // Exception
+        Context.JSInterop.Setup<ClientInfo>("ping", _ => true).SetException(new Exception("test-exception"));
+        var client = await service.GetClientInfo(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task GetClientInfo_CancellationToken_Ok()
+    {
+        var service = Context.Services.GetRequiredService<WebClientService>();
+        using var cancellationTokenSource = new CancellationTokenSource();
+        cancellationTokenSource.Cancel();
+
+        var client = await service.GetClientInfo(cancellationTokenSource.Token);
+
+        Assert.NotNull(client);
+        Assert.Null(client.Ip);
+    }
+
+    [Fact]
+    public async Task WebClientService_Dispose()
+    {
+        await (Context.Services.GetRequiredService<WebClientService>() as IAsyncDisposable).DisposeAsync();
     }
 }

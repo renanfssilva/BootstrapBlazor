@@ -1,21 +1,21 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
-using BootstrapBlazor.Shared;
 using System.ComponentModel;
 using System.Globalization;
 
 namespace UnitTest.Extensions;
 
-public class ObjectExtensionsTest
+public class ObjectExtensionsTest : BootstrapBlazorTestBase
 {
     [Theory]
     [InlineData(null, "")]
     [InlineData("95%", "95%")]
     [InlineData("95px", "95px")]
     [InlineData("95", "95px")]
-    [InlineData("test", "")]
+    [InlineData("auto", "auto")]
     public static void ConvertToPercentString_Ok(string? source, string expect)
     {
         var actual = source.ConvertToPercentString();
@@ -23,16 +23,26 @@ public class ObjectExtensionsTest
     }
 
     [Theory]
+    [InlineData(typeof(sbyte?), true)]
+    [InlineData(typeof(byte?), true)]
     [InlineData(typeof(int?), true)]
+    [InlineData(typeof(uint?), true)]
     [InlineData(typeof(long?), true)]
+    [InlineData(typeof(ulong?), true)]
     [InlineData(typeof(float?), true)]
     [InlineData(typeof(short?), true)]
+    [InlineData(typeof(ushort?), true)]
     [InlineData(typeof(double?), true)]
     [InlineData(typeof(decimal?), true)]
+    [InlineData(typeof(sbyte), true)]
+    [InlineData(typeof(byte), true)]
     [InlineData(typeof(int), true)]
+    [InlineData(typeof(uint), true)]
     [InlineData(typeof(long), true)]
+    [InlineData(typeof(ulong), true)]
     [InlineData(typeof(float), true)]
     [InlineData(typeof(short), true)]
+    [InlineData(typeof(ushort), true)]
     [InlineData(typeof(double), true)]
     [InlineData(typeof(decimal), true)]
     [InlineData(typeof(DateTime?), false)]
@@ -44,6 +54,20 @@ public class ObjectExtensionsTest
         Assert.Equal(expect, actual);
     }
 
+    [Fact]
+    public void IsNumber_Culture()
+    {
+        var culture = new CultureInfo("es-ES");
+        CultureInfo.CurrentUICulture = culture;
+        Assert.True(typeof(long).IsNumber());
+        Assert.False(typeof(long).IsNumberWithDotSeparator());
+
+        culture = new CultureInfo("en-US");
+        CultureInfo.CurrentUICulture = culture;
+        Assert.True(typeof(long).IsNumber());
+        Assert.True(typeof(long).IsNumberWithDotSeparator());
+    }
+
     [Theory]
     [InlineData(typeof(DateTime?), true)]
     [InlineData(typeof(DateTime), true)]
@@ -53,6 +77,16 @@ public class ObjectExtensionsTest
     public static void IsDateTime_Ok(Type source, bool expect)
     {
         var actual = source.IsDateTime();
+        Assert.Equal(expect, actual);
+    }
+
+    [Theory]
+    [InlineData(typeof(TimeSpan?), true)]
+    [InlineData(typeof(TimeSpan), true)]
+    [InlineData(typeof(string), false)]
+    public static void IsTimeSpan_Ok(Type source, bool expect)
+    {
+        var actual = source.IsTimeSpan();
         Assert.Equal(expect, actual);
     }
 
@@ -132,9 +166,12 @@ public class ObjectExtensionsTest
 
     [Theory]
     [InlineData(100f, "100 B")]
-    [InlineData(1024f, "1 KB")]
-    [InlineData(1024 * 1024f, "1 MB")]
-    [InlineData(1024 * 1024 * 1024f, "1 GB")]
+    [InlineData(1024f, "1.0 KB")]
+    [InlineData(1024 * 1024f, "1.0 MB")]
+    [InlineData(1024 * 1024 * 1024f, "1.0 GB")]
+    [InlineData(1024L * 1024 * 1024 * 1024, "1.0 TB")]
+    [InlineData(1024L * 1024 * 1024 * 1024 * 1024, "1.0 PB")]
+    [InlineData(1024L * 1024 * 1024 * 1024 * 1024 * 1024, "1.0 EB")]
     public void ToFileSizeString_Ok(long source, string expect)
     {
         var actual = source.ToFileSizeString();
@@ -142,62 +179,117 @@ public class ObjectExtensionsTest
     }
 
     [Theory]
-    [InlineData(ItemChangedType.Add)]
-    [InlineData(ItemChangedType.Update)]
-    public void IsEditable_Editable(ItemChangedType itemChangedType)
+    [InlineData("de-DE", "1,5 GB")]
+    [InlineData("en-US", "1.5 GB")]
+    [InlineData("zh-CN", "1.5 GB")]
+    public void ToFileSizeString_WithCulture(string cultureName, string expect)
     {
-        var editorItem = new EditorItem<Foo, string>();
-        Assert.True(editorItem.IsEditable(itemChangedType));
+        // 显式传入文化，输出随之本地化
+        var bytes = (long)(1024L * 1024 * 1024 * 1.5);
+        var actual = bytes.ToFileSizeString(new CultureInfo(cultureName));
+        Assert.Equal(expect, actual);
     }
 
     [Theory]
-    [InlineData(ItemChangedType.Add)]
-    [InlineData(ItemChangedType.Update)]
-    public void IsEditable_Readonly(ItemChangedType itemChangedType)
+    [InlineData(ItemChangedType.Add, true, false)]
+    [InlineData(ItemChangedType.Update, true, false)]
+    [InlineData(ItemChangedType.Add, false, true)]
+    [InlineData(ItemChangedType.Update, false, true)]
+    public void Readonly_Ok(ItemChangedType itemChangedType, bool @readonly, bool expected)
     {
-        var editorItem = new EditorItem<Foo, string>();
-        editorItem.SetParametersAsync(ParameterView.FromDictionary(new Dictionary<string, object?>
+        var column = new TableColumn<Foo, string>();
+        column.SetParametersAsync(ParameterView.FromDictionary(new Dictionary<string, object?>
         {
-            ["Readonly"] = true
+            ["Readonly"] = @readonly,
         }));
-        Assert.False(editorItem.IsEditable(itemChangedType));
+        Assert.Equal(expected, column.IsEditable(itemChangedType));
     }
 
     [Theory]
-    [InlineData(ItemChangedType.Add, true)]
-    [InlineData(ItemChangedType.Add, false)]
-    public void IsEditable_IsReadonlyWhenAdd(ItemChangedType itemChangedType, bool val)
+    [InlineData(ItemChangedType.Add, true, null, false)]
+    [InlineData(ItemChangedType.Add, true, false, false)]
+    [InlineData(ItemChangedType.Add, true, true, false)]
+    [InlineData(ItemChangedType.Add, false, null, true)]
+    [InlineData(ItemChangedType.Add, false, false, true)]
+    [InlineData(ItemChangedType.Add, false, true, false)]
+    public void ReadonlyWhenAdd_Ok(ItemChangedType itemChangedType, bool @readonly, bool? readonlyWhenAdd, bool expected)
     {
-        var editorItem = new EditorItem<Foo, string>()
+        var column = new TableColumn<Foo, string>();
+        column.SetParametersAsync(ParameterView.FromDictionary(new Dictionary<string, object?>
         {
-            IsReadonlyWhenAdd = val
-        };
-        Assert.Equal(val, !editorItem.IsEditable(itemChangedType));
-    }
-
-    [Theory]
-    [InlineData(ItemChangedType.Update, true)]
-    [InlineData(ItemChangedType.Update, false)]
-    public void IsEditable_IsReadonlyWhenEdit(ItemChangedType itemChangedType, bool val)
-    {
-        var editorItem = new EditorItem<Foo, string>()
-        {
-            IsReadonlyWhenEdit = val
-        };
-        Assert.Equal(val, !editorItem.IsEditable(itemChangedType));
-    }
-
-    [Theory]
-    [InlineData(ItemChangedType.Add)]
-    [InlineData(ItemChangedType.Update)]
-    public void IsEditable_Search(ItemChangedType itemChangedType)
-    {
-        var editorItem = new EditorItem<Foo, string>();
-        editorItem.SetParametersAsync(ParameterView.FromDictionary(new Dictionary<string, object?>
-        {
-            ["Editable"] = false
+            [nameof(ITableColumn.Readonly)] = @readonly,
+            [nameof(ITableColumn.IsReadonlyWhenAdd)] = readonlyWhenAdd,
         }));
-        Assert.True(editorItem.IsEditable(itemChangedType, true));
+        Assert.Equal(expected, column.IsEditable(itemChangedType));
+    }
+
+    [Theory]
+    [InlineData(ItemChangedType.Update, true, null, false)]
+    [InlineData(ItemChangedType.Update, true, false, false)]
+    [InlineData(ItemChangedType.Update, true, true, false)]
+    [InlineData(ItemChangedType.Update, false, null, true)]
+    [InlineData(ItemChangedType.Update, false, false, true)]
+    [InlineData(ItemChangedType.Update, false, true, false)]
+    public void ReadonlyWhenUpdate_Ok(ItemChangedType itemChangedType, bool @readonly, bool? readonlyWhenUpdate, bool expected)
+    {
+        var column = new TableColumn<Foo, string>();
+        column.SetParametersAsync(ParameterView.FromDictionary(new Dictionary<string, object?>
+        {
+            [nameof(ITableColumn.Readonly)] = @readonly,
+            [nameof(ITableColumn.IsReadonlyWhenEdit)] = readonlyWhenUpdate,
+        }));
+        Assert.Equal(expected, column.IsEditable(itemChangedType));
+    }
+
+    [Theory]
+    [InlineData(ItemChangedType.Add, true, true)]
+    [InlineData(ItemChangedType.Update, true, true)]
+    [InlineData(ItemChangedType.Add, false, false)]
+    [InlineData(ItemChangedType.Update, false, false)]
+    public void Visible_Ok(ItemChangedType itemChangedType, bool visible, bool expected)
+    {
+        var column = new TableColumn<Foo, string>();
+        column.SetParametersAsync(ParameterView.FromDictionary(new Dictionary<string, object?>
+        {
+            [nameof(ITableColumn.Visible)] = visible,
+        }));
+        Assert.Equal(expected, column.IsVisible(itemChangedType));
+    }
+
+    [Theory]
+    [InlineData(ItemChangedType.Add, true, null, true)]
+    [InlineData(ItemChangedType.Add, true, false, false)]
+    [InlineData(ItemChangedType.Add, true, true, true)]
+    [InlineData(ItemChangedType.Add, false, null, false)]
+    [InlineData(ItemChangedType.Add, false, false, false)]
+    [InlineData(ItemChangedType.Add, false, true, true)]
+    public void VisibleWhenAdd_Ok(ItemChangedType itemChangedType, bool visible, bool? visibleWhenAdd, bool expected)
+    {
+        var column = new TableColumn<Foo, string>();
+        column.SetParametersAsync(ParameterView.FromDictionary(new Dictionary<string, object?>
+        {
+            [nameof(ITableColumn.Visible)] = visible,
+            [nameof(ITableColumn.IsVisibleWhenAdd)] = visibleWhenAdd,
+        }));
+        Assert.Equal(expected, column.IsVisible(itemChangedType));
+    }
+
+    [Theory]
+    [InlineData(ItemChangedType.Update, true, null, true)]
+    [InlineData(ItemChangedType.Update, true, false, false)]
+    [InlineData(ItemChangedType.Update, true, true, true)]
+    [InlineData(ItemChangedType.Update, false, null, false)]
+    [InlineData(ItemChangedType.Update, false, false, false)]
+    [InlineData(ItemChangedType.Update, false, true, true)]
+    public void VisibleWhenUpdate_Ok(ItemChangedType itemChangedType, bool visible, bool? visibleWhenUpdate, bool expected)
+    {
+        var column = new TableColumn<Foo, string>();
+        column.SetParametersAsync(ParameterView.FromDictionary(new Dictionary<string, object?>
+        {
+            [nameof(ITableColumn.Visible)] = visible,
+            [nameof(ITableColumn.IsVisibleWhenEdit)] = visibleWhenUpdate,
+        }));
+        Assert.Equal(expected, column.IsVisible(itemChangedType));
     }
 
     [Fact]
@@ -217,6 +309,12 @@ public class ObjectExtensionsTest
 
         // DynamicObject always return True
         Assert.True(item2.CanWrite(typeof(DynamicObject)));
+        Assert.True(item2.CanWrite(typeof(DataTableDynamicObject)));
+
+        // TableTemplateColumn always return False
+        var templateColumn = new TableTemplateColumn<Foo>();
+        Assert.False(templateColumn.CanWrite(typeof(Foo)));
+        Assert.False(templateColumn.CanWrite(typeof(DynamicObject)));
     }
 
     [Theory]
@@ -226,6 +324,75 @@ public class ObjectExtensionsTest
     {
         var item = new MockEditItem<Dummy, string>() { FieldName = fieldName };
         Assert.Throws<InvalidOperationException>(() => item.CanWrite(typeof(Dummy)));
+    }
+
+    [Fact]
+    public void IsStatic_Ok()
+    {
+        var v = new MockStatic();
+        var pi = v.GetType().GetProperty(nameof(MockStatic.Test))!;
+        Assert.True(pi.IsStatic());
+    }
+
+    [Fact]
+    public void HasParameterAttribute_Ok()
+    {
+        var instance = new MockObject();
+        var pi = instance.GetType().GetProperty("Mock");
+        Assert.False(pi.HasParameterAttribute(typeof(Foo)));
+
+        pi = instance.GetType().GetProperty(nameof(instance.Foo));
+        Assert.False(pi.HasParameterAttribute(typeof(Foo)));
+    }
+
+    [Fact]
+    public void CreateInstance_Ok()
+    {
+        var exception = Assert.ThrowsAny<Exception>(() => ObjectExtensions.CreateInstance<MockComplexObject>(true));
+
+        var mi = typeof(ObjectExtensions).GetMethod("EnsureInitialized", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+        Assert.NotNull(mi);
+        mi.Invoke(null, [null, false]);
+
+        var instance = ObjectExtensions.CreateInstance<MockComplexObject>(false);
+        Assert.NotNull(instance);
+        Assert.Null(instance.Test);
+
+        // 接口类型不报错
+        Assert.Null(ObjectExtensions.CreateInstance<MockInterface>(true));
+
+        var bar = ObjectExtensions.CreateInstance<MockObject>(true);
+        Assert.NotNull(bar);
+        Assert.NotNull(bar.Foo);
+        Assert.Null(bar.Bar);
+    }
+
+    private interface MockInterface
+    {
+        string? Name { get; set; }
+    }
+
+    private class MockComplexObject
+    {
+        public Foo? Foo { get; set; }
+
+        public (string Name, int Count)[]? Test { get; set; }
+    }
+
+    private class MockObject
+    {
+        public string? Name { get; set; }
+
+        public Foo? Foo { get; set; }
+
+        public Foo? Bar { get; }
+    }
+
+    private class MockStatic
+    {
+        private static int _test;
+
+        public static int Test { set { _test = value; } }
     }
 
     [TypeConverter(typeof(DummyConverter))]

@@ -1,11 +1,13 @@
+# /usr/lib/systemd/system/
+
 [Unit]
-Description=Bootstrap Admin Blazor Application
+Description=Bootstrap Blazor Application
 
 [Service]
 Type=simple
 WorkingDirectory=/usr/local/ba/blazor
 Environment=ASPNETCORE_ENVIRONMENT=Production
-ExecStart=/usr/bin/dotnet BootstrapBlazor.Server.dll --urls http://localhost:50853
+ExecStart=dotnet BootstrapBlazor.Server.dll --urls http://localhost:50853
 ExecStop=/bin/kill -2 $MAINPID
 KillMode=process
 Restart=on-failure

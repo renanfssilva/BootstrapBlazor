@@ -1,11 +1,11 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
-using BootstrapBlazor.Localization.Json;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Options;
+using System.Collections;
 using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
@@ -13,151 +13,250 @@ using System.Reflection;
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// ValidateForm 组件类
+/// <para lang="zh">ValidateForm 组件类</para>
+/// <para lang="en">ValidateForm component</para>
 /// </summary>
-public partial class ValidateForm : IAsyncDisposable
+public partial class ValidateForm
 {
     /// <summary>
-    /// A callback that will be invoked when the form is submitted and the
-    /// <see cref="EditContext"/> is determined to be valid.
+    /// <para lang="zh">获得/设置 表单提交后验证合规时回调方法</para>
+    /// <para lang="en">Gets or sets the callback method when form submission is validated</para>
     /// </summary>
     [Parameter]
-    [NotNull]
     public Func<EditContext, Task>? OnValidSubmit { get; set; }
 
     /// <summary>
-    /// A callback that will be invoked when the form is submitted and the
-    /// <see cref="EditContext"/> is determined to be invalid.
+    /// <para lang="zh">获得/设置 表单提交后验证不合规时回调方法</para>
+    /// <para lang="en">Gets or sets the callback method when form submission is invalid</para>
     /// </summary>
     [Parameter]
-    [NotNull]
     public Func<EditContext, Task>? OnInvalidSubmit { get; set; }
 
     /// <summary>
-    /// A callback that will be invoked when the field's value has been changed
+    /// <para lang="zh">获得/设置 表单内绑定字段值变化时回调方法</para>
+    /// <para lang="en">Gets or sets the callback method when a bound field's value has changed within the form</para>
     /// </summary>
     [Parameter]
     [NotNull]
     public Action<string, object?>? OnFieldValueChanged { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否验证所有字段 默认 false
+    /// <para lang="zh">获得/设置 是否显示所有验证失败字段的提示信息 默认 false 仅显示第一个验证失败字段的提示信息</para>
+    /// <para lang="en">Gets or sets whether to display all validation failure messages. The default is false, which only displays the first validation failure message</para>
+    /// </summary>
+    [Parameter]
+    public bool ShowAllInvalidResult { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 是否验证所有字段 默认 false</para>
+    /// <para lang="en">Gets or sets whether to validate all properties. The default is false</para>
     /// </summary>
     [Parameter]
     public bool ValidateAllProperties { get; set; }
 
     /// <summary>
-    /// Specifies the top-level model object for the form. An edit context will
-    /// be constructed for this model. If using this parameter, do not also supply
-    /// a value for <see cref="EditContext"/>.
+    /// <para lang="zh">获得/设置 表单绑定模型对象</para>
+    /// <para lang="en">Gets or sets the top-level model object for the form</para>
     /// </summary>
     [Parameter]
     [NotNull]
     public object? Model { get; set; }
 
     /// <summary>
-    /// Specifies the content to be rendered inside this
+    /// <para lang="zh">获得/设置 组件子内容</para>
+    /// <para lang="en">Gets or sets the content to be rendered inside this component</para>
     /// </summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否获取必填项标记 默认为 true 显示
+    /// <para lang="zh">获得/设置 是否获取必填项标记 默认为 true 显示</para>
+    /// <para lang="en">Gets or sets whether to display the required mark. The default is true, which means the required mark is displayed</para>
     /// </summary>
     [Parameter]
     public bool ShowRequiredMark { get; set; } = true;
 
     /// <summary>
-    /// 获得/设置 是否显示验证表单内的 Label 默认为 显示
+    /// <para lang="zh">获得/设置 是否显示验证表单内的 Label 默认为 null</para>
+    /// <para lang="en">Gets or sets whether to display labels within the validation form. The default value is null</para>
     /// </summary>
     [Parameter]
-    public bool ShowLabel { get; set; } = true;
+    public bool? ShowLabel { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否显示标签 Tooltip 多用于标签文字过长导致裁减时使用 默认 null
+    /// <para lang="zh">获得/设置 是否显示标签 Tooltip 多用于标签文字过长导致裁减时使用 默认 null</para>
+    /// <para lang="en">Gets or sets whether to display a tooltip for the label, often used when the label text is too long and gets truncated. The default is null</para>
     /// </summary>
     [Parameter]
     public bool? ShowLabelTooltip { get; set; }
 
+    /// <summary>
+    /// <para lang="zh">获得/设置 是否为无表单模式 默认 false</para>
+    /// <para lang="en">Gets or sets whether to use a formless mode. The default is false</para>
+    /// </summary>
+    /// <remarks>设置为 true 时不渲染 form 元素，仅级联 EditContext 用于 Table InCell 编辑模式</remarks>
+    [Parameter]
+    public bool IsFormless { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 是否禁用表单内回车自动提交功能 默认 null 未设置</para>
+    /// <para lang="en">Gets or sets whether to disable auto-submit form by enter key. Default is null</para>
+    /// </summary>
+    [Parameter]
+    public bool? DisableAutoSubmitFormByEnter { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 标签宽度 默认 null 未设置 使用全局设置 <code>--bb-row-label-width</code> 值</para>
+    /// <para lang="en">Gets or sets the label width. The default is null, which means the global setting <code>--bb-row-label-width</code> is used</para>
+    /// </summary>
+    [Parameter]
+    public int? LabelWidth { get; set; }
+
     [Inject]
     [NotNull]
-    private IOptions<JsonLocalizationOptions>? Options { get; set; }
+    private IOptionsMonitor<JsonLocalizationOptions>? Options { get; set; }
+
+    [Inject]
+    [NotNull]
+    private IOptionsMonitor<BootstrapBlazorOptions>? BootstrapBlazorOptions { get; set; }
 
     [Inject]
     [NotNull]
     private IStringLocalizerFactory? LocalizerFactory { get; set; }
 
-    /// <summary>
-    /// 验证组件缓存
-    /// </summary>
-    private ConcurrentDictionary<(string FieldName, Type ModelType), (FieldIdentifier FieldIdentifier, IValidateComponent ValidateComponent)> ValidatorCache { get; } = new();
+    private readonly ConcurrentDictionary<FieldIdentifier, IValidateComponent> _validatorCache = new();
+
+    private readonly ConcurrentDictionary<IValidateComponent, List<ValidationResult>> _validateResults = new();
+
+    private readonly SemaphoreSlim _validationLock = new(1, 1);
+
+    private string? DisableAutoSubmitString => IsFormless
+        ? null
+        : DisableAutoSubmitFormByEnter is true ? "true" : null;
 
     /// <summary>
-    /// 添加数据验证组件到 EditForm 中
+    /// <para lang="zh">获得验证合法成员集合</para>
+    /// <para lang="en">Gets the collection of valid member names</para>
     /// </summary>
-    /// <param name="key"></param>
-    /// <param name="value"></param>
-    internal void AddValidator((string FieldName, Type ModelType) key, (FieldIdentifier FieldIdentifier, IValidateComponent IValidateComponent) value)
+    internal List<string> ValidMemberNames { get; } = [];
+
+    /// <summary>
+    /// <para lang="zh">获得验证非法成员集合</para>
+    /// <para lang="en">Gets the collection of invalid member names</para>
+    /// </summary>
+    internal List<ValidationResult> InvalidMemberNames { get; } = [];
+
+    private string? ShowAllInvalidResultString => ShowAllInvalidResult ? "true" : null;
+
+    private string? StyleString => CssBuilder.Default()
+        .AddClass($"--bb-row-label-width: {LabelWidth}px;", LabelWidth.HasValue)
+        .Build();
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    protected override void OnParametersSet()
     {
-        ValidatorCache.TryAdd(key, value);
+        base.OnParametersSet();
+
+        if (!DisableAutoSubmitFormByEnter.HasValue && BootstrapBlazorOptions.CurrentValue.DisableAutoSubmitFormByEnter.HasValue)
+        {
+            DisableAutoSubmitFormByEnter = BootstrapBlazorOptions.CurrentValue.DisableAutoSubmitFormByEnter.Value;
+        }
+
+        // 无表单模式下创建/更新 EditContext
+        if (IsFormless)
+        {
+            _formlessEditContext ??= new EditContext(Model);
+        }
     }
 
     /// <summary>
-    /// 移除数据验证组件到 EditForm 中
+    /// <inheritdoc/>
     /// </summary>
-    /// <param name="key"></param>
-    /// <param name="value"></param>
-    internal bool TryRemoveValidator((string FieldName, Type ModelType) key, [MaybeNullWhen(false)] out (FieldIdentifier FieldIdentifier, IValidateComponent IValidateComponent) value) => ValidatorCache.TryRemove(key, out value);
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+
+        if (!firstRender)
+        {
+            await InvokeVoidAsync("update", Id);
+        }
+    }
 
     /// <summary>
-    /// 设置指定字段错误信息
+    /// <para lang="zh">添加数据验证组件到 EditForm 中</para>
+    /// <para lang="en">Adds a data validation component to the EditForm</para>
+    /// </summary>
+    /// <param name="fieldIdentifier"></param>
+    /// <param name="component"></param>
+    internal void AddValidator(FieldIdentifier fieldIdentifier, IValidateComponent component)
+    {
+        _validatorCache.TryAdd(fieldIdentifier, component);
+    }
+
+    /// <summary>
+    /// <para lang="zh">移除数据验证组件到 EditForm 中</para>
+    /// <para lang="en">Removes a data validation component from the EditForm</para>
+    /// </summary>
+    /// <param name="fieldIdentifier"></param>
+    /// <param name="component"></param>
+    internal bool TryRemoveValidator(FieldIdentifier fieldIdentifier, [MaybeNullWhen(false)] out IValidateComponent component) => _validatorCache.TryRemove(fieldIdentifier, out component);
+
+    /// <summary>
+    /// <para lang="zh">设置指定字段错误信息</para>
+    /// <para lang="en">Sets the error message for the specified field</para>
     /// </summary>
     /// <param name="expression"></param>
-    /// <param name="errorMessage">错误描述信息，可为空，为空时查找资源文件</param>
-    public void SetError<TModel>(Expression<Func<TModel, object?>> expression, string errorMessage)
+    /// <param name="errorMessage"><para lang="zh">错误描述信息，可为空，为空时查找资源文件</para><para lang="en">Error description info, can be empty, searches resource file when empty</para></param>
+    public async Task SetError<TModel>(Expression<Func<TModel, object?>> expression, string errorMessage)
     {
-        if (expression.Body is UnaryExpression unary && unary.Operand is MemberExpression mem)
+        switch (expression.Body)
         {
-            InternalSetError(mem, errorMessage);
-        }
-        else if (expression.Body is MemberExpression exp)
-        {
-            InternalSetError(exp, errorMessage);
+            case UnaryExpression { Operand: MemberExpression mem }:
+                await InternalSetError(mem, errorMessage);
+                break;
+            case MemberExpression exp:
+                await InternalSetError(exp, errorMessage);
+                break;
         }
     }
 
-    private void InternalSetError(MemberExpression exp, string errorMessage)
+    private async Task InternalSetError(MemberExpression exp, string errorMessage)
     {
-        var fieldName = exp.Member.Name;
         if (exp.Expression != null)
         {
+            var fieldName = exp.Member.Name;
             var modelType = exp.Expression.Type;
-            var validator = ValidatorCache.FirstOrDefault(c => c.Key.ModelType == modelType && c.Key.FieldName == fieldName).Value.ValidateComponent;
-            if (validator != null)
+            var validator = _validatorCache.FirstOrDefault(c => c.Key.Model.GetType() == modelType && c.Key.FieldName == fieldName).Value;
+            if (validator == null)
             {
-                var results = new List<ValidationResult>
-                {
-                    new ValidationResult(errorMessage, new string[] { fieldName })
-                };
-                validator.ToggleMessage(results, true);
+                return;
             }
+
+            var results = new List<ValidationResult>
+            {
+                new(errorMessage, [fieldName])
+            };
+            await validator.ToggleMessage(results);
         }
     }
 
     /// <summary>
-    /// 设置指定字段错误信息
+    /// <para lang="zh">设置指定字段错误信息</para>
+    /// <para lang="en">Sets the error message for the specified field</para>
     /// </summary>
-    /// <param name="propertyName">字段名，可以使用多层，如 a.b.c</param>
-    /// <param name="errorMessage">错误描述信息，可为空，为空时查找资源文件</param>
-    public void SetError(string propertyName, string errorMessage)
+    /// <param name="propertyName"><para lang="zh">字段名，可以使用多层，如 a.b.c</para><para lang="en">Field name, can be multi-level, such as a.b.c</para></param>
+    /// <param name="errorMessage"><para lang="zh">错误描述信息，可为空，为空时查找资源文件</para><para lang="en">Error description info, can be empty, if empty, resource file is searched</para></param>
+    public async Task SetError(string propertyName, string errorMessage)
     {
         if (TryGetModelField(propertyName, out var modelType, out var fieldName) && TryGetValidator(modelType, fieldName, out var validator))
         {
             var results = new List<ValidationResult>
             {
-                new ValidationResult(errorMessage, new string[] { fieldName })
+                new(errorMessage, [fieldName])
             };
-            validator.ToggleMessage(results, true);
+            await validator.ToggleMessage(results);
         }
     }
 
@@ -183,95 +282,193 @@ public partial class ValidateForm : IAsyncDisposable
         return propNames.IsEmpty;
     }
 
-    private bool TryGetValidator(Type modelType, string fieldName, [NotNullWhen(true)] out IValidateComponent validator)
+    private bool TryGetValidator(Type modelType, string fieldName, out IValidateComponent validator)
     {
-        validator = ValidatorCache.FirstOrDefault(c => c.Key.ModelType == modelType && c.Key.FieldName == fieldName).Value.ValidateComponent;
+        validator = _validatorCache.FirstOrDefault(c => c.Key.Model.GetType() == modelType && c.Key.FieldName == fieldName).Value;
         return validator != null;
     }
 
     private static bool IsPublic(PropertyInfo p) => p.GetMethod != null && p.SetMethod != null && p.GetMethod.IsPublic && p.SetMethod.IsPublic;
 
     /// <summary>
-    /// EditModel 数据模型验证方法
+    /// <para lang="zh">EditModel 数据模型验证方法</para>
+    /// <para lang="en">EditModel data model validation method</para>
     /// </summary>
     /// <param name="context"></param>
     /// <param name="results"></param>
-    internal async Task ValidateObject(ValidationContext context, List<ValidationResult> results)
+    /// <param name="cancellationToken"></param>
+    internal async Task ValidateObjectAsync(ValidationContext context, List<ValidationResult> results, CancellationToken cancellationToken = default)
     {
+        await _validationLock.WaitAsync(cancellationToken);
+        try
+        {
+            await ValidateObjectCoreAsync(context, results, cancellationToken);
+        }
+        finally
+        {
+            _validationLock.Release();
+        }
+    }
+
+    private async Task ValidateObjectCoreAsync(ValidationContext context, List<ValidationResult> results, CancellationToken cancellationToken)
+    {
+        foreach (var validator in _validatorCache.Values)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await validator.SetValidationPendingState();
+        }
+
+        _validateResults.Clear();
+
         if (ValidateAllProperties)
         {
-            await ValidateProperty(context, results);
+            await ValidatePropertyAsync(context, results, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
         }
         else
         {
             // 遍历所有可验证组件进行数据验证
-            foreach (var key in ValidatorCache.Keys)
+            foreach (var (fieldIdentifier, validator) in _validatorCache)
             {
-                // 验证 DataAnnotations
-                var validatorValue = ValidatorCache[key];
-                var validator = validatorValue.ValidateComponent;
-                var fieldIdentifier = validatorValue.FieldIdentifier;
-                if (validator.IsNeedValidate)
+                if (!validator.IsNeedValidate)
                 {
-                    var messages = new List<ValidationResult>();
-                    var pi = key.ModelType.GetPropertyByName(key.FieldName);
-                    if (pi != null)
+                    continue;
+                }
+
+                var messages = new List<ValidationResult>();
+                var pi = fieldIdentifier.Model.GetType().GetPropertyByName(fieldIdentifier.FieldName);
+                if (pi != null)
+                {
+                    var propertyValidateContext = new ValidationContext(fieldIdentifier.Model, context, null)
                     {
-                        var propertyValidateContext = new ValidationContext(fieldIdentifier.Model)
-                        {
-                            MemberName = fieldIdentifier.FieldName,
-                            DisplayName = fieldIdentifier.GetDisplayName()
-                        };
+                        MemberName = fieldIdentifier.FieldName,
+                        DisplayName = fieldIdentifier.GetDisplayName()
+                    };
 
-                        // 设置其关联属性字段
-                        var propertyValue = Utility.GetPropertyValue(fieldIdentifier.Model, fieldIdentifier.FieldName);
+                    // 设置其关联属性字段
+                    var propertyValue = Utility.GetPropertyValue(fieldIdentifier.Model, fieldIdentifier.FieldName);
 
-                        await ValidateAsync(validator, propertyValidateContext, messages, pi, propertyValue);
+                    await ValidateAsync(validator, propertyValidateContext, messages, pi, propertyValue, cancellationToken);
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+                _validateResults.TryAdd(validator, messages);
+                results.AddRange(messages);
+            }
+
+            if (results.Count == 0)
+            {
+                var messages = new List<ValidationResult>();
+                IAsyncValidatableObject? asyncValidate;
+                if (context.ObjectInstance is IAsyncValidatableObject asyncValidatableObject)
+                {
+                    asyncValidate = asyncValidatableObject;
+                }
+                else
+                {
+                    asyncValidate = context.GetInstanceFromMetadataType<IAsyncValidatableObject>();
+                }
+
+                if (asyncValidate != null)
+                {
+                    // 验证 IAsyncValidatableObject
+                    await foreach (var message in asyncValidate.ValidateAsync(context, cancellationToken).WithCancellation(cancellationToken))
+                    {
+                        messages.Add(message);
                     }
-                    // 客户端提示
-                    validator.ToggleMessage(messages, false);
+                }
+                else
+                {
+                    IValidatableObject? validate;
+                    if (context.ObjectInstance is IValidatableObject v)
+                    {
+                        validate = v;
+                    }
+                    else
+                    {
+                        validate = context.GetInstanceFromMetadataType<IValidatableObject>();
+                    }
+                    if (validate != null)
+                    {
+                        // 验证 IValidatableObject
+                        messages.AddRange(validate.Validate(context));
+                    }
+                }
+
+                if (messages.Count > 0)
+                {
+                    foreach (var validator in _validatorCache.Values)
+                    {
+                        if (validator.IsNeedValidate)
+                        {
+                            _validateResults[validator].AddRange(messages);
+                        }
+                    }
                     results.AddRange(messages);
                 }
             }
-        }
-    }
 
-    /// <summary>
-    /// 通过表单内绑定的字段验证方法
-    /// </summary>
-    /// <param name="context"></param>
-    /// <param name="results"></param>
-    internal async Task ValidateFieldAsync(ValidationContext context, List<ValidationResult> results)
-    {
-        if (!string.IsNullOrEmpty(context.MemberName) && ValidatorCache.TryGetValue((context.MemberName, context.ObjectType), out var v))
-        {
-            var validator = v.ValidateComponent;
-            if (validator.IsNeedValidate)
+            ValidMemberNames.RemoveAll(name => _validateResults.Values.SelectMany(i => i).Any(i => i.MemberNames.Contains(name)));
+            foreach (var (validator, messages) in _validateResults)
             {
-                var pi = context.ObjectType.GetPropertyByName(context.MemberName);
-                if (pi != null)
-                {
-                    var propertyValue = Utility.GetPropertyValue(context.ObjectInstance, context.MemberName);
-                    await ValidateAsync(validator, context, results, pi, propertyValue);
-                }
-
-                // 客户端提示
-                validator.ToggleMessage(results, true);
+                cancellationToken.ThrowIfCancellationRequested();
+                await validator.ToggleMessage(messages);
             }
         }
+
     }
 
     /// <summary>
-    /// 通过属性设置的 DataAnnotation 进行数据验证
+    /// <para lang="zh">通过表单内绑定的字段验证方法</para>
+    /// <para lang="en">Validates a field bound within the form</para>
+    /// </summary>
+    /// <param name="fieldIdentifier"></param>
+    /// <param name="context"></param>
+    /// <param name="results"></param>
+    /// <param name="cancellationToken"></param>
+    internal async Task ValidateFieldAsync(FieldIdentifier fieldIdentifier, ValidationContext context, List<ValidationResult> results, CancellationToken cancellationToken = default)
+    {
+        await _validationLock.WaitAsync(cancellationToken);
+        try
+        {
+            if (_validatorCache.TryGetValue(fieldIdentifier, out var validator))
+            {
+                if (validator.IsNeedValidate)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    await validator.SetValidationPendingState();
+
+                    var pi = fieldIdentifier.Model.GetType().GetPropertyByName(fieldIdentifier.FieldName);
+                    if (pi != null)
+                    {
+                        var propertyValue = Utility.GetPropertyValue(fieldIdentifier.Model, fieldIdentifier.FieldName);
+                        await ValidateAsync(validator, context, results, pi, propertyValue, cancellationToken);
+                    }
+
+                    // 客户端提示
+                    cancellationToken.ThrowIfCancellationRequested();
+                    await validator.ToggleMessage(results);
+                }
+            }
+        }
+        finally
+        {
+            _validationLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// <para lang="zh">通过属性设置的 DataAnnotation 进行数据验证</para>
+    /// <para lang="en">Validates data using DataAnnotations set on properties</para>
     /// </summary>
     /// <param name="value"></param>
     /// <param name="context"></param>
     /// <param name="results"></param>
     /// <param name="propertyInfo"></param>
     /// <param name="memberName"></param>
-    private void ValidateDataAnnotations(object? value, ValidationContext context, ICollection<ValidationResult> results, PropertyInfo propertyInfo, string? memberName = null)
+    /// <param name="cancellationToken"></param>
+    private async Task ValidateDataAnnotationsAsync(object? value, ValidationContext context, List<ValidationResult> results, PropertyInfo propertyInfo, string? memberName = null, CancellationToken cancellationToken = default)
     {
-        var rules = propertyInfo.GetCustomAttributes(true).OfType<ValidationAttribute>();
+        IEnumerable<ValidationAttribute> rules = propertyInfo.GetCustomAttributes(true).OfType<ValidationAttribute>();
         var metadataType = context.ObjectType.GetCustomAttribute<MetadataTypeAttribute>(false);
         if (metadataType != null)
         {
@@ -281,56 +478,69 @@ public partial class ValidateForm : IAsyncDisposable
                 rules = rules.Concat(p.GetCustomAttributes(true).OfType<ValidationAttribute>());
             }
         }
-        var displayName = context.DisplayName;
+
+        var validationRules = rules.ToList();
         memberName ??= propertyInfo.Name;
-        var attributeSpan = nameof(Attribute).AsSpan();
-        foreach (var rule in rules)
+
+        // 验证 RequiredAttribute 规则，确保必填项验证优先执行
+        foreach (var rule in validationRules.Where(static rule => rule is RequiredAttribute))
         {
             var result = rule.GetValidationResult(value, context);
-            if (result != null && result != ValidationResult.Success)
+            AddValidationResult(rule, result, context, results, memberName);
+        }
+
+        if (results.Count == 0)
+        {
+            // 验证非 RequiredAttribute 和非 AsyncValidationAttribute 规则
+            foreach (var rule in validationRules.Where(static rule => rule is not RequiredAttribute and not AsyncValidationAttribute))
             {
-                // 查找 resx 资源文件中的 ErrorMessage
-                var ruleNameSpan = rule.GetType().Name.AsSpan();
-                var index = ruleNameSpan.IndexOf(attributeSpan, StringComparison.OrdinalIgnoreCase);
-                var ruleName = ruleNameSpan[..index];
-                var find = false;
-                if (!string.IsNullOrEmpty(rule.ErrorMessage))
+                cancellationToken.ThrowIfCancellationRequested();
+                var result = rule.GetValidationResult(value, context);
+                AddValidationResult(rule, result, context, results, memberName);
+            }
+        }
+
+        if (results.Count == 0)
+        {
+            // 验证 AsyncValidationAttribute 规则
+            foreach (var rule in validationRules.OfType<AsyncValidationAttribute>())
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var result = await rule.GetValidationResultAsync(value, context, cancellationToken);
+                AddValidationResult(rule, result, context, results, memberName);
+                if (results.Count > 0)
                 {
-                    var resxType = Options.Value.ResourceManagerStringLocalizerType;
-                    ProcessResourceManagerLocalizerType();
-
-                    [ExcludeFromCodeCoverage]
-                    void ProcessResourceManagerLocalizerType()
-                    {
-                        if (resxType != null
-    && LocalizerFactory.Create(resxType).TryGetLocalizerString(rule.ErrorMessage, out var resx))
-                        {
-                            rule.ErrorMessage = resx;
-                            find = true;
-                        }
-                    }
+                    break;
                 }
+            }
+        }
+    }
 
-                // 通过设置 ErrorMessage 检索
-                if (!context.ObjectType.Assembly.IsDynamic && !find
-                    && !string.IsNullOrEmpty(rule.ErrorMessage)
+    private void AddValidationResult(ValidationAttribute rule, ValidationResult? result, ValidationContext context, List<ValidationResult> results, string memberName)
+    {
+        if (result != null && result != ValidationResult.Success)
+        {
+            var find = false;
+            if (!string.IsNullOrEmpty(rule.ErrorMessage))
+            {
+                var resourceType = Options.CurrentValue.ResourceManagerStringLocalizerType;
+                if (resourceType != null && LocalizerFactory.Create(resourceType).TryGetLocalizerString(rule.ErrorMessage, out var text))
+                {
+                    rule.ErrorMessage = text;
+                    find = true;
+                }
+            }
+
+            if (!context.ObjectType.Assembly.IsDynamic)
+            {
+                if (!find && !string.IsNullOrEmpty(rule.ErrorMessage)
                     && LocalizerFactory.Create(context.ObjectType).TryGetLocalizerString(rule.ErrorMessage, out var msg))
                 {
                     rule.ErrorMessage = msg;
                     find = true;
                 }
 
-                // 通过 Attribute 检索
-                if (!rule.GetType().Assembly.IsDynamic && !find
-                    && LocalizerFactory.Create(rule.GetType()).TryGetLocalizerString(nameof(rule.ErrorMessage), out msg))
-                {
-                    rule.ErrorMessage = msg;
-                    find = true;
-                }
-
-                // 通过 字段.规则名称 检索
-                if (!context.ObjectType.Assembly.IsDynamic && !find
-                    && LocalizerFactory.Create(context.ObjectType).TryGetLocalizerString($"{memberName}.{ruleName.ToString()}", out msg))
+                if (!find && LocalizerFactory.Create(rule.GetType()).TryGetLocalizerString(nameof(rule.ErrorMessage), out msg))
                 {
                     rule.ErrorMessage = msg;
                     find = true;
@@ -338,119 +548,178 @@ public partial class ValidateForm : IAsyncDisposable
 
                 if (!find)
                 {
-                    rule.ErrorMessage = result.ErrorMessage;
+                    var ruleNameSpan = rule.GetType().Name.AsSpan();
+                    var index = ruleNameSpan.IndexOf(nameof(Attribute).AsSpan(), StringComparison.OrdinalIgnoreCase);
+                    var ruleName = index == -1 ? ruleNameSpan[..] : ruleNameSpan[..index];
+                    if (LocalizerFactory.Create(context.ObjectType).TryGetLocalizerString($"{memberName}.{ruleName.ToString()}", out msg))
+                    {
+                        rule.ErrorMessage = msg;
+                        find = true;
+                    }
                 }
-                var errorMessage = !string.IsNullOrEmpty(rule.ErrorMessage) && rule.ErrorMessage.Contains("{0}")
-                    ? rule.FormatErrorMessage(displayName)
-                    : rule.ErrorMessage;
-                results.Add(new ValidationResult(errorMessage, new string[] { memberName }));
             }
+
+            if (!find)
+            {
+                rule.ErrorMessage = result.ErrorMessage;
+            }
+            var errorMessage = !string.IsNullOrEmpty(rule.ErrorMessage) && rule.ErrorMessage.Contains("{0}")
+                ? rule.FormatErrorMessage(context.DisplayName)
+                : rule.ErrorMessage;
+            results.Add(new ValidationResult(errorMessage, [memberName]));
         }
     }
 
     /// <summary>
-    /// 验证整个模型时验证属性方法
+    /// <para lang="zh">验证整个模型时验证属性方法</para>
+    /// <para lang="en">Validates properties when validating the entire model</para>
     /// </summary>
     /// <param name="context"></param>
     /// <param name="results"></param>
-    private async Task ValidateProperty(ValidationContext context, List<ValidationResult> results)
+    /// <param name="cancellationToken"></param>
+    private async Task ValidatePropertyAsync(ValidationContext context, List<ValidationResult> results, CancellationToken cancellationToken = default)
     {
-        // 获得所有可写属性
-        var properties = context.ObjectType.GetRuntimeProperties().Where(p => IsPublic(p) && p.CanWrite && !p.GetIndexParameters().Any());
+        var properties = context.ObjectType.GetRuntimeProperties().Where(p => IsPublic(p) && p.IsCanWrite() && p.GetIndexParameters().Length == 0);
         foreach (var pi in properties)
         {
-            // 设置其关联属性字段
             var propertyValue = Utility.GetPropertyValue(context.ObjectInstance, pi.Name);
+            var fieldIdentifier = new FieldIdentifier(context.ObjectInstance, pi.Name);
+            context.DisplayName = fieldIdentifier.GetDisplayName();
+            context.MemberName = fieldIdentifier.FieldName;
 
-            // 检查当前值是否为 Class 不是 string 不是集合
-            if (propertyValue != null && propertyValue is not string
-                && !propertyValue.GetType().IsAssignableTo(typeof(System.Collections.IEnumerable))
-                && propertyValue.GetType().IsClass)
+            if (_validatorCache.TryGetValue(fieldIdentifier, out var validator))
             {
-                var fieldContext = new ValidationContext(propertyValue);
-                await ValidateProperty(fieldContext, results);
+                if (validator.IsComplexValue(propertyValue) && propertyValue != null)
+                {
+                    var fieldContext = new ValidationContext(propertyValue, context, null);
+                    await ValidatePropertyAsync(fieldContext, results, cancellationToken);
+                }
+                else
+                {
+                    var messages = new List<ValidationResult>();
+                    if (validator.IsNeedValidate)
+                    {
+                        await ValidateAsync(validator, context, messages, pi, propertyValue, cancellationToken);
+
+                        cancellationToken.ThrowIfCancellationRequested();
+                        await validator.ToggleMessage(messages);
+                    }
+                    results.AddRange(messages);
+                }
             }
             else
             {
-                // 验证 DataAnnotations
                 var messages = new List<ValidationResult>();
-                var fieldIdentifier = new FieldIdentifier(context.ObjectInstance, pi.Name);
-                context.DisplayName = fieldIdentifier.GetDisplayName();
-                context.MemberName = fieldIdentifier.FieldName;
-
-                if (ValidatorCache.TryGetValue((fieldIdentifier.FieldName, fieldIdentifier.Model.GetType()), out var v) && v.ValidateComponent != null)
-                {
-                    var validator = v.ValidateComponent;
-                    if (validator.IsNeedValidate)
-                    {
-                        // 组件进行验证
-                        await ValidateAsync(validator, context, messages, pi, propertyValue);
-
-                        // 客户端提示
-                        validator.ToggleMessage(messages, true);
-                    }
-                }
+                await ValidateDataAnnotationsAsync(propertyValue, context, messages, pi, cancellationToken: cancellationToken);
                 results.AddRange(messages);
             }
         }
     }
 
-    private async Task ValidateAsync(IValidateComponent validator, ValidationContext context, List<ValidationResult> messages, PropertyInfo pi, object? propertyValue)
+    private async Task ValidateAsync(IValidateComponent validator, ValidationContext context, List<ValidationResult> messages, PropertyInfo pi, object? propertyValue, CancellationToken cancellationToken = default)
     {
-        // 单独处理 Upload 组件
         if (validator is IUpload uploader)
         {
             if (uploader.UploadFiles.Count > 0)
             {
-                // 处理多个上传文件
-                uploader.UploadFiles.ForEach(file =>
+                foreach (var file in uploader.UploadFiles)
                 {
-                    // 优先检查 File 流，不需要检查 FileName
-                    ValidateDataAnnotations(file.File, context, messages, pi, file.ValidateId);
-                });
+                    await ValidateDataAnnotationsAsync(file.File, context, messages, pi, file.ValidateId, cancellationToken);
+                }
             }
             else
             {
-                // 未选择文件
-                ValidateDataAnnotations(propertyValue, context, messages, pi);
+                if (propertyValue is string)
+                {
+
+                }
+                else if (propertyValue is IEnumerable)
+                {
+                    propertyValue = null;
+                }
+                await ValidateDataAnnotationsAsync(propertyValue, context, messages, pi, cancellationToken: cancellationToken);
             }
         }
         else
         {
-            ValidateDataAnnotations(propertyValue, context, messages, pi);
+            await ValidateDataAnnotationsAsync(propertyValue, context, messages, pi, cancellationToken: cancellationToken);
             if (messages.Count == 0)
             {
-                // 自定义验证组件
-                await validator.ValidatePropertyAsync(propertyValue, context, messages);
+                await validator.ValidatePropertyAsync(propertyValue, context, messages, cancellationToken);
+            }
+
+            if (messages.Count == 0)
+            {
+                IValidateCollection? validate;
+                if (context.ObjectInstance is IValidateCollection v)
+                {
+                    validate = v;
+                }
+                else
+                {
+                    validate = context.GetInstanceFromMetadataType<IValidateCollection>();
+                }
+                if (validate != null)
+                {
+                    messages.AddRange(validate.Validate(context));
+                    ValidMemberNames.AddRange(validate.GetValidMemberNames());
+                    InvalidMemberNames.AddRange(validate.GetInvalidMemberNames());
+                }
             }
         }
     }
 
-    private List<Button> AsyncSubmitButtons { get; } = new List<Button>();
+    private List<ButtonBase> AsyncSubmitButtons { get; } = [];
 
     /// <summary>
-    /// 注册提交按钮
+    /// <para lang="zh">注册提交按钮</para>
+    /// <para lang="en">Registers a submit button</para>
     /// </summary>
     /// <param name="button"></param>
-    internal void RegisterAsyncSubmitButton(Button button)
+    internal void RegisterAsyncSubmitButton(ButtonBase button)
     {
         AsyncSubmitButtons.Add(button);
     }
 
-    private async Task OnValidSubmitForm(EditContext context)
+    /// <summary>
+    /// <para lang="zh">注销提交按钮</para>
+    /// <para lang="en">Unregisters a submit button</para>
+    /// </summary>
+    /// <param name="button"></param>
+    internal void UnregisterAsyncSubmitButton(ButtonBase button)
     {
-        if (OnValidSubmit != null)
+        AsyncSubmitButtons.Remove(button);
+    }
+
+    private async Task OnSubmitForm(EditContext context)
+    {
+        var isAsync = AsyncSubmitButtons.Count > 0;
+        foreach (var b in AsyncSubmitButtons)
         {
-            var isAsync = AsyncSubmitButtons.Any();
-            foreach (var b in AsyncSubmitButtons)
+            b.TriggerAsync(true);
+        }
+        if (isAsync)
+        {
+            await Task.Yield();
+        }
+
+        try
+        {
+            var valid = await _validator.ValidateAsync();
+            if (valid)
             {
-                b.TriggerAsync(true);
+                if (OnValidSubmit != null)
+                {
+                    await OnValidSubmit(context);
+                }
             }
-            if (isAsync)
+            else if (OnInvalidSubmit != null)
             {
-                await Task.Yield();
+                await OnInvalidSubmit(context);
             }
-            await OnValidSubmit(context);
+        }
+        finally
+        {
             foreach (var b in AsyncSubmitButtons)
             {
                 b.TriggerAsync(false);
@@ -458,57 +727,40 @@ public partial class ValidateForm : IAsyncDisposable
         }
     }
 
-    [NotNull]
-    private BootstrapBlazorDataAnnotationsValidator? Validator { get; set; }
+    private BootstrapBlazorDataAnnotationsValidator _validator = default!;
+
+    private EditContext? _formlessEditContext;
 
     /// <summary>
-    /// 验证方法 用于代码调用触发表单验证
+    /// <para lang="zh">支持取消操作的异步验证方法</para>
+    /// <para lang="en">Asynchronously validates the form with cancellation support</para>
     /// </summary>
-    /// <returns></returns>
-    public bool Validate()
-    {
-        var ret = Validator.Validate();
-        StateHasChanged();
-        return ret;
-    }
+    /// <param name="cancellationToken"></param>
+    public Task<bool> ValidateAsync(CancellationToken cancellationToken = default) => _validator.ValidateAsync(cancellationToken);
 
     /// <summary>
-    /// 通知属性改变方法
+    /// <para lang="zh">通知属性改变方法</para>
+    /// <para lang="en">Notifies that a property has changed</para>
     /// </summary>
     /// <param name="fieldIdentifier"></param>
     /// <param name="value"></param>
     public void NotifyFieldChanged(in FieldIdentifier fieldIdentifier, object? value)
     {
-        ValueChagnedFields.AddOrUpdate(fieldIdentifier, key => value, (key, v) => value);
+        ValueChangedFields.AddOrUpdate(fieldIdentifier, key => value, (key, v) => value);
         OnFieldValueChanged?.Invoke(fieldIdentifier.FieldName, value);
     }
 
     /// <summary>
-    /// 获取 当前表单值改变的属性集合
+    /// <para lang="zh">获得 当前表单值改变的属性集合</para>
+    /// <para lang="en">Gets the collection of properties whose values have changed in the current form</para>
     /// </summary>
-    /// <returns></returns>
+    public ConcurrentDictionary<FieldIdentifier, object?> ValueChangedFields { get; } = new();
+
+    /// <summary>
+    /// <para lang="zh">获得 当前表单值改变的属性集合</para>
+    /// <para lang="en">Gets the collection of properties whose values have changed in the current form</para>
+    /// </summary>
+    [Obsolete("已弃用，单词拼写错误，请使用 ValueChangedFields，Deprecated, please use ValueChangedFields instead. wrong typo")]
+    [ExcludeFromCodeCoverage]
     public ConcurrentDictionary<FieldIdentifier, object?> ValueChagnedFields { get; } = new();
-
-    /// <summary>
-    /// DisposeAsyncCore 方法
-    /// </summary>
-    /// <param name="disposing"></param>
-    /// <returns></returns>
-    protected virtual async ValueTask DisposeAsyncCore(bool disposing)
-    {
-        if (disposing)
-        {
-            await JSRuntime.InvokeVoidAsync(Id, "bb_form");
-        }
-    }
-
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <returns></returns>
-    public async ValueTask DisposeAsync()
-    {
-        await DisposeAsyncCore(true);
-        GC.SuppressFinalize(this);
-    }
 }

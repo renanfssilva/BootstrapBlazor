@@ -1,51 +1,53 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using Microsoft.Extensions.Localization;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 
+/// <para lang="zh">PopConfirmButton 组件</para>
+/// <para lang="en">PopConfirmButton component</para>
 /// </summary>
 public partial class PopConfirmButton
 {
-    private string? PopButtonClassName => IsLink ? InternalClassName : ClassName;
+    private string? ClassString => CssBuilder.Default("pop-confirm")
+        .AddClass("disabled", IsDisabled)
+        .AddClass(InternalClassName, IsLink)
+        .AddClass(ClassName, !IsLink)
+        .Build();
 
     private string? InternalClassName => CssBuilder.Default()
         .AddClass($"link-{Color.ToDescriptionString()}", Color != Color.None)
         .AddClassFromAttributes(AdditionalAttributes)
         .Build();
 
+    private string TagName => IsLink ? "a" : "div";
+
+    private string? CustomClassString => CssBuilder.Default(CustomClass)
+        .AddClass("shadow", ShowShadow)
+        .Build();
+
+    private string? KeepOpenOnOutsideClickString => IsKeepOpenOnOutsideClick ? "true" : null;
+
     /// <summary>
-    /// 获得/设置 按钮颜色
+    /// <para lang="zh">获得/设置 按钮颜色</para>
+    /// <para lang="en">Gets or sets the button color</para>
     /// </summary>
     [Parameter]
     public override Color Color { get; set; } = Color.None;
-
-    /// <summary>
-    /// 获得/设置 自定义样式 默认 null
-    /// </summary>
-    /// <remarks>由 data-bs-custom-class 实现</remarks>
-    [Parameter]
-    public string? CssClass { get; set; }
-
-    /// <summary>
-    /// 获得/设置 PopoverConfirm 服务实例
-    /// </summary>
-    [Inject]
-    [NotNull]
-    private PopoverService? PopoverService { get; set; }
 
     [Inject]
     [NotNull]
     private IStringLocalizer<PopConfirmButton>? Localizer { get; set; }
 
-    private bool Submit { get; set; }
+    private bool _renderTooltip;
 
     /// <summary>
-    /// OnParametersSet 方法
+    /// <para lang="zh">OnParametersSet 方法</para>
+    /// <para lang="en">OnParametersSet method</para>
     /// </summary>
     protected override void OnParametersSet()
     {
@@ -54,83 +56,85 @@ public partial class PopConfirmButton
         ConfirmButtonText ??= Localizer[nameof(ConfirmButtonText)];
         CloseButtonText ??= Localizer[nameof(CloseButtonText)];
         Content ??= Localizer[nameof(Content)];
+
+        _renderTooltip = Tooltip == null && !string.IsNullOrEmpty(TooltipText);
     }
 
     /// <summary>
-    /// OnAfterRenderAsync 方法
+    /// <inheritdoc/>
     /// </summary>
-    /// <param name="firstRender"></param>
-    /// <returns></returns>
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        await base.OnAfterRenderAsync(firstRender);
-
-        if (Submit)
-        {
-            Submit = false;
-            await JSRuntime.InvokeVoidAsync(Id, "bb_confirm_submit");
-        }
-    }
+    public override Task ShowTooltip() => Task.CompletedTask;
 
     /// <summary>
-    /// 显示确认弹窗方法
+    /// <inheritdoc/>
+    /// </summary>
+    public override Task RemoveTooltip() => Task.CompletedTask;
+
+    private string? ConfirmString => OnBeforeClick != null ? "true" : null;
+
+    private string? TriggerCloseString => OnClose != null ? "true" : null;
+
+    /// <summary>
+    /// <para lang="zh">显示确认弹窗方法</para>
+    /// <para lang="en">Show confirm popup method</para>
     /// </summary>
     private async Task Show()
     {
         // 回调消费者逻辑 判断是否需要弹出确认框
-        if (await OnBeforeClick())
+        var show = true;
+        if (OnBeforeClick != null)
         {
-            // 生成客户端弹窗
-            await PopoverService.Show(new PopoverConfirmOption()
-            {
-                ButtonId = Id,
-                Title = Title,
-                Content = Content,
-                CloseButtonText = CloseButtonText,
-                CloseButtonColor = CloseButtonColor,
-                ConfirmButtonText = ConfirmButtonText,
-                ConfirmButtonColor = ConfirmButtonColor,
-                Icon = ConfirmIcon,
-                OnConfirm = Confirm,
-                OnClose = OnClose,
-                CssClass = CssClass,
-                Callback = async () => await JSRuntime.InvokeVoidAsync(Id, "bb_confirm")
-            });
+            show = await OnBeforeClick();
+        }
+        if (show)
+        {
+            await InvokeVoidAsync("showConfirm", Id);
         }
     }
 
     /// <summary>
-    /// 确认回调方法
+    /// <para lang="zh">确认回调方法</para>
+    /// <para lang="en">Confirm callback method</para>
     /// </summary>
-    /// <returns></returns>
-    private async Task Confirm()
+    private async Task OnClickConfirm()
     {
         if (IsAsync)
         {
-            var icon = Icon;
             IsDisabled = true;
-            Icon = LoadingIcon;
+            IsAsyncLoading = true;
             StateHasChanged();
 
-            await Task.Run(() => InvokeAsync(OnConfirm));
-
-            IsDisabled = false;
-            Icon = icon;
-
-            if (ButtonType == ButtonType.Submit)
+            if (OnConfirm != null)
             {
-                Submit = true;
+                await OnConfirm();
             }
-            StateHasChanged();
-        }
-        else
-        {
-            await OnConfirm();
+
             if (ButtonType == ButtonType.Submit)
             {
-                Submit = true;
+                await TrySubmit();
+            }
+            else
+            {
+                IsDisabled = IsKeepDisabled;
+                IsAsyncLoading = false;
                 StateHasChanged();
             }
         }
+        else
+        {
+            if (OnConfirm != null)
+            {
+                await OnConfirm();
+            }
+            if (ButtonType == ButtonType.Submit)
+            {
+                await TrySubmit();
+            }
+        }
+    }
+
+    private async Task TrySubmit()
+    {
+        await InvokeVoidAsync("submit", Id);
     }
 }

@@ -1,0 +1,32 @@
+@use "../../wwwroot/scss/variables" as *;
+
+.console {
+    --bs-card-color: #{$bb-console-body-color};
+    --bs-card-body-bg: #{$bb-console-body-bg};
+    --bb-console-clear-button-margin-left: #{$bb-console-clear-button-margin-left};
+    width: 100%;
+
+    .card-header {
+        .card-title {
+            flex-grow: 1;
+
+            + [data-bs-toggle="tooltip"] {
+                display: inline-flex;
+            }
+        }
+    }
+
+    .card-body {
+        overflow: auto;
+    }
+
+    .card-footer {
+        display: flex;
+        align-items: center;
+        justify-content: end;
+
+        .console-clear {
+            margin-inline-start: var(--bb-console-clear-button-margin-left);
+        }
+    }
+}

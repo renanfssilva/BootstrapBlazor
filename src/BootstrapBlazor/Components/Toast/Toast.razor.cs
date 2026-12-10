@@ -1,115 +1,115 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
-
-using Microsoft.Extensions.Options;
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// Toast 弹出窗组件
+/// <para lang="zh">Toast 组件</para>
+/// <para lang="en">Toast Component</para>
 /// </summary>
-public partial class Toast : IDisposable
+public partial class Toast
 {
-    private string? ClassString => CssBuilder.Default("toast-container")
+    private string? AutoHide => Options.IsAutoHide ? null : "false";
+
+    private string? ClassString => CssBuilder.Default("toast")
+        .AddClass(Options.ClassString)
         .AddClassFromAttributes(AdditionalAttributes)
         .Build();
 
-    /// <summary>
-    /// 获得 Toast 组件样式设置
-    /// </summary>
-    private string? StyleString => CssBuilder.Default()
-        .AddClass("top: 1rem; left: 1rem;", Placement == Placement.TopStart)
-        .AddClass("top: 1rem; right: 1rem;", Placement == Placement.TopEnd)
-        .AddClass("bottom: 1rem; left: 1rem;", Placement == Placement.BottomStart)
-        .AddClass("bottom: 1rem; right: 1rem;", Placement == Placement.BottomEnd)
+    private string? ProgressClass => CssBuilder.Default("toast-progress")
+        .AddClass($"bg-{Options.Category.ToDescriptionString()}")
         .Build();
 
-    private string? ToastBoxClassString => CssBuilder.Default()
-        .AddClass("left", Placement == Placement.TopStart)
-        .AddClass("left", Placement == Placement.BottomStart)
+    private string? IconString => CssBuilder.Default()
+        .AddClass(Options.SuccessIcon, Options.Category == ToastCategory.Success)
+        .AddClass(Options.InformationIcon, Options.Category == ToastCategory.Information)
+        .AddClass(Options.ErrorIcon, Options.Category == ToastCategory.Error)
+        .AddClass(Options.WarningIcon, Options.Category == ToastCategory.Warning)
         .Build();
 
-    /// <summary>
-    /// 获得 弹出窗集合
-    /// </summary>
-    private List<ToastOption> Toasts { get; } = new List<ToastOption>();
+    private string? IconBarString => CssBuilder.Default("toast-bar me-2")
+        .AddClass("text-success", Options.Category == ToastCategory.Success)
+        .AddClass("text-info", Options.Category == ToastCategory.Information)
+        .AddClass("text-danger", Options.Category == ToastCategory.Error)
+        .AddClass("text-warning", Options.Category == ToastCategory.Warning)
+        .Build();
+
+    private string? StyleString => CssBuilder.Default(Options.StyleString)
+        .Build();
+
+    private string? DelayString => Options.IsAutoHide ? Options.Delay.ToString() : null;
+
+    private string? AnimationString => Options.Animation ? null : "false";
 
     /// <summary>
-    /// 获得/设置 显示文字
+    /// <para lang="zh">获得/设置 ToastOption 实例</para>
+    /// <para lang="en">Gets or sets the ToastOption instance</para>
     /// </summary>
     [Parameter]
     [NotNull]
-    public Placement Placement { get; set; }
+    [EditorRequired]
+    public ToastOption? Options { get; set; }
+
+    [CascadingParameter]
+    private ToastContainer? ToastContainer { get; set; }
 
     [Inject]
     [NotNull]
-    private ToastService? ToastService { get; set; }
-
-    [Inject]
-    [NotNull]
-    private IOptionsMonitor<BootstrapBlazorOptions>? Options { get; set; }
+    private IIconTheme? IconTheme { get; set; }
 
     /// <summary>
-    /// OnInitialized 方法
+    /// <inheritdoc/>
     /// </summary>
     protected override void OnInitialized()
     {
         base.OnInitialized();
 
-        Placement = Options.CurrentValue.ToastPlacement ?? Placement.BottomEnd;
-
-        // 注册 Toast 弹窗事件
-        if (ToastService != null)
-        {
-            ToastService.Register(this, Show);
-        }
-    }
-
-    private async Task Show(ToastOption option)
-    {
-        Toasts.Add(option);
-        await InvokeAsync(StateHasChanged);
+        Options.Toast = this;
     }
 
     /// <summary>
-    /// 清除 ToastBox 方法
+    /// <inheritdoc/>
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+
+        Options.SuccessIcon ??= IconTheme.GetIconByKey(ComponentIcons.ToastSuccessIcon);
+        Options.InformationIcon ??= IconTheme.GetIconByKey(ComponentIcons.ToastInformationIcon);
+        Options.WarningIcon ??= IconTheme.GetIconByKey(ComponentIcons.ToastWarningIcon);
+        Options.ErrorIcon ??= IconTheme.GetIconByKey(ComponentIcons.ToastErrorIcon);
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+
+        if (!firstRender)
+        {
+            await InvokeVoidAsync("update", Id);
+        }
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    protected override Task InvokeInitAsync() => InvokeVoidAsync("init", Id, Interop, nameof(Close));
+
+    /// <summary>
+    /// <para lang="zh">关闭 Toast 方法</para>
+    /// <para lang="en">Closes the Toast</para>
     /// </summary>
     [JSInvokable]
-    public async Task Clear()
+    public async Task Close()
     {
-        Toasts.Clear();
-        await InvokeAsync(StateHasChanged);
-    }
-
-    /// <summary>
-    /// 设置 Toast 容器位置方法
-    /// </summary>
-    /// <param name="placement"></param>
-    public void SetPlacement(Placement placement)
-    {
-        Placement = placement;
-        StateHasChanged();
-    }
-
-    /// <summary>
-    /// Dispose 方法
-    /// </summary>
-    /// <param name="disposing"></param>
-    protected virtual void Dispose(bool disposing)
-    {
-        if (disposing)
+        if (ToastContainer != null)
         {
-            ToastService.UnRegister(this);
+            await ToastContainer.Close(Options);
         }
-    }
-
-    /// <summary>
-    /// Dispose 方法
-    /// </summary>
-    public void Dispose()
-    {
-        Dispose(disposing: true);
-        GC.SuppressFinalize(this);
     }
 }

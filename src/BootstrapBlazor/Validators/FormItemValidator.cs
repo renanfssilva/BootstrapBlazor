@@ -1,40 +1,36 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 自定义验证类
+/// <para lang="zh">自定义验证类</para>
+/// <para lang="en">Custom validation class</para>
 /// </summary>
-public class FormItemValidator : ValidatorBase
+/// <param name="attribute"></param>
+public class FormItemValidator(ValidationAttribute attribute) : ValidatorBase
 {
     /// <summary>
-    /// 获得 ValidationAttribute 实例
+    /// <para lang="zh">验证方法</para>
+    /// <para lang="en">Validation method</para>
     /// </summary>
-    public ValidationAttribute Validator { get; }
-
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="attribute"></param>
-    public FormItemValidator(ValidationAttribute attribute)
-    {
-        Validator = attribute;
-    }
-
-    /// <summary>
-    /// 验证方法
-    /// </summary>
-    /// <param name="propertyValue">待校验值</param>
-    /// <param name="context">ValidateContext 实例</param>
-    /// <param name="results">ValidateResult 集合实例</param>
+    /// <param name="propertyValue"><para lang="zh">待校验值</para><para lang="en">Value to be validated</para></param>
+    /// <param name="context"><para lang="zh">ValidateContext 实例</para><para lang="en">ValidateContext instance</para></param>
+    /// <param name="results"><para lang="zh">ValidateResult 集合实例</para><para lang="en">ValidateResult collection instance</para></param>
     public override void Validate(object? propertyValue, ValidationContext context, List<ValidationResult> results)
     {
-        var result = Validator.GetValidationResult(propertyValue, context);
+        var result = attribute.GetValidationResult(propertyValue, context);
         if (result != null)
         {
             results.Add(result);
         }
     }
+
+    /// <summary>
+    /// <para lang="zh">是否为 RequiredAttribute 标签特性</para>
+    /// <para lang="en">Whether it is RequiredAttribute tag attribute</para>
+    /// </summary>
+    public bool IsRequired => attribute is RequiredAttribute;
 }

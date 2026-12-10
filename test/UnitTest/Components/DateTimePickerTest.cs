@@ -1,8 +1,12 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
-using BootstrapBlazor.Shared;
+using AngleSharp.Dom;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
+using System.Globalization;
 
 namespace UnitTest.Components;
 
@@ -10,43 +14,358 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
 {
     #region DateTimePicker
     [Fact]
-    public void Value_Ok()
+    public void Color_Ok()
     {
-        var cut = Context.RenderComponent<DatePickerBody>(pb =>
+        var cut = Context.Render<DateTimePicker<DateTime>>(pb =>
         {
+            pb.Add(a => a.AutoToday, true);
+            pb.Add(a => a.Value, DateTime.MinValue);
+            pb.Add(a => a.Color, Color.Primary);
+        });
+        cut.Contains("border-primary");
+    }
+
+    [Fact]
+    public void AutoToday_DateTime()
+    {
+        // 设置为 最小值或者 null 时 当 AutoToday 为 true 时自动设置为当前时间
+        var cut = Context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.AutoToday, true);
             pb.Add(a => a.Value, DateTime.MinValue);
         });
-        // 设置 Value 为 MinValue 内部更改为 DateTime.Now
-        Assert.NotEqual(DateTime.MinValue, cut.Instance.Value);
+        Assert.Equal(DateTime.Today, cut.Instance.Value);
+
+        var input = cut.Find(".datetime-picker-input");
+        Assert.Equal(DateTime.Today.ToString("yyyy-MM-dd"), input.GetAttribute("value"));
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.AutoToday, false);
+            pb.Add(a => a.Value, DateTime.MinValue);
+        });
+        Assert.Equal(DateTime.MinValue, cut.Instance.Value);
+        input = cut.Find(".datetime-picker-input");
+        Assert.Equal(DateTime.MinValue.ToString("yyyy-MM-dd"), input.GetAttribute("value"));
+    }
+
+    [Fact]
+    public void AutoToday_DateTimeOffset()
+    {
+        // 设置为 最小值或者 null 时 当 AutoToday 为 true 时自动设置为当前时间
+        var cut = Context.Render<DateTimePicker<DateTimeOffset>>(pb =>
+        {
+            pb.Add(a => a.AutoToday, true);
+            pb.Add(a => a.Value, DateTimeOffset.MinValue);
+        });
+        Assert.Equal(new DateTimeOffset(DateTime.Today), cut.Instance.Value);
+
+        var input = cut.Find(".datetime-picker-input");
+        Assert.Equal($"{DateTimeOffset.Now:yyyy-MM-dd}", input.GetAttribute("value"));
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.AutoToday, false);
+            pb.Add(a => a.Value, DateTimeOffset.MinValue);
+        });
+        Assert.Equal(DateTimeOffset.MinValue, cut.Instance.Value);
+        input = cut.Find(".datetime-picker-input");
+        Assert.Equal(DateTimeOffset.MinValue.ToString("yyyy-MM-dd"), input.GetAttribute("value"));
+    }
+
+    [Fact]
+    public void DisplayMinValueAsEmpty_NullableDateTime()
+    {
+        var cut = Context.Render<DateTimePicker<DateTime?>>(pb =>
+        {
+            pb.Add(a => a.Value, null);
+        });
+        Assert.Null(cut.Instance.Value);
+
+        var input = cut.Find(".datetime-picker-input");
+        Assert.Equal("", input.GetAttribute("value"));
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.Value, DateTime.MinValue);
+            pb.Add(a => a.DisplayMinValueAsEmpty, true);
+        });
+        Assert.Null(cut.Instance.Value);
+        input = cut.Find(".datetime-picker-input");
+        Assert.Equal("", input.GetAttribute("value"));
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.Value, DateTime.MinValue);
+            pb.Add(a => a.DisplayMinValueAsEmpty, false);
+        });
+        Assert.Equal(DateTime.MinValue, cut.Instance.Value);
+        input = cut.Find(".datetime-picker-input");
+        Assert.Equal($"{DateTime.MinValue:yyyy-MM-dd}", input.GetAttribute("value"));
+    }
+
+    [Fact]
+    public void DisplayMinValueAsEmpty_NullableDateTimeOffset()
+    {
+        var cut = Context.Render<DateTimePicker<DateTimeOffset?>>(pb =>
+        {
+            pb.Add(a => a.Value, null);
+        });
+        Assert.Null(cut.Instance.Value);
+
+        var input = cut.Find(".datetime-picker-input");
+        Assert.Equal("", input.GetAttribute("value"));
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.Value, DateTimeOffset.MinValue);
+        });
+        Assert.Null(cut.Instance.Value);
+        input = cut.Find(".datetime-picker-input");
+        Assert.Equal("", input.GetAttribute("value"));
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.Value, DateTimeOffset.MinValue);
+            pb.Add(a => a.DisplayMinValueAsEmpty, false);
+        });
+        Assert.Equal(DateTimeOffset.MinValue, cut.Instance.Value);
+        input = cut.Find(".datetime-picker-input");
+        Assert.Equal($"{DateTimeOffset.MinValue:yyyy-MM-dd}", input.GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task OnClear_Ok()
+    {
+        var cut = Context.Render<DateTimePicker<DateTime?>>(pb =>
+        {
+            pb.Add(a => a.AutoToday, false);
+            pb.Add(a => a.DisplayMinValueAsEmpty, false);
+            pb.Add(a => a.Value, null);
+        });
+
+        // 点击 0001-01-01 单元格
+        var cell = cut.Find(".current .cell");
+        await cut.InvokeAsync(() => cell.Click());
+        // 文本框内容
+        var input = cut.Find(".datetime-picker-input");
+        Assert.Equal($"{DateTime.MinValue:yyyy-MM-dd}", input.GetAttribute("value"));
+
+        // 点击清空按钮
+        var clear = cut.Find(".picker-panel-footer button");
+        await cut.InvokeAsync(() => clear.Click());
+
+        // 文本框内容 为 ""
+        input = cut.Find(".datetime-picker-input");
+        Assert.Equal("", input.GetAttribute("value"));
+
+        // 设置 DisplayMinValueAsEmpty="true" MinValue 自动为 ToDay
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.DisplayMinValueAsEmpty, true);
+        });
+        cell = cut.Find(".current .cell");
+        await cut.InvokeAsync(() => cell.Click());
+
+        // 文本框内容
+        input = cut.Find(".datetime-picker-input");
+        Assert.Equal($"{DateTime.Today:yyyy-MM-dd}", input.GetAttribute("value"));
+
+        // 点击清空按钮
+        clear = cut.Find(".picker-panel-footer button");
+        await cut.InvokeAsync(() => clear.Click());
+
+        // 文本框内容 为 ""
+        input = cut.Find(".datetime-picker-input");
+        Assert.Equal("", input.GetAttribute("value"));
+
+        // 设置最小时间值
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.MinValue, DateTime.Today);
+            pb.Add(a => a.Value, null);
+        });
+        clear = cut.Find(".picker-panel-footer button");
+        await cut.InvokeAsync(() => clear.Click());
+    }
+
+    [Fact]
+    public async Task ClearIcon_Ok()
+    {
+        DateTime? value = DateTime.Today;
+        var cut = Context.Render<DateTimePicker<DateTime?>>(pb =>
+        {
+            pb.Add(a => a.Value, value);
+            pb.Add(a => a.ValueChanged, v => value = v);
+            pb.Add(a => a.IsClearable, true);
+            pb.Add(a => a.ClearIcon, "clear-icon-test");
+        });
+
+        cut.Contains("is-clearable");
+        cut.Contains("clear-icon-test");
+
+        await cut.InvokeAsync(() => cut.Find(".clear-icon").Click());
+        Assert.Null(value);
+        Assert.Equal(string.Empty, cut.Find(".datetime-picker-input").GetAttribute("value"));
+
+        cut.Render(pb => pb.Add(a => a.IsDisabled, true));
+        Assert.Empty(cut.FindAll(".clear-icon"));
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.IsDisabled, false);
+            pb.Add(a => a.IsButton, true);
+        });
+        Assert.Empty(cut.FindAll(".clear-icon"));
+
+        var nonNullable = Context.Render<DateTimePicker<DateTime>>(pb => pb.Add(a => a.IsClearable, true));
+        Assert.Empty(nonNullable.FindAll(".clear-icon"));
     }
 
     [Fact]
     public void ShowSiderBar_Ok()
     {
-        var cut = Context.RenderComponent<DateTimePicker<DateTime>>(builder => builder.Add(a => a.ShowSidebar, true));
+        var cut = Context.Render<DateTimePicker<DateTime>>(builder => builder.Add(a => a.ShowSidebar, true));
 
         var ele = cut.Find(".picker-panel-sidebar");
         Assert.NotNull(ele);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Sidebar_SelectDate_ConfirmsImmediately(bool useTemplate)
+    {
+        var selected = DateTime.Today.AddDays(2);
+        DateTime? changedValue = null;
+        var cut = Context.Render<DateTimePicker<DateTime?>>(builder =>
+        {
+            builder.Add(a => a.Value, DateTime.Today);
+            builder.Add(a => a.ValueChanged, value => changedValue = value);
+            builder.Add(a => a.ShowSidebar, true);
+            builder.Add(a => a.SidebarItems, [new DateTimePickerSidebarItem { Text = "Select", Value = selected }]);
+            if (useTemplate)
+            {
+                builder.Add(a => a.SidebarTemplate, new RenderFragment<Func<DateTime, Task>>(select => content =>
+                {
+                    content.OpenElement(0, "button");
+                    content.AddAttribute(1, "id", "select-date");
+                    content.AddAttribute(2, "onclick", EventCallback.Factory.Create(this, () => select(selected)));
+                    content.CloseElement();
+                }));
+            }
+        });
+
+        await cut.InvokeAsync(() => cut.Find(useTemplate ? "#select-date" : ".sidebar-item > div").Click());
+        Assert.Equal(selected, changedValue);
+    }
+
+    [Fact]
+    public async Task SidebarItems_DisabledDays()
+    {
+        var disabledDay = DateTime.Today.AddDays(1);
+        var enabledDay = DateTime.Today.AddDays(2);
+        DateTime? changedValue = null;
+        var cut = Context.Render<DateTimePicker<DateTime?>>(builder =>
+        {
+            builder.Add(a => a.Value, DateTime.Today);
+            builder.Add(a => a.ValueChanged, value => changedValue = value);
+            builder.Add(a => a.ShowSidebar, true);
+            builder.Add(a => a.SidebarItems,
+            [
+                new DateTimePickerSidebarItem { Text = "Disabled", Value = disabledDay },
+                new DateTimePickerSidebarItem { Text = "Enabled", Value = enabledDay }
+            ]);
+            builder.Add(a => a.OnGetDisabledDaysCallback, (start, end) =>
+                Task.FromResult(start == end && start.Date == disabledDay
+                    ? new List<DateTime> { disabledDay }
+                    : new List<DateTime>()));
+        });
+
+        var items = cut.FindAll(".sidebar-item > div");
+        Assert.Equal(2, items.Count);
+
+        await Assert.ThrowsAsync<Bunit.MissingEventHandlerException>(() => cut.InvokeAsync(() => items[0].Click()));
+        Assert.Null(changedValue);
+
+        await cut.InvokeAsync(() => items[1].Click());
+        Assert.Equal(enabledDay, changedValue);
+
+        cut.Render(builder => builder.Add(a => a.IsDisabled, true));
+        await Assert.ThrowsAsync<Bunit.MissingEventHandlerException>(() => cut.InvokeAsync(() => cut.FindAll(".sidebar-item > div")[1].Click()));
+        Assert.Equal(enabledDay, changedValue);
+    }
+
+    [Fact]
+    public async Task SidebarTemplate_DisabledDates()
+    {
+        var callbackDisabledDay = DateTime.Today.AddDays(1);
+        var belowMinDay = DateTime.Today.AddDays(-2);
+        var aboveMaxDay = DateTime.Today.AddDays(4);
+        var enabledDay = DateTime.Today.AddDays(3);
+        DateTime? changedValue = null;
+        var cut = Context.Render<DateTimePicker<DateTime?>>(builder =>
+        {
+            builder.Add(a => a.Value, DateTime.Today);
+            builder.Add(a => a.ValueChanged, value => changedValue = value);
+            builder.Add(a => a.ShowSidebar, true);
+            builder.Add(a => a.MinValue, DateTime.Today.AddDays(-1));
+            builder.Add(a => a.MaxValue, enabledDay);
+            builder.Add(a => a.OnGetDisabledDaysCallback, (start, end) =>
+                Task.FromResult(start == end && start.Date == callbackDisabledDay
+                    ? new List<DateTime> { callbackDisabledDay }
+                    : new List<DateTime>()));
+            builder.Add(a => a.SidebarTemplate, new RenderFragment<Func<DateTime, Task>>(onClick => contentBuilder => {
+                contentBuilder.OpenElement(0, "button");
+                contentBuilder.AddAttribute(1, "id", "callback-disabled");
+                contentBuilder.AddAttribute(2, "onclick", EventCallback.Factory.Create(this, () => onClick(callbackDisabledDay)));
+                contentBuilder.CloseElement();
+                contentBuilder.OpenElement(3, "button");
+                contentBuilder.AddAttribute(4, "id", "below-min");
+                contentBuilder.AddAttribute(5, "onclick", EventCallback.Factory.Create(this, () => onClick(belowMinDay)));
+                contentBuilder.CloseElement();
+                contentBuilder.OpenElement(6, "button");
+                contentBuilder.AddAttribute(7, "id", "above-max");
+                contentBuilder.AddAttribute(8, "onclick", EventCallback.Factory.Create(this, () => onClick(aboveMaxDay)));
+                contentBuilder.CloseElement();
+                contentBuilder.OpenElement(9, "button");
+                contentBuilder.AddAttribute(10, "id", "enabled");
+                contentBuilder.AddAttribute(11, "onclick", EventCallback.Factory.Create(this, () => onClick(enabledDay)));
+                contentBuilder.CloseElement();
+            }));
+        });
+
+        await cut.InvokeAsync(() => cut.Find("#callback-disabled").Click());
+        Assert.Null(changedValue);
+
+        await cut.InvokeAsync(() => cut.Find("#below-min").Click());
+        Assert.Null(changedValue);
+
+        await cut.InvokeAsync(() => cut.Find("#above-max").Click());
+        Assert.Null(changedValue);
+
+        await cut.InvokeAsync(() => cut.Find("#enabled").Click());
+        Assert.Equal(enabledDay, changedValue);
+    }
+
     [Fact]
     public void Placement_Ok()
     {
-        var cut = Context.RenderComponent<DateTimePicker<DateTime>>(builder => builder.Add(a => a.Placement, Placement.Top));
+        var cut = Context.Render<DateTimePicker<DateTime>>(builder => builder.Add(a => a.Placement, Placement.Top));
 
         Assert.Contains("data-bs-placement=\"top\"", cut.Markup);
     }
 
     [Fact]
-    public void Format_OK()
+    public void DateTimeFormat_OK()
     {
-        var cut = Context.RenderComponent<DateTimePicker<DateTime>>(builder =>
+        var cut = Context.Render<DateTimePicker<DateTime>>(builder =>
         {
             builder.Add(a => a.Value, DateTime.Now);
-            builder.Add(a => a.Format, "yyyy/MM/dd");
+            builder.Add(a => a.DateFormat, "yyyy/MM/dd");
         });
 
-        var value = cut.Find(".datetime-picker-bar").Children.First().GetAttribute("value");
+        var value = cut.Find(".datetime-picker-input").GetAttribute("value");
 
         Assert.Equal(value, DateTime.Now.ToString("yyyy/MM/dd"));
     }
@@ -54,64 +373,123 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
     [Fact]
     public void MaxValue_Ok()
     {
-        var cut = Context.RenderComponent<DateTimePicker<DateTime>>(builder => builder.Add(a => a.MaxValue, DateTime.Today.AddDays(1)));
+        var cut = Context.Render<DateTimePicker<DateTime>>(builder => builder.Add(a => a.MaxValue, DateTime.Today.AddDays(1)));
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.ViewMode, DatePickerViewMode.Date);
+            pb.Add(a => a.MaxValue, DateTime.Today.AddDays(-1));
+            pb.Add(a => a.Value, DateTime.Today);
+        });
+        Assert.Equal(DateTime.Today.AddDays(-1), cut.Instance.Value);
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.ViewMode, DatePickerViewMode.DateTime);
+            pb.Add(a => a.MaxValue, DateTime.Today.AddDays(-1));
+            pb.Add(a => a.Value, DateTime.Today);
+        });
+        Assert.Equal(DateTime.Today.AddDays(-1), cut.Instance.Value.Date);
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.ViewMode, DatePickerViewMode.DateTime);
+            pb.Add(a => a.MaxValue, DateTime.Today.AddDays(1));
+            pb.Add(a => a.Value, DateTime.Today);
+        });
+        Assert.Equal(DateTime.Today, cut.Instance.Value.Date);
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.ViewMode, DatePickerViewMode.DateTime);
+            pb.Add(a => a.MaxValue, null);
+            pb.Add(a => a.Value, DateTime.Today);
+        });
+        Assert.Equal(DateTime.Today, cut.Instance.Value.Date);
     }
 
     [Fact]
     public void MinValue_Ok()
     {
-        var cut = Context.RenderComponent<DateTimePicker<DateTime>>(builder => builder.Add(a => a.MinValue, DateTime.Today.AddDays(-1)));
+        var cut = Context.Render<DateTimePicker<DateTime>>(builder =>
+        {
+            builder.Add(a => a.MinValue, DateTime.Today.AddDays(-1));
+        });
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.ViewMode, DatePickerViewMode.Date);
+            pb.Add(a => a.MinValue, DateTime.Today.AddDays(1));
+            pb.Add(a => a.Value, DateTime.Today);
+        });
+        Assert.Equal(DateTime.Today.AddDays(1), cut.Instance.Value);
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.ViewMode, DatePickerViewMode.DateTime);
+            pb.Add(a => a.MinValue, DateTime.Today.AddDays(1));
+            pb.Add(a => a.Value, DateTime.Today);
+        });
+        Assert.Equal(DateTime.Today.AddDays(1), cut.Instance.Value.Date);
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.ViewMode, DatePickerViewMode.DateTime);
+            pb.Add(a => a.MinValue, DateTime.Today.AddDays(-1));
+            pb.Add(a => a.Value, DateTime.Today);
+        });
+        Assert.Equal(DateTime.Today, cut.Instance.Value.Date);
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.ViewMode, DatePickerViewMode.DateTime);
+            pb.Add(a => a.MinValue, null);
+            pb.Add(a => a.Value, DateTime.Today);
+        });
+        Assert.Equal(DateTime.Today, cut.Instance.Value.Date);
     }
 
     [Fact]
-    public void OnDateTimeChanged_Ok()
+    public void OnTimeChanged_Ok()
     {
-        var res = false;
-        var cut = Context.RenderComponent<DateTimePicker<DateTime>>(builder =>
+        var cut = Context.Render<DateTimePicker<DateTime>>(builder =>
         {
-            builder.Add(a => a.Value, DateTime.Now);
-            builder.Add(a => a.OnDateTimeChanged, new Func<DateTime, Task>(d =>
-            {
-                res = true;
-                return Task.CompletedTask;
-            }));
+            builder.Add(a => a.Value, new DateTime(2023, 10, 1, 1, 0, 0));
+            builder.Add(a => a.ViewMode, DatePickerViewMode.DateTime);
+            builder.Add(a => a.PickTimeMode, PickTimeMode.Clock);
         });
 
-        cut.Find(".picker-panel-footer").Children.Last().Click();
-
-        Assert.True(res);
-    }
-
-    [Fact]
-    public void OnClear_Ok()
-    {
-        var changed = false;
-        var cut = Context.RenderComponent<DateTimePicker<DateTime?>>(pb =>
-        {
-            pb.Add(a => a.OnDateTimeChanged, v =>
-            {
-                changed = true;
-                return Task.CompletedTask;
-            });
-        });
-        Assert.Null(cut.Instance.Value);
-
-        cut.InvokeAsync(() => cut.Find(".current .cell").Click());
-        // confirm
+        var panel = cut.FindComponent<ClockPicker>();
+        cut.InvokeAsync(() => panel.Instance.SetTime(0, 0, 0));
+        // 点击确定
         var buttons = cut.FindAll(".picker-panel-footer button");
-        cut.InvokeAsync(() => buttons[2].Click());
-        Assert.NotNull(cut.Instance.Value);
-        Assert.True(changed);
+        cut.InvokeAsync(() => buttons[1].Click());
 
-        cut.InvokeAsync(() => buttons[0].Click());
-        Assert.Null(cut.Instance.Value);
+        var body = cut.FindComponent<DatePickerBody>();
+        Assert.Equal(TimeSpan.Zero, body.Instance.Value.TimeOfDay);
+    }
+
+    [Fact]
+    public void SwitchTimeView_Ok()
+    {
+        var cut = Context.Render<DateTimePicker<DateTime>>(builder =>
+        {
+            builder.Add(a => a.Value, new DateTime(2023, 10, 1, 1, 0, 0));
+            builder.Add(a => a.ViewMode, DatePickerViewMode.DateTime);
+            builder.Add(a => a.PickTimeMode, PickTimeMode.Clock);
+        });
+
+        var labels = cut.FindAll(".picker-panel-header-label");
+        cut.InvokeAsync(() => labels[2].Click());
+
+        cut.Contains("picker-panel-body is-open");
     }
 
     [Fact]
     public void ValidateForm_Ok()
     {
         var foo = new Foo();
-        var cut = Context.RenderComponent<ValidateForm>(pb =>
+        var cut = Context.Render<ValidateForm>(pb =>
         {
             pb.Add(a => a.Model, foo);
             pb.AddChildContent<DateTimePicker<DateTime?>>(pb =>
@@ -128,8 +506,60 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
     {
         Assert.ThrowsAny<InvalidOperationException>(() =>
         {
-            Context.RenderComponent<DateTimePicker<int>>();
+            Context.Render<DateTimePicker<int>>();
         });
+    }
+
+    [Fact]
+    public async Task PickTimeMode_Ok()
+    {
+        var cut = Context.Render<DatePickerBody>(builder =>
+        {
+            builder.Add(a => a.ViewMode, DatePickerViewMode.DateTime);
+            builder.Add(a => a.PickTimeMode, PickTimeMode.Dropdown);
+            builder.Add(a => a.ShowFooter, true);
+            builder.Add(a => a.Value, DateTime.Today.AddDays(-1));
+            builder.Add(a => a.TimeFormat, "hh\\:mm");
+        });
+
+        cut.Contains("picker-panel-time");
+
+        // 点击时间选择器
+        var input = cut.Find(".picker-panel-time .form-control");
+        await cut.InvokeAsync(() => input.Click());
+        cut.Contains("picker-panel-time show");
+
+        // 点击时间选择器下拉框中的确定按钮
+        var picker = cut.FindComponent<TimePicker>();
+        await cut.InvokeAsync(() => picker.Instance.OnClose!());
+
+        var ts = DateTime.Now.TimeOfDay;
+        await cut.InvokeAsync(() => picker.Instance.OnConfirm!(ts));
+        Assert.Contains(ts.ToString("hh\\:mm"), cut.Markup);
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.TimeFormat, null);
+        });
+    }
+
+    [Fact]
+    public void IsButton_Ok()
+    {
+        var cut = Context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.IsButton, true);
+            pb.Add(a => a.ButtonColor, Color.Danger);
+            pb.Add(a => a.PickerButtonText, "Pick DateTime");
+        });
+        cut.Contains("btn dropdown-toggle btn-danger");
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.IsButton, false);
+        });
+        cut.DoesNotContain("btn dropdown-toggle btn-danger");
+        cut.Contains("dropdown-toggle form-control datetime-picker-input");
     }
     #endregion
 
@@ -137,37 +567,225 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
     [Fact]
     public void DateFormat_Ok()
     {
-        var cut = Context.RenderComponent<DatePickerBody>(builder =>
+        var cut = Context.Render<DatePickerBody>(builder =>
         {
             builder.Add(a => a.ShowFooter, false);
-            builder.Add(a => a.Value, DateTime.Now);
+            builder.Add(a => a.Value, DateTime.Today.AddDays(-1));
             builder.Add(a => a.DateFormat, "yyyy/MM/dd");
         });
 
         cut.InvokeAsync(() => cut.Find(".current .cell").Click());
-        cut.Contains($"value=\"{DateTime.Today:yyyy/MM/dd}\"");
+    }
+
+    [Fact]
+    public void ShowIcon_Ok()
+    {
+        var cut = Context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.ShowIcon, false);
+        });
+        cut.DoesNotContain("datetime-picker-bar");
+    }
+
+    [Fact]
+    public void Format_Ok()
+    {
+        var cut = Context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.DateTimeFormat, "yyyy-MM-dd HH:mm:ss");
+        });
+
+        var body = cut.FindComponent<DatePickerBody>();
+        Assert.Equal("yyyy-MM-dd", body.Instance.DateFormat);
+    }
+
+    [Fact]
+    public void ShowLunar_Ok()
+    {
+        var cut = Context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.ShowLunar, true);
+            pb.Add(a => a.Value, new DateTime(2024, 6, 10));
+        });
+
+        cut.Contains("三十");
+        cut.Contains("廿一");
+        cut.Contains("初二");
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.Value, new DateTime(2023, 3, 22));
+        });
+        cut.Contains("闰二月");
+    }
+
+    [Fact]
+    public void ShowSolarTerm_Ok()
+    {
+        var cut = Context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.ShowLunar, true);
+            pb.Add(a => a.ShowSolarTerm, true);
+            pb.Add(a => a.Value, new DateTime(2024, 3, 5));
+        });
+        cut.Contains("惊蛰");
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.ShowFestivals, true);
+        });
+        cut.Contains("妇女节");
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.Value, new DateTime(2023, 2, 20));
+        });
+        cut.Contains("二月");
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.Value, new DateTime(2023, 3, 22));
+        });
+        cut.Contains("闰二月");
+    }
+
+    [Fact]
+    public void ShowHolidays_Ok()
+    {
+        var cut = Context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.ShowHolidays, true);
+            pb.Add(a => a.Value, new DateTime(2024, 3, 5));
+        });
+        cut.DoesNotContain("休");
+    }
+
+    [Fact]
+    public void ShowWorkdays_Ok()
+    {
+        var cut = Context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.ShowHolidays, true);
+            pb.Add(a => a.Value, new DateTime(2024, 4, 7));
+        });
+        cut.DoesNotContain("班");
+    }
+
+    [Fact]
+    public void ShowHolidays_Custom()
+    {
+        var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var services = context.Services;
+        services.AddBootstrapBlazor();
+        services.AddSingleton<ICalendarHolidays, MockCalendarHolidayService>();
+
+        var cut = context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.ShowHolidays, true);
+            pb.Add(a => a.Value, new DateTime(2024, 3, 17));
+        });
+        cut.Contains("休");
+    }
+
+    [Fact]
+    public void ShowWorkdays_Custom()
+    {
+        var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var services = context.Services;
+        services.AddBootstrapBlazor();
+        services.AddSingleton<ICalendarHolidays, MockCalendarHolidayService>();
+
+        var cut = context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.ShowHolidays, true);
+            pb.Add(a => a.Value, new DateTime(2024, 4, 7));
+        });
+        cut.Contains("班");
+    }
+
+    class MockCalendarHolidayService : ICalendarHolidays
+    {
+        public bool IsHoliday(DateTime dt) => dt == new DateTime(2024, 3, 17);
+        public bool IsWorkday(DateTime dt) => dt == new DateTime(2024, 4, 7);
+    }
+
+    [Fact]
+    public async Task TriggerHideCallback_Ok()
+    {
+        var cut = Context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.DayTemplate, dt => builder =>
+            {
+                builder.AddContent(0, "day-template");
+            });
+        });
+        await cut.InvokeAsync(() => cut.Instance.TriggerHideCallback());
+    }
+
+    [Fact]
+    public void DayTemplate_Ok()
+    {
+        var cut = Context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.DayTemplate, dt => builder =>
+            {
+                builder.AddContent(0, "day-template");
+            });
+        });
+
+        cut.Contains("day-template");
+    }
+
+    [Fact]
+    public void DayDisabledTemplate_Ok()
+    {
+        var cut = Context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.DayDisabledTemplate, dt => builder =>
+            {
+                builder.AddContent(0, "day-disabled-template");
+            });
+            pb.Add(a => a.MinValue, new DateTime(2024, 3, 7));
+            pb.Add(a => a.MaxValue, new DateTime(2024, 3, 17));
+            pb.Add(a => a.Value, new DateTime(2024, 3, 10));
+        });
+
+        cut.Contains("day-disabled-template");
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.ShowLunar, true);
+            pb.Add(a => a.ShowSolarTerm, true);
+        });
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.ShowFestivals, true);
+        });
     }
 
     [Fact]
     public void DatePickerViewModel_Ok()
     {
-        var cut = Context.RenderComponent<DatePickerBody>(builder =>
+        var cut = Context.Render<DatePickerBody>(builder =>
         {
             builder.Add(a => a.Value, DateTime.Now);
             builder.Add(a => a.ViewMode, DatePickerViewMode.Year);
         });
 
-        var labels = cut.FindAll(".date-picker-header-label");
+        var labels = cut.FindAll(".picker-panel-header-label");
         Assert.Equal(GetYearPeriod(), labels[0].TextContent);
 
         // 上一年
-        var buttons = cut.FindAll(".date-picker-header button");
+        var buttons = cut.FindAll(".picker-panel-header button");
         cut.InvokeAsync(() => buttons[0].Click());
 
         // 下一年
         cut.InvokeAsync(() => buttons[3].Click());
 
-        cut.SetParametersAndRender(pb =>
+        cut.Render(pb =>
         {
             pb.Add(a => a.ViewMode, DatePickerViewMode.Month);
             pb.Add(a => a.Value, GetToday());
@@ -194,31 +812,31 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
     [Fact]
     public async Task IsYearOverflow_Ok()
     {
-        var cut = Context.RenderComponent<DatePickerBody>(builder =>
+        var cut = Context.Render<DatePickerBody>(builder =>
         {
             builder.Add(a => a.Value, DateTime.MinValue.AddDays(1));
             builder.Add(a => a.ViewMode, DatePickerViewMode.Year);
         });
 
-        cut.SetParametersAndRender(pb =>
+        cut.Render(pb =>
         {
             pb.Add(a => a.Value, DateTime.MaxValue);
             pb.Add(a => a.ViewMode, DatePickerViewMode.Date);
         });
 
-        var buttons = cut.FindAll(".date-picker-header button");
+        var buttons = cut.FindAll(".picker-panel-header button");
         // 下一月
         await cut.InvokeAsync(() => buttons[2].Click());
         // 下一年
         await cut.InvokeAsync(() => buttons[3].Click());
 
-        cut.SetParametersAndRender(pb =>
+        cut.Render(pb =>
         {
             pb.Add(a => a.Value, DateTime.MinValue);
             pb.Add(a => a.ViewMode, DatePickerViewMode.Date);
         });
 
-        buttons = cut.FindAll(".date-picker-header button");
+        buttons = cut.FindAll(".picker-panel-header button");
         // 上一年
         await cut.InvokeAsync(() => buttons[0].Click());
         // 上一月
@@ -228,7 +846,7 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
     [Fact]
     public void IsDayOverflow()
     {
-        var cut = Context.RenderComponent<DatePickerBody>(builder =>
+        var cut = Context.Render<DatePickerBody>(builder =>
         {
             builder.Add(a => a.Value, DateTime.MaxValue.AddDays(-1));
             builder.Add(a => a.ViewMode, DatePickerViewMode.Date);
@@ -236,55 +854,37 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
     }
 
     [Fact]
-    public void ShowSidebar_Ok()
-    {
-        var cut = Context.RenderComponent<DatePickerBody>(builder =>
-        {
-            builder.Add(a => a.Value, DateTime.Now);
-            builder.Add(a => a.ShowSidebar, true);
-        });
-
-        var ele = cut.Find(".picker-panel-sidebar");
-        Assert.NotNull(ele);
-
-        var cells = cut.FindAll(".cell");
-        cut.InvokeAsync(() => cells[0].Click());
-        cut.InvokeAsync(() => cells[1].Click());
-        cut.InvokeAsync(() => cells[2].Click());
-    }
-
-    [Fact]
     public void ShowButtons_Ok()
     {
-        var cut = Context.RenderComponent<DatePickerBody>(builder =>
+        var cut = Context.Render<DatePickerBody>(builder =>
         {
             builder.Add(a => a.Value, DateTime.Now);
         });
 
-        var buttons = cut.FindAll(".date-picker-header button");
+        var buttons = cut.FindAll(".picker-panel-header button");
 
         // 上一年
         cut.InvokeAsync(() => buttons[0].Click());
-        var labels = cut.FindAll(".date-picker-header-label");
-        Assert.Equal((DateTime.Today.Year - 1).ToString() + " 年", labels[0].TextContent);
+        var labels = cut.FindAll(".picker-panel-header-label");
+        Assert.Equal(DateTime.Today.AddYears(-1).Year.ToString() + " 年", labels[0].TextContent);
 
         // 下一年
         cut.InvokeAsync(() => buttons[3].Click());
-        labels = cut.FindAll(".date-picker-header-label");
+        labels = cut.FindAll(".picker-panel-header-label");
         Assert.Equal(DateTime.Today.Year.ToString() + " 年", labels[0].TextContent);
 
         // 上一月
         cut.InvokeAsync(() => buttons[1].Click());
-        labels = cut.FindAll(".date-picker-header-label");
-        Assert.Equal((DateTime.Today.Month - 1).ToString() + " 月", labels[1].TextContent);
+        labels = cut.FindAll(".picker-panel-header-label");
+        Assert.Equal(DateTime.Today.AddMonths(-1).Month.ToString() + " 月", labels[1].TextContent);
 
         // 下一月
         cut.InvokeAsync(() => buttons[2].Click());
-        labels = cut.FindAll(".date-picker-header-label");
+        labels = cut.FindAll(".picker-panel-header-label");
         Assert.Equal(DateTime.Today.Month.ToString() + " 月", labels[1].TextContent);
 
         // 年视图
-        labels = cut.FindAll(".date-picker-header-label");
+        labels = cut.FindAll(".picker-panel-header-label");
         cut.InvokeAsync(() => labels[0].Click());
         cut.Contains("class=\"year-table\"");
 
@@ -294,25 +894,25 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
     [Fact]
     public void NotShowButtons_Ok()
     {
-        var cut = Context.RenderComponent<DatePickerBody>(builder =>
+        var cut = Context.Render<DatePickerBody>(builder =>
         {
             builder.Add(a => a.Value, DateTime.Now);
             builder.Add(a => a.ShowLeftButtons, false);
         });
-        Assert.DoesNotContain("fa fa-angle-double-left", cut.Find(".date-picker-header").ToMarkup());
+        Assert.DoesNotContain("fa-solid fa-angles-left", cut.Find(".picker-panel-header").ToMarkup());
 
-        cut.SetParametersAndRender(pb => pb.Add(a => a.ShowRightButtons, false));
-        Assert.DoesNotContain("fa fa-angle-double-right", cut.Find(".date-picker-header").ToMarkup());
+        cut.Render(pb => pb.Add(a => a.ShowRightButtons, false));
+        Assert.DoesNotContain("fa-solid fa-angles-right", cut.Find(".picker-panel-header").ToMarkup());
     }
 
     [Fact]
     public void MonthView_Ok()
     {
-        var cut = Context.RenderComponent<DatePickerBody>(builder =>
+        var cut = Context.Render<DatePickerBody>(builder =>
         {
             builder.Add(a => a.Value, DateTime.Now);
         });
-        var labels = cut.FindAll(".date-picker-header-label");
+        var labels = cut.FindAll(".picker-panel-header-label");
         cut.InvokeAsync(() => labels[1].Click());
         cut.Contains("class=\"month-table\"");
 
@@ -320,15 +920,91 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
     }
 
     [Fact]
-    public void IsDiabledCell_Ok()
+    public void MonthView_MonthLists_Ok()
     {
-        var cut = Context.RenderComponent<DatePickerBody>(builder =>
+        var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBootstrapBlazor();
+        context.Services.AddSingleton<IStringLocalizer<DateTimePicker<DateTime>>>(new MockDatePickerLocalizer("M1,M2,M3,M4,M5,M6,M7,M8,M9,M10,M11,M12"));
+
+        var cut = context.Render<DatePickerBody>(pb =>
+        {
+            pb.Add(a => a.Value, DateTime.Now);
+            pb.Add(a => a.ViewMode, DatePickerViewMode.Month);
+        });
+
+        var cells = cut.FindAll(".month-table .cell");
+        Assert.Equal(12, cells.Count);
+        Assert.Equal(["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10", "M11", "M12"], cells.Select(i => i.TextContent));
+    }
+
+    [Fact]
+    public void MonthView_MonthLists_RemoveEmptyEntries_Ok()
+    {
+        var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBootstrapBlazor();
+        context.Services.AddSingleton<IStringLocalizer<DateTimePicker<DateTime>>>(new MockDatePickerLocalizer("M1,M2,M3,M4,M5,M6,M7,M8,M9,M10,M11,M12,"));
+
+        var cut = context.Render<DatePickerBody>(pb =>
+        {
+            pb.Add(a => a.Value, DateTime.Now);
+            pb.Add(a => a.ViewMode, DatePickerViewMode.Month);
+        });
+
+        var cells = cut.FindAll(".month-table .cell");
+        Assert.Equal(["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10", "M11", "M12"], cells.Select(i => i.TextContent));
+    }
+
+    [Fact]
+    public void MonthView_MonthLists_Invalid_Fallback_Ok()
+    {
+        var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBootstrapBlazor();
+        context.Services.AddSingleton<IStringLocalizer<DateTimePicker<DateTime>>>(new MockDatePickerLocalizer("M1,M2"));
+
+        var culture = new CultureInfo("en-US");
+        var originalUICulture = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = culture;
+        try
+        {
+            var cut = context.Render<DatePickerBody>(pb =>
+            {
+                pb.Add(a => a.Value, DateTime.Now);
+                pb.Add(a => a.ViewMode, DatePickerViewMode.Month);
+            });
+
+            var cells = cut.FindAll(".month-table .cell");
+            Assert.Equal(culture.DateTimeFormat.AbbreviatedMonthNames.Take(12), cells.Select(i => i.TextContent));
+
+            culture = new CultureInfo("fr-FR");
+            CultureInfo.CurrentUICulture = culture;
+            cut.Render(pb =>
+            {
+                pb.Add(a => a.Value, DateTime.Now);
+                pb.Add(a => a.ViewMode, DatePickerViewMode.Month);
+            });
+
+            cells = cut.FindAll(".month-table .cell");
+            Assert.Equal(culture.DateTimeFormat.AbbreviatedMonthNames.Take(12), cells.Select(i => i.TextContent));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = originalUICulture;
+        }
+    }
+
+    [Fact]
+    public void IsDisabledCell_Ok()
+    {
+        var cut = Context.Render<DatePickerBody>(builder =>
         {
             builder.Add(a => a.Value, DateTime.Now);
             builder.Add(a => a.MinValue, DateTime.Today.AddDays(-1));
         });
 
-        cut.SetParametersAndRender(pb =>
+        cut.Render(pb =>
         {
             pb.Add(a => a.MinValue, null);
             pb.Add(a => a.MaxValue, DateTime.Today.AddDays(7));
@@ -336,27 +1012,13 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
     }
 
     [Fact]
-    public void IsShown_Ok()
-    {
-        var cut = Context.RenderComponent<DatePickerBody>(builder =>
-        {
-            builder.Add(a => a.Value, DateTime.Now);
-            builder.Add(a => a.IsShown, true);
-        });
-
-        var value = cut.Find(".picker-panel").ClassList.Contains("d-none");
-
-        Assert.False(value);
-    }
-
-    [Fact]
     public void ShowFooter_Ok()
     {
-        var cut = Context.RenderComponent<DatePickerBody>(builder =>
+        var cut = Context.Render<DatePickerBody>(builder =>
         {
             builder.Add(a => a.Value, DateTime.Now);
             builder.Add(a => a.ShowFooter, true);
-            builder.Add(a => a.AllowNull, true);
+            builder.Add(a => a.ShowClearButton, true);
         });
 
         var ele = cut.Find(".picker-panel-footer");
@@ -368,20 +1030,21 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
         cut.InvokeAsync(() => buttons[1].Click());
         Assert.Equal(DateTime.Today, cut.Instance.Value.Date);
 
+        // Click Clear Button
         cut.InvokeAsync(() => buttons[0].Click());
-        Assert.Equal(DateTime.Today, cut.Instance.Value);
+        Assert.Equal(DateTime.MinValue, cut.Instance.Value);
 
-        cut.SetParametersAndRender(pb =>
+        cut.Render(pb =>
         {
             pb.Add(a => a.ShowFooter, false);
         });
-        cut.InvokeAsync(() => cut.Find(".current.today .cell").Click());
+        cut.DoesNotContain("picker-panel-footer");
     }
 
     [Fact]
     public void ClickNowButton_Ok()
     {
-        var cut = Context.RenderComponent<DatePickerBody>(builder =>
+        var cut = Context.Render<DatePickerBody>(builder =>
         {
             builder.Add(a => a.ViewMode, DatePickerViewMode.DateTime);
             builder.Add(a => a.ShowFooter, true);
@@ -391,7 +1054,7 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
         cut.InvokeAsync(() => button.Click());
 
         // 有最小值 无 Now 按钮
-        cut.SetParametersAndRender(pb =>
+        cut.Render(pb =>
         {
             pb.Add(a => a.MinValue, DateTime.Today.AddDays(10));
         });
@@ -401,7 +1064,7 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
     [Fact]
     public void ClickDay_Validate()
     {
-        var cut = Context.RenderComponent<DatePickerBody>(builder =>
+        var cut = Context.Render<DatePickerBody>(builder =>
         {
             builder.Add(a => a.ViewMode, DatePickerViewMode.DateTime);
             builder.Add(a => a.ShowFooter, false);
@@ -411,58 +1074,29 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
         // 不显示 Footer 点击日期直接确认 OnConfirm
         var cell = cut.Find(".current.today .cell");
         cut.InvokeAsync(() => cell.Click());
-
-    }
-
-    [Fact]
-    public void PlaceholderString_Ok()
-    {
-        using var cut = Context.RenderComponent<DateTimePicker<DateTime>>(pb =>
-        {
-            pb.Add(a => a.ViewMode, DatePickerViewMode.DateTime);
-        });
-
-        // 打开 Time 弹窗
-        var inputs = cut.FindAll(".date-picker-time-header input");
-        cut.InvokeAsync(() => inputs[1].Click());
-        cut.Contains("date-picker-time-header is-open");
-
-        // 关闭 Time 弹窗
-        var buttons = cut.FindAll(".time-panel-footer button");
-        cut.InvokeAsync(() => buttons[0].Click());
-
-        cut.InvokeAsync(() => inputs[1].Click());
-        cut.InvokeAsync(() => buttons[1].Click());
-
-        using var cut1 = Context.RenderComponent<TimePickerBody>(pb =>
-        {
-            pb.Add(a => a.Value, TimeSpan.FromSeconds(1));
-        });
-        buttons = cut1.FindAll(".time-panel-footer button");
-        cut1.InvokeAsync(() => buttons[0].Click());
-        cut1.InvokeAsync(() => buttons[1].Click());
     }
 
     [Fact]
     public void Validate_Ok()
     {
         // (!MinValue.HasValue || Value >= MinValue.Value) && (!MaxValue.HasValue || Value <= MaxValue.Value)
-        var cut = Context.RenderComponent<DatePickerBody>(pb =>
+        var cut = Context.Render<DatePickerBody>(pb =>
         {
+            pb.Add(a => a.ShowFooter, true);
             pb.Add(a => a.MinValue, DateTime.Now.AddDays(-1));
             pb.Add(a => a.Value, DateTime.Now);
         });
         var button = cut.Find(".is-confirm");
         cut.InvokeAsync(() => button.Click());
 
-        cut.SetParametersAndRender(pb =>
+        cut.Render(pb =>
         {
             pb.Add(a => a.Value, DateTime.Now.AddDays(-2));
         });
         button = cut.Find(".is-confirm");
         cut.InvokeAsync(() => button.Click());
 
-        cut.SetParametersAndRender(pb =>
+        cut.Render(pb =>
         {
             pb.Add(a => a.MinValue, null);
             pb.Add(a => a.MaxValue, DateTime.Now.AddDays(1));
@@ -471,7 +1105,7 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
         button = cut.Find(".is-confirm");
         cut.InvokeAsync(() => button.Click());
 
-        cut.SetParametersAndRender(pb =>
+        cut.Render(pb =>
         {
             pb.Add(a => a.MaxValue, DateTime.Now.AddDays(1));
             pb.Add(a => a.Value, DateTime.Now.AddDays(2));
@@ -481,64 +1115,20 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
     }
 
     [Fact]
-    public void IsDiabled_Ok()
+    public void IsDisabled_Ok()
     {
         // MinValue != null && MaxValue != null && (day < MinValue || day > MaxValue)
-        var cut = Context.RenderComponent<DatePickerBody>(pb =>
+        var cut = Context.Render<DatePickerBody>(pb =>
         {
             pb.Add(a => a.MinValue, new DateTime(2022, 02, 15));
             pb.Add(a => a.MaxValue, new DateTime(2022, 02, 17));
             pb.Add(a => a.Value, new DateTime(2022, 02, 16));
         });
 
-        cut.SetParametersAndRender(pb =>
+        cut.Render(pb =>
         {
             pb.Add(a => a.MinValue, null);
         });
-    }
-    #endregion
-
-    #region TimePicker
-    [Fact]
-    public void OnClose_Ok()
-    {
-        var res = false;
-        var cut = Context.RenderComponent<TimePickerBody>(builder =>
-        {
-            builder.Add(a => a.Value, TimeSpan.FromDays(1));
-            builder.Add(a => a.OnClose, new Action(() =>
-            {
-                res = true;
-            }));
-        });
-
-        cut.Find(".time-panel-footer .cancel").Click();
-
-        Assert.True(res);
-    }
-
-    [Fact]
-    public void OnConfirm_Ok()
-    {
-        var res = false;
-        var value = false;
-        var cut = Context.RenderComponent<TimePickerBody>(builder =>
-        {
-            builder.Add(a => a.Value, TimeSpan.FromDays(1));
-            builder.Add(a => a.ValueChanged, EventCallback.Factory.Create<TimeSpan>(this, t =>
-            {
-                value = true;
-            }));
-            builder.Add(a => a.OnConfirm, new Action(() =>
-            {
-                res = true;
-            }));
-        });
-
-        cut.Find(".time-panel-footer .confirm").Click();
-
-        Assert.True(res);
-        Assert.True(value);
     }
     #endregion
 
@@ -550,7 +1140,7 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
     public async Task TimeCell_Up(TimePickerCellViewMode viewMode)
     {
         var valueChanged = false;
-        var cut = Context.RenderComponent<TimePickerCell>(pb =>
+        var cut = Context.Render<TimePickerCell>(pb =>
         {
             pb.Add(a => a.ViewMode, viewMode);
             pb.Add(a => a.Value, new TimeSpan(6, 6, 6));
@@ -572,7 +1162,7 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
     public async Task TimeCell_OverDay()
     {
         var ts = new TimeSpan(23, 59, 59);
-        var cut = Context.RenderComponent<TimePickerCell>(pb =>
+        var cut = Context.Render<TimePickerCell>(pb =>
         {
             pb.Add(a => a.ViewMode, TimePickerCellViewMode.Second);
             pb.Add(a => a.Value, ts);
@@ -596,14 +1186,14 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
     [Fact]
     public async Task ViewMode_DateTime()
     {
-        var cut = Context.RenderComponent<DatePickerBody>(builder =>
+        var cut = Context.Render<DatePickerBody>(builder =>
         {
             builder.Add(a => a.ViewMode, DatePickerViewMode.DateTime);
             builder.Add(a => a.Value, DateTime.Today.AddDays(-10));
         });
 
         // 选择年
-        var buttons = cut.FindAll(".date-picker-header button");
+        var buttons = cut.FindAll(".picker-panel-header button");
         await cut.InvokeAsync(() => buttons[2].Click());
 
         var button = cut.Find(".year-table tbody .cell");
@@ -613,5 +1203,547 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
         await cut.InvokeAsync(() => button.Click());
 
         cut.Contains("class=\"date-table\"");
+    }
+
+    [Fact]
+    public async Task AutoClose_OK()
+    {
+        DateTime val = DateTime.MinValue;
+        var cut = Context.Render<DateTimePicker<DateTime>>(builder =>
+        {
+            builder.Add(a => a.Value, DateTime.Today);
+            builder.Add(a => a.AutoClose, false);
+            builder.Add(a => a.OnValueChanged, dt =>
+            {
+                val = dt;
+                return Task.CompletedTask;
+            });
+        });
+        var input = cut.Find(".datetime-picker-input");
+        Assert.Equal($"{DateTime.Today:yyyy-MM-dd}", input.GetAttribute("value"));
+
+        var button = cut.FindAll(".picker-panel-content .cell").First(i => i.TextContent == $"{DateTime.Today.Day}");
+        await cut.InvokeAsync(() => button.Click());
+        Assert.Equal(val, DateTime.MinValue);
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.AutoClose, true);
+        });
+        button = cut.FindAll(".picker-panel-content .cell").First(i => i.TextContent == $"{DateTime.Today.Day}");
+        await cut.InvokeAsync(() => button.Click());
+    }
+
+    [Fact]
+    public void SidebarTemplate_Ok()
+    {
+        var cut = Context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.ShowSidebar, true);
+            pb.Add(a => a.SidebarTemplate, new RenderFragment<Func<DateTime, Task>>(cb => builder =>
+            {
+                builder.AddContent(0, "test-sidebar-template");
+            }));
+        });
+        cut.Contains("test-sidebar-template");
+    }
+
+    [Fact]
+    public void FirstDayOfWeek_Ok()
+    {
+        var cut = Context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.FirstDayOfWeek, DayOfWeek.Monday);
+            pb.Add(a => a.Value, new DateTime(2025, 02, 20));
+        });
+
+        var labels = cut.FindAll(".date-table tbody > tr:first-child > th");
+        Assert.Equal("一", labels[0].TextContent);
+        Assert.Equal("日", labels[6].TextContent);
+    }
+
+    [Theory]
+    [InlineData(DayOfWeek.Sunday, "1")]
+    [InlineData(DayOfWeek.Monday, "26")]
+    public void FirstDayOfWeek_MonthStartsOnWeekStart_Ok(DayOfWeek firstDayOfWeek, string expected)
+    {
+        // 2026-11-01 is a Sunday: the first row must still contain it
+        var cut = Context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.FirstDayOfWeek, firstDayOfWeek);
+            pb.Add(a => a.Value, new DateTime(2026, 11, 15));
+        });
+
+        var days = cut.FindAll(".date-table .date-table-row")[0].QuerySelectorAll("td").Select(i => i.TextContent.Trim()).ToList();
+        Assert.Equal(expected, days[0]);
+        Assert.Contains("1", days);
+    }
+
+    [Fact]
+    public void GetSafeYearDateTime_Ok()
+    {
+        Assert.True(MockDateTimePicker.GetSafeYearDateTime_Ok());
+    }
+
+    [Fact]
+    public void PickerBodyShowFooter_Ok()
+    {
+        var confirm = false;
+        var cut = Context.Render<DatePickerBody>(pb =>
+        {
+            pb.Add(a => a.ShowFooter, true);
+            pb.Add(a => a.AutoClose, true);
+            pb.Add(a => a.ViewMode, DatePickerViewMode.Month);
+            pb.Add(a => a.OnConfirm, () =>
+            {
+                confirm = true;
+                return Task.CompletedTask;
+            });
+        });
+
+        // 设定为 月视图 切换 日视图时自动关闭触发 Confirm
+        var cell = cut.Find(".month-table span.cell");
+        cut.InvokeAsync(() => cell.Click());
+        Assert.True(confirm);
+
+        // 设置 AutoClose = false 不会触发 confirm
+        confirm = false;
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.AutoClose, false);
+        });
+        cut.InvokeAsync(() => cell.Click());
+        Assert.False(confirm);
+    }
+
+    [Fact]
+    public void FormatValueAsString_DateTime_Ok()
+    {
+        // 设置为 最小值或者 null 时 当 AutoToday 为 true 时自动设置为当前时间
+        var cut = Context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.AutoToday, true);
+            pb.Add(a => a.Value, DateTime.MinValue);
+        });
+        var input = cut.Find(".datetime-picker-input");
+        Assert.Equal($"{DateTime.Today:yyyy-MM-dd}", input.GetAttribute("value"));
+        Assert.Equal(DateTime.Today, cut.Instance.Value);
+
+        // 设置为 禁用日期时 UI 显示为空字符串
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.DisplayDisabledDayAsEmpty, true);
+            pb.Add(a => a.Value, DateTime.MinValue);
+            pb.Add(a => a.AutoToday, true);
+            pb.Add(a => a.OnGetDisabledDaysCallback, async (start, end) =>
+            {
+                await Task.Delay(0);
+                var ret = new List<DateTime>() { DateTime.Today };
+                return ret;
+            });
+        });
+        Assert.Equal("", input.GetAttribute("value"));
+
+        // 禁用 AutoToday 显示 0001-01-01
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.Value, DateTime.MinValue);
+            pb.Add(a => a.AutoToday, false);
+        });
+        Assert.Equal("0001-01-01", input.GetAttribute("value"));
+
+        // 更改值为未禁用日期
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.Value, DateTime.Today.AddDays(-1));
+        });
+        Assert.Equal($"{DateTime.Today.AddDays(-1):yyyy-MM-dd}", input.GetAttribute("value"));
+    }
+
+    [Fact]
+    public void FormatValueAsString_DateTimeOffset_Ok()
+    {
+        // 设置为 最小值或者 null 时 当 AutoToday 为 true 时自动设置为当前时间
+        var cut = Context.Render<DateTimePicker<DateTimeOffset?>>(pb =>
+        {
+            pb.Add(a => a.DisplayDisabledDayAsEmpty, true);
+            pb.Add(a => a.Value, null);
+            pb.Add(a => a.AutoToday, false);
+            pb.Add(a => a.OnGetDisabledDaysCallback, async (start, end) =>
+            {
+                await Task.Delay(0);
+                var ret = new List<DateTime>() { DateTime.Today };
+                return ret;
+            });
+        });
+        var input = cut.Find(".datetime-picker-input");
+        Assert.Equal("", input.GetAttribute("value"));
+        Assert.Null(cut.Instance.Value);
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.Value, DateTimeOffset.Now);
+            pb.Add(a => a.DisplayDisabledDayAsEmpty, false);
+        });
+        Assert.Equal($"{DateTimeOffset.Now:yyyy-MM-dd}", input.GetAttribute("value"));
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.Value, DateTimeOffset.MinValue);
+            pb.Add(a => a.AutoToday, false);
+            pb.Add(a => a.DisplayMinValueAsEmpty, false);
+            pb.Add(a => a.DisplayDisabledDayAsEmpty, false);
+        });
+        Assert.Equal($"0001-01-01", input.GetAttribute("value"));
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.Value, DateTimeOffset.MinValue);
+            pb.Add(a => a.AutoToday, true);
+            pb.Add(a => a.DisplayDisabledDayAsEmpty, true);
+        });
+        Assert.Equal($"0001-01-01", input.GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task IsEditable_Ok()
+    {
+        var cut = Context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.IsEditable, true);
+            pb.Add(a => a.ViewMode, DatePickerViewMode.Date);
+            pb.Add(a => a.DateFormat, "MM/dd/yyyy");
+        });
+        var input = cut.Find(".datetime-picker-input");
+        Assert.False(input.HasAttribute("readonly"));
+
+        // input value
+        await cut.InvokeAsync(() =>
+        {
+            input.Change("02/15/2024");
+        });
+        Assert.Equal("02/15/2024", cut.Instance.Value.ToString("MM/dd/yyyy"));
+
+        // error input value
+        await cut.InvokeAsync(() =>
+        {
+            input.Change("test");
+        });
+        Assert.Equal("02/15/2024", cut.Instance.Value.ToString("MM/dd/yyyy"));
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.ViewMode, DatePickerViewMode.DateTime);
+            pb.Add(a => a.DateTimeFormat, "MM/dd/yyyy HH:mm:ss");
+        });
+        await cut.InvokeAsync(() =>
+        {
+            input.Change("02/15/2024 01:00:00");
+        });
+        Assert.Equal("02/15/2024 01:00:00", cut.Instance.Value.ToString("MM/dd/yyyy HH:mm:ss"));
+    }
+
+    [Fact]
+    public async Task ValidateForm_IsEditable_Ok()
+    {
+        var model = new Foo() { DateTime = new DateTime(2024, 2, 15) };
+        var cut = Context.Render<ValidateForm>(pb =>
+        {
+            pb.Add(a => a.Model, model);
+            pb.AddChildContent<DateTimePicker<DateTime?>>(builder =>
+            {
+                builder.Add(a => a.IsEditable, true);
+                builder.Add(a => a.ViewMode, DatePickerViewMode.Date);
+                builder.Add(a => a.DateFormat, "MM/dd/yyyy");
+                builder.Add(a => a.Value, model.DateTime);
+                builder.Add(a => a.ValueChanged, EventCallback.Factory.Create<DateTime?>(this, v =>
+                {
+                    model.DateTime = v;
+                }));
+                builder.Add(a => a.ValueExpression, Utility.GenerateValueExpression(model, nameof(model.DateTime), typeof(DateTime?)));
+            });
+        });
+        var input = cut.Find(".datetime-picker-input");
+
+        // 更改成非法数值 测试 CurrentValueAsString 赋值逻辑
+        await cut.InvokeAsync(() =>
+        {
+            input.Change("00/15/2024");
+        });
+        Assert.NotNull(model.DateTime);
+        Assert.Equal("02/15/2024", model.DateTime.Value.ToString("MM/dd/yyyy"));
+
+        // 录入非法数值 Validate 通过
+        var valid = await cut.InvokeAsync(() => cut.Instance.ValidateAsync(CancellationToken.None));
+        Assert.True(valid);
+    }
+
+    [Fact]
+    public void MinValueToEmpty_Ok()
+    {
+        var cut = Context.Render<DateTimePicker<DateTime?>>(pb =>
+        {
+            pb.Add(a => a.ViewMode, DatePickerViewMode.Date);
+            pb.Add(a => a.Value, DateTime.MinValue);
+            pb.Add(a => a.DisplayMinValueAsEmpty, true);
+        });
+        Assert.Null(cut.Instance.Value);
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.ViewMode, DatePickerViewMode.DateTime);
+            pb.Add(a => a.Value, DateTime.MinValue);
+            pb.Add(a => a.DisplayMinValueAsEmpty, true);
+        });
+        Assert.Null(cut.Instance.Value);
+    }
+
+    [Fact]
+    public async Task OnGetDisabledDaysCallback_Ok()
+    {
+        var fetched = false;
+        var dtm = new DateTime(2024, 9, 25);
+        // 禁用当天
+        var cut = Context.Render<DateTimePicker<DateTime?>>(pb =>
+        {
+            pb.Add(a => a.OnGetDisabledDaysCallback, async (start, end) =>
+            {
+                fetched = true;
+                await Task.Yield();
+                return [dtm];
+            });
+            pb.Add(a => a.Value, dtm);
+        });
+
+        // 组件值为 null
+        Assert.True(fetched);
+        Assert.Equal(dtm, cut.Instance.Value);
+
+        // 设置组件值不为当前天
+        // 相同月数据已缓存不会触发回调
+        fetched = false;
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.Value, dtm.AddDays(1));
+        });
+        Assert.False(fetched);
+        Assert.Equal(dtm.AddDays(1), cut.Instance.Value);
+
+        // 禁用缓存
+        // 每次组件渲染都会触发回调
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.EnableDisabledDaysCache, false);
+        });
+
+        // 获得所有按钮
+        var buttons = cut.FindAll(".picker-panel-header button");
+
+        // 下一月
+        await cut.InvokeAsync(() => buttons[2].Click());
+        Assert.True(fetched);
+
+        // 上一月
+        // 数据已缓存不会触发回调
+        fetched = false;
+        await cut.InvokeAsync(() => buttons[1].Click());
+        Assert.False(fetched);
+
+        // 上一年
+        await cut.InvokeAsync(() => buttons[0].Click());
+        Assert.True(fetched);
+
+        // 下一年
+        // 数据已缓存不会触发回调
+        fetched = false;
+        await cut.InvokeAsync(() => buttons[3].Click());
+        Assert.False(fetched);
+
+        // 调用清除缓存方法
+        cut.Instance.ClearDisabledDays();
+    }
+
+    [Fact]
+    public async Task OnBlurAsync_Ok()
+    {
+        var blur = false;
+        var cut = Context.Render<DateTimePicker<DateTime>>(builder =>
+        {
+            builder.Add(a => a.OnBlurAsync, v =>
+            {
+                blur = true;
+                return Task.CompletedTask;
+            });
+        });
+        var input = cut.Find("input");
+        await cut.InvokeAsync(() => { input.Blur(); });
+        Assert.True(blur);
+    }
+
+    [Fact]
+    public async Task TryParseValueFromString_NullableDateTime_Ok()
+    {
+        // Value 为 null 时应按泛型类型走 DateTime 解析分支
+        var cut = Context.Render<DateTimePicker<DateTime?>>(pb =>
+        {
+            pb.Add(a => a.IsEditable, true);
+            pb.Add(a => a.ViewMode, DatePickerViewMode.Date);
+            pb.Add(a => a.DateFormat, "MM/dd/yyyy");
+            pb.Add(a => a.Value, null);
+        });
+        var input = cut.Find(".datetime-picker-input");
+        await cut.InvokeAsync(() => input.Change("02/15/2024"));
+        Assert.Equal(new DateTime(2024, 2, 15), cut.Instance.Value);
+
+        // 非法数值组件值保持不变
+        await cut.InvokeAsync(() => input.Change("test"));
+        Assert.Equal(new DateTime(2024, 2, 15), cut.Instance.Value);
+    }
+
+    [Fact]
+    public async Task TryParseValueFromString_DateTimeOffset_Ok()
+    {
+        var cut = Context.Render<DateTimePicker<DateTimeOffset>>(pb =>
+        {
+            pb.Add(a => a.IsEditable, true);
+            pb.Add(a => a.ViewMode, DatePickerViewMode.Date);
+            pb.Add(a => a.DateFormat, "MM/dd/yyyy");
+            pb.Add(a => a.Value, DateTimeOffset.MinValue);
+        });
+        var input = cut.Find(".datetime-picker-input");
+
+        // 无时区信息按本地时区补齐偏移
+        await cut.InvokeAsync(() => input.Change("02/15/2024"));
+        Assert.Equal(new DateTimeOffset(new DateTime(2024, 2, 15, 0, 0, 0, DateTimeKind.Local)), cut.Instance.Value);
+
+        // 非法数值组件值保持不变
+        await cut.InvokeAsync(() => input.Change("test"));
+        Assert.Equal(new DateTimeOffset(new DateTime(2024, 2, 15, 0, 0, 0, DateTimeKind.Local)), cut.Instance.Value);
+    }
+
+    [Fact]
+    public async Task TryParseValueFromString_NullableDateTimeOffset_Ok()
+    {
+        // Value 为 null 时应按泛型类型走 DateTimeOffset 解析分支
+        var cut = Context.Render<DateTimePicker<DateTimeOffset?>>(pb =>
+        {
+            pb.Add(a => a.IsEditable, true);
+            pb.Add(a => a.ViewMode, DatePickerViewMode.Date);
+            pb.Add(a => a.DateFormat, "MM/dd/yyyy");
+            pb.Add(a => a.Value, null);
+        });
+        var input = cut.Find(".datetime-picker-input");
+        await cut.InvokeAsync(() => input.Change("02/15/2024"));
+        Assert.Equal(new DateTimeOffset(new DateTime(2024, 2, 15, 0, 0, 0, DateTimeKind.Local)), cut.Instance.Value);
+    }
+
+    [Fact]
+    public async Task ParseDateTimeResolve_Parameter_Ok()
+    {
+        // 自定义解析方法优先级高于内置解析
+        var cut = Context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.IsEditable, true);
+            pb.Add(a => a.ViewMode, DatePickerViewMode.Date);
+            pb.Add(a => a.DateFormat, "MM/dd/yyyy");
+            pb.Add(a => a.ParseDateTimeCallback, v => new DateTime(2020, 1, 1));
+        });
+        var input = cut.Find(".datetime-picker-input");
+
+        // 传入非法字符串同样返回自定义解析结果
+        await cut.InvokeAsync(() => input.Change("test"));
+        Assert.Equal(new DateTime(2020, 1, 1), cut.Instance.Value);
+    }
+
+    [Fact]
+    public async Task ParseDateTimeResolve_Options_Ok()
+    {
+        // 全局配置自定义解析方法
+        var options = Context.Services.GetRequiredService<IOptionsMonitor<BootstrapBlazorOptions>>();
+        options.CurrentValue.DateTimeSettings.ParseDateTimeCallback = v => new DateTime(2021, 2, 2);
+
+        var cut = Context.Render<DateTimePicker<DateTime>>(pb =>
+        {
+            pb.Add(a => a.IsEditable, true);
+            pb.Add(a => a.ViewMode, DatePickerViewMode.Date);
+            pb.Add(a => a.DateFormat, "MM/dd/yyyy");
+        });
+        var input = cut.Find(".datetime-picker-input");
+        await cut.InvokeAsync(() => input.Change("test"));
+        Assert.Equal(new DateTime(2021, 2, 2), cut.Instance.Value);
+
+        // 组件参数优先级高于全局配置
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.ParseDateTimeCallback, v => new DateTime(2022, 3, 3));
+        });
+        await cut.InvokeAsync(() => input.Change("test"));
+        Assert.Equal(new DateTime(2022, 3, 3), cut.Instance.Value);
+    }
+
+    [Fact]
+    public async Task ParseDateTimeOffsetResolve_Parameter_Ok()
+    {
+        var expected = new DateTimeOffset(new DateTime(2020, 1, 1), TimeSpan.FromHours(8));
+        var cut = Context.Render<DateTimePicker<DateTimeOffset>>(pb =>
+        {
+            pb.Add(a => a.IsEditable, true);
+            pb.Add(a => a.ViewMode, DatePickerViewMode.Date);
+            pb.Add(a => a.DateFormat, "MM/dd/yyyy");
+            pb.Add(a => a.ParseDateTimeOffsetCallback, v => expected);
+        });
+        var input = cut.Find(".datetime-picker-input");
+
+        // 传入非法字符串同样返回自定义解析结果
+        await cut.InvokeAsync(() => input.Change("test"));
+        Assert.Equal(expected, cut.Instance.Value);
+    }
+
+    [Fact]
+    public async Task ParseDateTimeOffsetResolve_Options_Ok()
+    {
+        // 全局配置自定义解析方法
+        var expected = new DateTimeOffset(new DateTime(2021, 2, 2), TimeSpan.FromHours(8));
+        var options = Context.Services.GetRequiredService<IOptionsMonitor<BootstrapBlazorOptions>>();
+        options.CurrentValue.DateTimeSettings.ParseDateTimeOffsetCallback = v => expected;
+
+        var cut = Context.Render<DateTimePicker<DateTimeOffset>>(pb =>
+        {
+            pb.Add(a => a.IsEditable, true);
+            pb.Add(a => a.ViewMode, DatePickerViewMode.Date);
+            pb.Add(a => a.DateFormat, "MM/dd/yyyy");
+        });
+        var input = cut.Find(".datetime-picker-input");
+        await cut.InvokeAsync(() => input.Change("test"));
+        Assert.Equal(expected, cut.Instance.Value);
+
+        // 组件参数优先级高于全局配置
+        var expectedParameter = new DateTimeOffset(new DateTime(2022, 3, 3), TimeSpan.FromHours(8));
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.ParseDateTimeOffsetCallback, v => expectedParameter);
+        });
+        await cut.InvokeAsync(() => input.Change("test"));
+        Assert.Equal(expectedParameter, cut.Instance.Value);
+    }
+
+    class MockDatePickerLocalizer(string? monthLists = null) : IStringLocalizer<DateTimePicker<DateTime>>
+    {
+        public LocalizedString this[string name] => name == "MonthLists" && monthLists != null
+            ? new LocalizedString(name, monthLists, false)
+            : new LocalizedString(name, name, true);
+
+        public LocalizedString this[string name, params object[] arguments] => this[name];
+
+        public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures) => [];
+    }
+
+    class MockDateTimePicker : DatePickerBody
+    {
+        public static bool GetSafeYearDateTime_Ok()
+        {
+            var dtm = GetSafeYearDateTime(DateTime.MaxValue, 1);
+            return dtm == DateTime.MaxValue.Date;
+        }
     }
 }

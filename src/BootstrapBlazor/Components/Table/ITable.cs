@@ -1,26 +1,31 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// ITable 接口
+/// <para lang="zh">ITable 接口</para>
+/// <para lang="en">ITable interface</para>
 /// </summary>
-public interface ITable
+public interface ITable : IColumnCollection
 {
     /// <summary>
-    /// 获得 ITableColumn 集合
+    /// <para lang="zh">获得 ITable 实例配置的可见列集合</para>
+    /// <para lang="en">Gets visible columns collection configured in ITable instance</para>
     /// </summary>
-    List<ITableColumn> Columns { get; }
+    List<ITableColumn> GetVisibleColumns();
 
     /// <summary>
-    /// 获得 过滤条件集合
+    /// <para lang="zh">获得 过滤条件集合</para>
+    /// <para lang="en">Gets filter conditions collection</para>
     /// </summary>
     Dictionary<string, IFilterAction> Filters { get; }
 
     /// <summary>
-    /// 获得 过滤异步回调方法
+    /// <para lang="zh">获得 过滤异步回调方法</para>
+    /// <para lang="en">Gets filter async callback method</para>
     /// </summary>
-    Func<Task> OnFilterAsync { get; }
+    Func<Task>? OnFilterAsync { get; }
 }

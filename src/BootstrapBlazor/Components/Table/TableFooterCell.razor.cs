@@ -1,6 +1,7 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using System.Linq.Expressions;
 using System.Reflection;
@@ -8,7 +9,8 @@ using System.Reflection;
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 
+/// <para lang="zh">TableFooterCell 组件</para>
+/// <para lang="en">TableFooterCell Component</para>
 /// </summary>
 public partial class TableFooterCell
 {
@@ -20,53 +22,97 @@ public partial class TableFooterCell
         .Build();
 
     /// <summary>
-    /// 获得/设置 单元格内容
+    /// <para lang="zh">获得/设置 单元格内容</para>
+    /// <para lang="en">Gets or sets cell content</para>
     /// </summary>
     [Parameter]
     public string? Text { get; set; }
 
     /// <summary>
-    /// 获得/设置 文字对齐方式 默认为 Alignment.None
+    /// <para lang="zh">获得/设置 文字对齐方式，默认为 Alignment.None</para>
+    /// <para lang="en">Gets or sets text alignment. Default is Alignment.None</para>
     /// </summary>
     [Parameter]
     public Alignment Align { get; set; }
 
     /// <summary>
-    /// 获得/设置 聚合方法枚举 默认 Sum
+    /// <para lang="zh">获得/设置 格式化字符串，如时间类型设置 yyyy-MM-dd</para>
+    /// <para lang="en">Gets or sets format string, such as yyyy-MM-dd for date type</para>
+    /// </summary>
+    [Parameter]
+    public string? FormatString { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 列格式化回调委托</para>
+    /// <para lang="en">Gets or sets column format callback delegate</para>
+    /// </summary>
+    [Parameter]
+    public Func<object?, Task<string?>>? Formatter { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 聚合方法枚举，默认 Sum</para>
+    /// <para lang="en">Gets or sets aggregate method enumeration. Default is Sum</para>
     /// </summary>
     [Parameter]
     public AggregateType Aggregate { get; set; }
 
     /// <summary>
-    /// 获得/设置 自定义统计列回调方法
+    /// <para lang="zh">获得/设置 自定义统计列回调方法</para>
+    /// <para lang="en">Gets or sets custom aggregate column callback method</para>
     /// </summary>
     [Parameter]
     public Func<object?, string?, string>? CustomerAggregateCallback { get; set; }
 
     /// <summary>
-    /// 获得/设置 统计列名称 默认为 null 不参与统计仅作为显示单元格
+    /// <para lang="zh">获得/设置 统计列名称，默认为 null 不参与统计仅作为显示单元格</para>
+    /// <para lang="en">Gets or sets aggregate column field name. Default is null (not included in statistics, just for display)</para>
     /// </summary>
     [Parameter]
     public string? Field { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否为移动端模式
+    /// <para lang="zh">获得/设置 colspan 值，默认 null 自己手动设置值</para>
+    /// <para lang="en">Gets or sets colspan value. Default is null (set manually)</para>
     /// </summary>
+    [Parameter]
+    public Func<BreakPoint, int>? ColspanCallback { get; set; }
+
     [CascadingParameter(Name = "IsMobileMode")]
     private bool IsMobileMode { get; set; }
 
-    /// <summary>
-    /// 获得/设置 是否为移动端模式
-    /// </summary>
+    [CascadingParameter(Name = "TableBreakPoint")]
+    private BreakPoint BreakPoint { get; set; }
+
     [CascadingParameter(Name = "TableFooterContext")]
     private object? DataSource { get; set; }
 
-    private string? GetText() => Text ?? (GetCount(DataSource) == 0 ? "0" : (GetCountValue() ?? GetAggegateValue()));
+    /// <summary>
+    /// <para lang="zh">获得/设置 显示节点阈值，默认值 BreakPoint.None 未设置</para>
+    /// <para lang="en">Gets or sets display breakpoint threshold. Default is BreakPoint.None (not set)</para>
+    /// </summary>
+    [Parameter]
+    public BreakPoint ShownWithBreakPoint { get; set; }
+
+    private string? _value { get; set; }
 
     /// <summary>
-    /// 解析 Count Aggregate
+    /// <inheritdoc/>
     /// </summary>
-    /// <returns></returns>
+    protected override async Task OnParametersSetAsync()
+    {
+        _value = Text ?? (GetCount(DataSource) == 0 ? "0" : (GetCountValue() ?? await GetAggregateValue()));
+    }
+
+    /// <summary>
+    /// <para lang="zh">检查当前列是否按断点显示的方法</para>
+    /// <para lang="en">Check whether current column should display by breakpoint method</para>
+    /// </summary>
+    protected bool CheckShownWithBreakpoint => BreakPoint >= ShownWithBreakPoint;
+
+    /// <summary>
+    /// <para lang="zh">解析 Count 聚合方法</para>
+    /// <para lang="en">Parse Count aggregate method</para>
+    /// </summary>
     private string? GetCountValue()
     {
         string? v = null;
@@ -91,9 +137,23 @@ public partial class TableFooterCell
         return v;
     }
 
-    private string? GetAggegateValue()
+    private int? GetColspanValue()
     {
-        return Aggregate == AggregateType.Customer ? AggregateCustomerValue() : AggregateNumberValue();
+        int? ret = null;
+        if (ColspanCallback != null)
+        {
+            ret = ColspanCallback(BreakPoint);
+        }
+        else if (AdditionalAttributes != null && AdditionalAttributes.TryGetValue("colspan", out var colspan) && int.TryParse(colspan.ToString(), out var d))
+        {
+            ret = d;
+        }
+        return ret;
+    }
+
+    private async Task<string?> GetAggregateValue()
+    {
+        return Aggregate == AggregateType.Customer ? AggregateCustomerValue() : await AggregateNumberValue();
 
         string? AggregateCustomerValue()
         {
@@ -105,7 +165,7 @@ public partial class TableFooterCell
             return v;
         }
 
-        string? AggregateNumberValue()
+        async Task<string?> AggregateNumberValue()
         {
             string? v = null;
             if (!string.IsNullOrEmpty(Field) && DataSource != null)
@@ -123,9 +183,9 @@ public partial class TableFooterCell
                     // Count 属性类型
                     var propertyType = propertyInfo.PropertyType;
 
-                    // 构建 Aggegate
+                    // 构建 Aggregate
                     // @context.Sum(i => i.Count)
-                    var aggegateMethod = Aggregate switch
+                    var aggregateMethod = Aggregate switch
                     {
                         AggregateType.Average => propertyType.Name switch
                         {
@@ -139,19 +199,19 @@ public partial class TableFooterCell
                         _ => GetType().GetMethod(nameof(CreateAggregateLambda), BindingFlags.NonPublic | BindingFlags.Static)!
                             .MakeGenericMethod(propertyType)
                     };
-                    if (aggegateMethod != null)
+                    if (aggregateMethod != null)
                     {
-                        v = AggregateMethodInvoker(aggegateMethod, type, modelType, propertyType);
+                        v = await AggregateMethodInvoker(aggregateMethod, type, modelType, propertyType);
                     }
                 }
             }
             return v;
         }
 
-        string? AggregateMethodInvoker(MethodInfo aggegateMethod, Type type, Type modelType, Type propertyType)
+        async Task<string?> AggregateMethodInvoker(MethodInfo aggregateMethod, Type type, Type modelType, Type propertyType)
         {
             string? v = null;
-            var invoker = aggegateMethod.Invoke(null, new object[] { Aggregate, type, modelType, propertyType });
+            var invoker = aggregateMethod.Invoke(null, new object[] { Aggregate, type, modelType, propertyType });
             if (invoker != null)
             {
                 // 构建 Selector
@@ -166,25 +226,35 @@ public partial class TableFooterCell
                         if (invoker is Delegate d)
                         {
                             var val = d.DynamicInvoke(DataSource, selector);
-                            if (val != null)
-                            {
-                                v = val.ToString();
-                            }
+                            v = await GetValue(val);
                         }
                     }
                 }
             }
             return v;
         }
+
+        async Task<string?> GetValue(object? val)
+        {
+            string? ret = null;
+            if (Formatter != null)
+            {
+                // 格式化回调委托
+                ret = await Formatter(val);
+            }
+            else if (!string.IsNullOrEmpty(FormatString))
+            {
+                // 格式化字符串
+                ret = Utility.Format(val, FormatString);
+            }
+            else
+            {
+                ret = val?.ToString();
+            }
+            return ret;
+        }
     }
 
-    /// <summary>
-    /// 通过属性名称构建委托
-    /// </summary>
-    /// <typeparam name="TModel"></typeparam>
-    /// <typeparam name="TValue"></typeparam>
-    /// <param name="field"></param>
-    /// <returns></returns>
     private static Func<TModel, TValue> CreateSelector<TModel, TValue>(string field)
     {
         var type = typeof(TModel);
@@ -205,7 +275,7 @@ public partial class TableFooterCell
             var p2 = Expression.Parameter(typeof(object));
             var body = Expression.Call(mi,
                 Expression.Convert(p1, type),
-                Expression.Convert(p2, typeof(Func<,>).MakeGenericType(new Type[] { modelType, propertyType })));
+                Expression.Convert(p2, typeof(Func<,>).MakeGenericType([modelType, propertyType])));
             ret = Expression.Lambda<Func<object, object, TValue?>>(body, p1, p2).Compile();
         }
         return ret;

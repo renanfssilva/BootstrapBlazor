@@ -1,15 +1,18 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 默认 IP 地理位置定位器
+/// <para lang="zh">默认 IP 地理位置定位器</para>
+/// <para lang="en">Default IP Geolocation Provider</para>
 /// </summary>
+[Obsolete("已弃用，请参考 https://www.blazor.zone/locator；Deprecated, please refer to https://www.blazor.zone/locator")]
+[ExcludeFromCodeCoverage]
 internal class DefaultIPLocatorProvider : IIPLocatorProvider
 {
     private readonly IPLocatorOption _option;
@@ -17,7 +20,8 @@ internal class DefaultIPLocatorProvider : IIPLocatorProvider
     private readonly IServiceProvider _provider;
 
     /// <summary>
-    /// 构造函数
+    /// <para lang="zh">构造函数</para>
+    /// <para lang="en">Constructor</para>
     /// </summary>
     /// <param name="provider"></param>
     /// <param name="factory"></param>
@@ -32,10 +36,10 @@ internal class DefaultIPLocatorProvider : IIPLocatorProvider
     }
 
     /// <summary>
-    /// 定位方法
+    /// <para lang="zh">定位方法</para>
+    /// <para lang="en">Locate Method</para>
     /// </summary>
     /// <param name="ip"></param>
-    /// <returns></returns>
     public async Task<string?> Locate(string ip)
     {
         string? ret = null;

@@ -1,18 +1,21 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using Microsoft.AspNetCore.Components.Forms;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 编辑弹窗配置类
+/// <para lang="zh">编辑弹窗配置类</para>
+/// <para lang="en">Edit Dialog Option Class</para>
 /// </summary>
-public class EditDialogOption<TModel> : DialogOption
+public class EditDialogOption<TModel> : DialogOption, ITableEditDialogOption<TModel>
 {
     /// <summary>
-    /// 构造函数
+    /// <para lang="zh">构造函数</para>
+    /// <para lang="en">Constructor</para>
     /// </summary>
     public EditDialogOption()
     {
@@ -21,57 +24,122 @@ public class EditDialogOption<TModel> : DialogOption
     }
 
     /// <summary>
-    /// 获得/设置 是否显示标签 默认为 true 显示标签
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.IsTracking"/>
+    /// </summary>
+    public bool IsTracking { get; set; }
+
+    /// <summary>
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.ShowLabel"/>
     /// </summary>
     public bool ShowLabel { get; set; } = true;
 
     /// <summary>
-    /// 获得/设置 实体类编辑模式 Add 还是 Update
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.ItemChangedType"/>
     /// </summary>
     public ItemChangedType ItemChangedType { get; set; }
 
     /// <summary>
-    /// 获得/设置 每行显示组件数量 默认为 null
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.ItemsPerRow"/>
     /// </summary>
     public int? ItemsPerRow { get; set; }
 
     /// <summary>
-    /// 获得/设置 设置行内组件布局格式 默认 Row 布局
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.RowType"/>
     /// </summary>
     public RowType RowType { get; set; }
 
     /// <summary>
-    /// 获得/设置 设置 <see cref="RowType" /> Inline 模式下标签对齐方式 默认 None 等效于 Left 左对齐
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.LabelAlign"/>
     /// </summary>
     public Alignment LabelAlign { get; set; }
 
     /// <summary>
-    /// 获得/设置 查询时是否显示正在加载中动画 默认为 false
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.ShowLoading"/>
     /// </summary>
     public bool ShowLoading { get; set; }
 
     /// <summary>
-    /// 获得/设置 未分组编辑项布局位置 默认 false 在尾部
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.ShowUnsetGroupItemsOnTop"/>
     /// </summary>
     public bool ShowUnsetGroupItemsOnTop { get; set; }
 
     /// <summary>
-    /// 获得/设置 编辑框模型
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.Model"/>
     /// </summary>
     public TModel? Model { get; set; }
 
     /// <summary>
-    /// 获得 编辑项集合
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.DisableAutoSubmitFormByEnter"/>
+    /// </summary>
+    public bool? DisableAutoSubmitFormByEnter { get; set; }
+
+    /// <summary>
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.LabelWidth"/>
+    /// </summary>
+    public int? LabelWidth { get; set; }
+
+    /// <summary>
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.Items"/>
     /// </summary>
     public IEnumerable<IEditorItem>? Items { get; set; }
 
     /// <summary>
-    /// 获得/设置 EditDialog Body 模板
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.DialogBodyTemplate"/>
     /// </summary>
     public RenderFragment<TModel>? DialogBodyTemplate { get; set; }
 
     /// <summary>
-    /// 获得/设置 保存回调委托
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.DialogFooterTemplate"/>
+    /// </summary>
+    public RenderFragment<TModel>? DialogFooterTemplate { get; set; }
+
+    /// <summary>
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.OnEditAsync"/>
     /// </summary>
     public Func<EditContext, Task<bool>>? OnEditAsync { get; set; }
+
+    /// <summary>
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.ShowKeepAddingButton"/>
+    /// <para><version>v11.0.1</version></para>
+    /// </summary>
+    public bool ShowKeepAddingButton { get; set; }
+
+    /// <summary>
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.KeepAddingButtonText"/>
+    /// <para><version>v11.0.1</version></para>
+    /// </summary>
+    public string? KeepAddingButtonText { get; set; }
+
+    /// <summary>
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.KeepAddingButtonIcon"/>
+    /// <para><version>v11.0.1</version></para>
+    /// </summary>
+    public string? KeepAddingButtonIcon { get; set; }
+
+    /// <summary>
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.KeepAddingButtonColor"/>
+    /// <para><version>v11.0.1</version></para>
+    /// </summary>
+    public Color KeepAddingButtonColor { get; set; } = Color.Info;
+
+    /// <summary>
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.OnKeepAddingAsync"/>
+    /// <para><version>v11.0.1</version></para>
+    /// </summary>
+    public Func<TModel, Task<TModel>>? OnKeepAddingAsync { get; set; }
+
+    /// <summary>
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.ShowConfirmCloseSwal"/>
+    /// </summary>
+    public bool? ShowConfirmCloseSwal { get; set; }
+
+    /// <summary>
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.CloseConfirmTitle"/>
+    /// </summary>
+    public string? CloseConfirmTitle { get; set; }
+
+    /// <summary>
+    /// <inheritdoc cref="ITableEditDialogOption{TModel}.CloseConfirmContent"/>
+    /// </summary>
+    public string? CloseConfirmContent { get; set; }
 }

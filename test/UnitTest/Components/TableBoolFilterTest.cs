@@ -1,94 +1,107 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
-
-using BootstrapBlazor.Shared;
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace UnitTest.Components;
 
 public class TableBoolFilterTest : BootstrapBlazorTestBase
 {
     [Fact]
-    public void Reset_Ok()
+    public async Task OnFilterAsync_Ok()
     {
-        var cut = Context.RenderComponent<BoolFilter>();
-
-        var filter = cut.Instance;
-        cut.InvokeAsync(() => filter.Reset());
-    }
-
-    [Fact]
-    public void GetFilterConditions_Ok()
-    {
-        var cut = Context.RenderComponent<BoolFilter>();
-
-        var filter = cut.Instance;
-        IEnumerable<FilterKeyValueAction>? condtions = null;
-        cut.InvokeAsync(() => condtions = filter.GetFilterConditions());
-        Assert.Empty(condtions);
-
-        // Set Value
-        var items = cut.FindAll(".dropdown-item");
-        cut.InvokeAsync(() => items[1].Click());
-        cut.InvokeAsync(() => condtions = filter.GetFilterConditions());
-        Assert.Single(condtions);
-    }
-
-    [Fact]
-    public void IsHeaderRow_OnSelectedItemChanged()
-    {
-        var cut = Context.RenderComponent<BootstrapBlazorRoot>(pb =>
+        var cut = Context.Render<TableColumnFilter>(pb =>
         {
-            pb.AddChildContent<Table<Foo>>(pb =>
-            {
-                pb.Add(a => a.Items, new List<Foo>() { new Foo() });
-                pb.Add(a => a.RenderMode, TableRenderMode.Table);
-                pb.Add(a => a.ShowFilterHeader, true);
-                pb.Add(a => a.TableColumns, new RenderFragment<Foo>(foo => builder =>
-                {
-                    var index = 0;
-                    builder.OpenComponent<TableColumn<Foo, bool>>(index++);
-                    builder.AddAttribute(index++, nameof(TableColumn<Foo, bool>.Field), foo.Complete);
-                    builder.AddAttribute(index++, nameof(TableColumn<Foo, bool>.FieldExpression), foo.GenerateValueExpression(nameof(Foo.Complete), typeof(bool)));
-                    builder.AddAttribute(index++, nameof(TableColumn<Foo, bool>.Filterable), true);
-                    builder.CloseComponent();
-                }));
-            });
+            pb.Add(a => a.Table, new MockTable());
+            pb.Add(a => a.Column, new MockColumn());
+            pb.Add(a => a.IsHeaderRow, true);
         });
-        var filter = cut.FindComponent<BoolFilter>().Instance;
+
         var items = cut.FindAll(".dropdown-item");
-        IEnumerable<FilterKeyValueAction>? condtions = null;
-        cut.InvokeAsync(() => items[1].Click());
-        cut.InvokeAsync(() => condtions = filter.GetFilterConditions());
-        Assert.Single(condtions);
+        await cut.InvokeAsync(() => { items[1].Click(); });
     }
 
     [Fact]
-    public async Task SetFilterConditions_Ok()
+    public async Task FilterAction_Ok()
     {
-        var cut = Context.RenderComponent<BoolFilter>();
-
+        var cut = Context.Render<BoolFilter>();
         var filter = cut.Instance;
-        IEnumerable<FilterKeyValueAction>? conditions = filter.GetFilterConditions();
-        Assert.Empty(conditions);
 
-        var newConditions = new List<FilterKeyValueAction>
+        var newConditions = new FilterKeyValueAction()
         {
-            new FilterKeyValueAction() { FieldValue = true }
+            Filters =
+            [
+                new FilterKeyValueAction() { FieldValue = true },
+            ]
         };
-        await filter.SetFilterConditionsAsync(newConditions);
-        conditions = filter.GetFilterConditions();
-        Assert.Single(conditions);
-        Assert.True((bool?)conditions.First().FieldValue);
+        await cut.InvokeAsync(() => filter.SetFilterConditionsAsync(newConditions));
 
-        newConditions[0].FieldValue = false;
-        await filter.SetFilterConditionsAsync(newConditions);
-        conditions = filter.GetFilterConditions();
-        Assert.False((bool?)conditions.First().FieldValue);
+        var conditions = filter.GetFilterConditions();
+        newConditions = new FilterKeyValueAction()
+        {
+            Filters =
+            [
+                new FilterKeyValueAction() { FieldValue = false },
+            ]
+        };
+        await cut.InvokeAsync(() => filter.SetFilterConditionsAsync(newConditions));
+        Assert.Single(conditions.Filters);
 
-        newConditions[0].FieldValue = null;
-        await filter.SetFilterConditionsAsync(newConditions);
+        await cut.InvokeAsync(() => filter.Reset());
         conditions = filter.GetFilterConditions();
-        Assert.Empty(conditions);
+        Assert.Empty(conditions.Filters);
+
+        // Improve test coverage
+        newConditions = new FilterKeyValueAction()
+        {
+            Filters =
+            [
+                new FilterKeyValueAction() { FieldValue = null },
+            ]
+        };
+        await cut.InvokeAsync(() => filter.SetFilterConditionsAsync(newConditions));
+        conditions = filter.GetFilterConditions();
+        Assert.Empty(conditions.Filters);
+
+        foreach (var action in new[] { FilterAction.IsNull, FilterAction.IsNotNull })
+        {
+            newConditions = new FilterKeyValueAction()
+            {
+                Filters =
+                [
+                    new FilterKeyValueAction() { FilterAction = action }
+                ]
+            };
+            await cut.InvokeAsync(() => filter.SetFilterConditionsAsync(newConditions));
+            conditions = filter.GetFilterConditions();
+            Assert.Single(conditions.Filters);
+            Assert.Equal(action, conditions.Filters[0].FilterAction);
+            Assert.Null(conditions.Filters[0].FieldValue);
+        }
+
+        newConditions = new FilterKeyValueAction() { FieldValue = "1" };
+        await cut.InvokeAsync(() => filter.SetFilterConditionsAsync(newConditions));
+        conditions = filter.GetFilterConditions();
+        Assert.Empty(conditions.Filters);
+    }
+
+    class MockTable : ITable
+    {
+        public Dictionary<string, IFilterAction> Filters { get; set; } = [];
+
+        public Func<Task>? OnFilterAsync { get; set; }
+
+        public List<ITableColumn> Columns => [];
+
+        public List<ITableColumn> GetVisibleColumns() => Columns;
+    }
+
+    class MockColumn : TableColumn<Foo, EnumEducation>
+    {
+        public MockColumn()
+        {
+            PropertyType = typeof(bool);
+            FieldName = "Complete";
+        }
     }
 }

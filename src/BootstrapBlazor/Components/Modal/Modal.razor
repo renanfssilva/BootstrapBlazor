@@ -1,8 +1,14 @@
-﻿@namespace BootstrapBlazor.Components
-@inherits BootstrapComponentBase
+@namespace BootstrapBlazor.Components
+@inherits BootstrapModuleComponentBase
+@attribute [BootstrapModuleAutoLoader(JSObjectReference = true)]
 
-<div @attributes="@AdditionalAttributes" class="@ClassString" tabindex="-1" role="dialog" aria-hidden="true" data-bs-backdrop="@Backdrop" data-bs-keyboard="@KeyboardString" @ref="ModalElement">
-    <CascadingValue Value="this" IsFixed="true">
-        @ChildContent
-    </CascadingValue>
-</div>
+<BootstrapBlazorRootContent>
+    <dialog class="bb-modal-host">
+        <div @attributes="@AdditionalAttributes" class="@ClassString" tabindex="-1" role="presentation" id="@Id"
+             data-bs-backdrop="@Backdrop" data-bs-keyboard="@KeyboardString">
+            <CascadingValue Value="this" IsFixed="true">
+                @ChildContent
+            </CascadingValue>
+        </div>
+    </dialog>
+</BootstrapBlazorRootContent>

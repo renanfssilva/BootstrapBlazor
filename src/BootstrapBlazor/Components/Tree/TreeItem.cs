@@ -1,89 +1,71 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// TreeItem 组件
+/// <para lang="zh">TreeItem 组件</para>
+/// <para lang="en">TreeItem Component</para>
 /// </summary>
-public class TreeItem<TItem> : NodeBase<TItem>, ICheckableNode<TItem>
+[ExcludeFromCodeCoverage]
+public class TreeItem : NodeItem
 {
     /// <summary>
-    /// 获得/设置 显示文字
-    /// </summary>
-    public string? Text { get; set; }
-
-    /// <summary>
-    /// 获得/设置 图标
-    /// </summary>
-    public string? Icon { get; set; }
-
-    /// <summary>
-    /// 获得/设置 自定义样式名
-    /// </summary>
-    public string? CssClass { get; set; }
-
-    /// <summary>
-    /// 获得/设置 是否被禁用 默认 false
-    /// </summary>
-    public bool IsDisabled { get; set; }
-
-    /// <summary>
-    /// 获得/设置 是否选中当前节点 默认 false
-    /// </summary>
-    public bool IsActive { get; set; }
-
-    /// <summary>
-    /// 获得/设置 是否显示正在加载动画 默认为 false
+    /// <para lang="zh">获得/设置 是否显示正在加载动画 默认为 false</para>
+    /// <para lang="en">Gets or sets whether display loading backdrop Default is false</para>
     /// </summary>
     public bool ShowLoading { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否被选中
+    /// <para lang="zh">获得/设置 子节点数据源</para>
+    /// <para lang="en">Gets or sets 子节点data源</para>
+    /// </summary>
+    public List<TreeItem> Items { get; set; } = [];
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 TreeItem 标识</para>
+    /// <para lang="en">Gets or sets TreeItem 标识</para>
+    /// </summary>
+    public object? Key { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 TreeItem 相关额外信息</para>
+    /// <para lang="en">Gets or sets TreeItem 相关额外信息</para>
+    /// </summary>
+    public object? Tag { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 是否被选中</para>
+    /// <para lang="en">Gets or sets whether被选中</para>
     /// </summary>
     public bool Checked { get; set; }
 
     /// <summary>
-    /// 获得/设置 子组件模板 默认为 null
+    /// <para lang="zh">获取/设置 是否有子节点 默认 false</para>
+    /// <para lang="en">获取/Sets whether有子节点 Default is false</para>
     /// </summary>
-    public RenderFragment<TItem>? Template { get; set; }
+    public bool HasChildNode { get; set; }
 
     /// <summary>
-    /// 获得/设置 子节点数据源
+    /// <para lang="zh">获得 所有子项集合</para>
+    /// <para lang="en">Gets 所有子项collection</para>
     /// </summary>
-    public List<TreeItem<TItem>> Items { get; set; } = new();
+    public IEnumerable<TreeItem> GetAllSubItems() => Items.Concat(GetSubItems(Items));
+
+    private static IEnumerable<TreeItem> GetSubItems(List<TreeItem> items) => items.SelectMany(i => i.Items.Count > 0 ? i.Items.Concat(GetSubItems(i.Items)) : i.Items);
 
     /// <summary>
-    /// 获得/设置 子节点集合
-    /// </summary>
-    IEnumerable<IExpandableNode<TItem>> IExpandableNode<TItem>.Items { get => Items; set => Items = value.OfType<TreeItem<TItem>>().ToList() ?? new(); }
-
-    /// <summary>
-    /// 获得 所有子项集合
-    /// </summary>
-    /// <returns></returns>
-    public IEnumerable<TreeItem<TItem>> GetAllSubItems() => Items.Concat(GetSubItems(Items));
-
-    private static IEnumerable<TreeItem<TItem>> GetSubItems(IEnumerable<TreeItem<TItem>> items) => items.SelectMany(i => i.Items.Any() ? i.Items.Concat(GetSubItems(i.Items)) : i.Items);
-
-    /// <summary>
-    /// 构造函数
-    /// </summary>
-    public TreeItem([DisallowNull] TItem item)
-    {
-        Value = item;
-    }
-
-    /// <summary>
-    /// 级联设置复选状态
+    /// <para lang="zh">级联设置复选状态</para>
+    /// <para lang="en">级联Sets复选状态</para>
     /// </summary>
     public void CascadeSetCheck(bool isChecked)
     {
         foreach (var item in Items)
         {
             item.Checked = isChecked;
-            if (item.Items.Any())
+            if (item.Items.Count > 0)
             {
                 item.CascadeSetCheck(isChecked);
             }
@@ -91,7 +73,8 @@ public class TreeItem<TItem> : NodeBase<TItem>, ICheckableNode<TItem>
     }
 
     ///// <summary>
-    ///// 级联设置展开状态方法
+    ///// <para lang="zh">级联设置展开状态方法</para>
+    ///// <para lang="en">级联Sets展开状态方法</para>
     ///// </summary>
     //public void CollapseOtherNodes()
     //{

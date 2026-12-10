@@ -1,0 +1,31 @@
+@inherits WebSiteModuleComponentBase
+@attribute [JSModuleAutoLoader("Layout/NavMenu.razor.js")]
+
+<Responsive OnBreakPointChanged="OnBreakPointChangedAsync" />
+
+<nav class="navbar navbar-dark d-flex d-md-none px-3" id="@Id">
+    <a class="navbar-brand" href="">Bootstrap Blazor</a>
+    <button class="navbar-toggler" aria-label="toggle">
+        <span class="navbar-toggler-icon"></span>
+    </button>
+</nav>
+
+<nav class="@NavString">
+    <div class="sidebar-switch">
+        @if (!IsCollapsedPopup)
+        {
+            <Switch @bind-Value="@IsAccordion" ShowLabel="true" DisplayText="@AccordionText" OnValueChanged="@OnValueChanged" />
+            <Switch @bind-Value="@IsExpandAll" IsDisabled="@IsAccordion" ShowLabel="true" DisplayText="@ExpandAllText" />
+        }
+        <Tooltip Trigger="hover" Placement="Placement" Title="@SidebarToggleText" class="d-none d-md-inline-block">
+            <button type="button" class="sidebar-toggle" @onclick="ToggleSidebarAsync"
+                    aria-label="@SidebarToggleText" aria-expanded="@(IsCollapsedPopup ? "false" : "true")">
+                <i class="@CollapseIconString" aria-hidden="true"></i>
+            </button>
+        </Tooltip>
+    </div>
+    <div class="scroll">
+        <Menu Items="@Menus" IsVertical="true" IsAccordion="@IsAccordion" IsExpandAll="@IsExpandAll" OnClick="@OnClickMenu"
+              IsCollapsed="@IsCollapsedPopup" EnableCollapsedSubMenuPopup="true" />
+    </div>
+</nav>

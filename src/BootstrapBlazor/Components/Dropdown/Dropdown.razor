@@ -1,25 +1,52 @@
 ﻿@namespace BootstrapBlazor.Components
 @typeparam TValue
-@inherits SelectBase<TValue>
+@inherits PopoverSelectBase<TValue>
+@attribute [BootstrapModuleAutoLoader("Dropdown/Dropdown.razor.js", JSObjectReference = true)]
 
 @if (IsShowLabel)
 {
-    <BootstrapLabel for="@Id" ShowLabelTooltip="ShowLabelTooltip" Value="@DisplayText" />
+    <BootstrapLabel for="@Id" ShowLabelTooltip="ShowLabelTooltip" Value="@DisplayText"></BootstrapLabel>
 }
 <div @attributes="@AdditionalAttributes" id="@Id" class="@DirectionClassName">
-    <button type="button" class="@ButtonClassName" data-bs-toggle="@DropdownToggle" disabled="@Disabled">@ButtonText</button>
+    <DynamicElement TagName="button" type="button" class="@ButtonClassName" data-bs-toggle="@DropdownToggle"
+                    disabled="@Disabled"
+                    TriggerClick="ShowSplit" OnClick="OnClickButton" PreventDefault="false" StopPropagation="false">
+        @if (ButtonTemplate == null)
+        {
+            @if (_isAsyncLoading)
+            {
+                <i class="@LoadingIcon"></i>
+            }
+            else if (!string.IsNullOrEmpty(Icon))
+            {
+                <i class="@Icon"></i>
+            }
+            @if (!string.IsNullOrEmpty(ButtonText))
+            {
+                <span>@ButtonText</span>
+            }
+        }
+        else
+        {
+            @ButtonTemplate(SelectedItem)
+        }
+    </DynamicElement>
     @if (ShowSplit)
     {
-        <button type="button" class="@ClassName" data-bs-toggle="dropdown" disabled="@Disabled" aria-haspopup="true" aria-expanded="false"></button>
+        <button type="button" class="@ClassName" data-bs-toggle="@ToggleString" disabled="@Disabled"
+                aria-haspopup="true" aria-expanded="false">
+        </button>
     }
-    @if (!IsDisabled)
-    {
-        <div class="@MenuAlignmentClass">
+    <div class="@MenuAlignmentClass">
+        @if (ItemsTemplate == null)
+        {
             @foreach (var item in GetItems())
             {
                 if (ItemTemplate != null)
                 {
-                    @ItemTemplate.Invoke(item)
+                    <div class="@ActiveItem(item)">
+                        @ItemTemplate(item)
+                    </div>
                 }
                 else if (item.IsDisabled)
                 {
@@ -30,6 +57,10 @@
                     <div class="@ActiveItem(item)" @onclick="e => OnItemClick(item)">@item.Text</div>
                 }
             }
-        </div>
-    }
+        }
+        else
+        {
+            @ItemsTemplate
+        }
+    </div>
 </div>

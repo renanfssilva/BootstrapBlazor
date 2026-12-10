@@ -1,65 +1,87 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
+
+using System.Collections.Concurrent;
 
 namespace BootstrapBlazor.Components;
 
-/// <summary>
-/// 
-/// </summary>
 public partial class Table<TItem>
 {
     /// <summary>
-    /// 获得/设置 排序字段名称
+    /// <para lang="zh">获得/设置 排序字段名称</para>
+    /// <para lang="en">Gets or sets Sort Column Name</para>
     /// </summary>
     protected string? SortName { get; set; }
 
     /// <summary>
-    /// 获得/设置 排序方式
+    /// <para lang="zh">获得/设置 排序方式</para>
+    /// <para lang="en">Gets or sets Sort Order</para>
     /// </summary>
     protected SortOrder SortOrder { get; set; }
 
     /// <summary>
-    /// 获得/设置 升序图标
+    /// <para lang="zh">获得/设置 升序图标</para>
+    /// <para lang="en">Gets or sets Sort Ascending Icon</para>
     /// </summary>
     [Parameter]
-    public string SortIconAsc { get; set; } = "fa fa-sort-asc";
+    [NotNull]
+    public string? SortIconAsc { get; set; }
 
     /// <summary>
-    /// 获得/设置 降序图标
+    /// <para lang="zh">获得/设置 降序图标</para>
+    /// <para lang="en">Gets or sets Sort Descending Icon</para>
     /// </summary>
     [Parameter]
-    public string SortIconDesc { get; set; } = "fa fa-sort-desc";
+    [NotNull]
+    public string? SortIconDesc { get; set; }
 
     /// <summary>
-    /// 获得/设置 默认图标
+    /// <para lang="zh">获得/设置 默认排序图标</para>
+    /// <para lang="en">Gets or sets Default sort Icon</para>
     /// </summary>
     [Parameter]
-    public string SortIcon { get; set; } = "fa fa-sort";
+    [NotNull]
+    public string? SortIcon { get; set; }
 
     /// <summary>
-    /// 获得/设置 多列排序顺序 默认为空 多列时使用逗号分割 如："Name, Age desc"
+    /// <para lang="zh">获得/设置 过滤图标</para>
+    /// <para lang="en">Gets or sets Filter Icon Default fa-solid fa-filter</para>
+    /// </summary>
+    [Parameter]
+    public string? FilterIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 多列排序顺序，默认为空，多列时使用逗号分割，如："Name, Age desc"</para>
+    /// <para lang="en">Gets or sets Multi-column sort order. Default empty. Separated by comma, e.g., "Name, Age desc"</para>
     /// </summary>
     [Parameter]
     public string? SortString { get; set; }
 
     /// <summary>
-    /// 获得/设置 点击表头排序时回调方法
+    /// <para lang="zh">获得/设置 点击表头排序时回调方法</para>
+    /// <para lang="en">Gets or sets Callback method when clicking header to sort</para>
     /// </summary>
     [Parameter]
     public Func<string, SortOrder, string>? OnSort { get; set; }
 
     /// <summary>
-    /// 获得/设置 内部表头排序时回调方法
+    /// <para lang="zh">获得/设置 内部表头排序时回调方法</para>
+    /// <para lang="en">Gets or sets Callback method when internal header sort</para>
     /// </summary>
     [NotNull]
     protected Func<string, SortOrder, Task>? InternalOnSortAsync { get; set; }
 
     /// <summary>
-    /// 点击列进行排序方法
+    /// <para lang="zh">点击列进行排序方法</para>
+    /// <para lang="en">Method to sort by clicking column</para>
     /// </summary>
     protected Func<Task> OnClickHeader(ITableColumn col) => async () =>
     {
+        _updateSortTooltip = true;
+        _invoke = true;
+
         if (SortOrder == SortOrder.Unset)
         {
             SortOrder = SortOrder.Asc;
@@ -75,69 +97,213 @@ public partial class Table<TItem>
 
         SortName = col.GetFieldName();
 
-        // 通知 Table 组件刷新数据
+        AdvancedSortItems.Clear();
+
         await InternalOnSortAsync(SortName, SortOrder);
     };
 
     /// <summary>
-    /// 获取指定列头样式字符串
+    /// <para lang="zh">获取指定列头样式字符串</para>
+    /// <para lang="en">Get style string for specified column header</para>
     /// </summary>
     /// <param name="col"></param>
     /// <param name="isFilterHeader"></param>
-    /// <returns></returns>
     protected string? GetHeaderClassString(ITableColumn col, bool isFilterHeader = false) => CssBuilder.Default()
-        .AddClass("sortable", col.Sortable && !isFilterHeader)
-        .AddClass("filterable", col.Filterable)
+        .AddClass("sortable", col.GetSortable() && !isFilterHeader)
+        .AddClass("filterable", col.GetFilterable())
+        .AddClass(("toolbox"), col.ToolboxTemplate != null)
         .AddClass(GetFixedCellClassString(col))
         .Build();
 
     /// <summary>
-    /// 获得指定列头固定列样式
+    /// <para lang="zh">获得列头单元格样式</para>
+    /// <para lang="en">Get header cell style</para>
+    /// </summary>
+    /// <param name="col"></param>
+    protected string? GetHeaderCellClassString(ITableColumn col) => CssBuilder.Default()
+        .AddClass("table-text")
+        .AddClass("text-truncate", col.HeaderTextEllipsis)
+        .AddClass("text-wrap", HeaderTextWrap || col.HeaderTextWrap)
+        .Build();
+
+    private string? MultiColumnClassString => CssBuilder.Default()
+        .AddClass("fixed", FixedMultipleColumn)
+        .AddClass("fr", IsLastMultiColumn())
+        .Build();
+
+    private string? DetailColumnClassString => CssBuilder.Default()
+        .AddClass("fixed", FixedDetailRowHeaderColumn)
+        .AddClass("fr", IsLastDetailColumn())
+        .Build();
+
+    private string? LineNoColumnClassString => CssBuilder.Default()
+        .AddClass("fixed", FixedLineNoColumn)
+        .AddClass("fr", IsLastLineNoColumn())
+        .Build();
+
+    private int LineNoColumnLeft()
+    {
+        var left = 0;
+        if (GetFixedDetailRowHeaderColumn && GetFixedMultipleSelectColumn)
+        {
+            left = DetailColumnWidth + MultiColumnWidth;
+        }
+        else if (GetFixedMultipleSelectColumn)
+        {
+            left = MultiColumnWidth;
+        }
+        else if (GetFixedDetailRowHeaderColumn)
+        {
+            left = DetailColumnWidth;
+        }
+        return left;
+    }
+
+    private int MultipleSelectColumnLeft()
+    {
+        var left = 0;
+        if (GetFixedDetailRowHeaderColumn)
+        {
+            left = DetailColumnWidth;
+        }
+        return left;
+    }
+
+    private bool GetFixedDetailRowHeaderColumn => FixedDetailRowHeaderColumn && ShowDetails();
+
+    private bool GetFixedMultipleSelectColumn => FixedMultipleColumn && IsMultipleSelect;
+
+    private bool GetFixedLineNoColumn => FixedLineNoColumn && ShowLineNo;
+
+    private string? DetailColumnStyleString => GetFixedDetailRowHeaderColumn ? "left: 0;" : null;
+
+    private string? LineNoColumnStyleString => GetFixedLineNoColumn ? $"left: {LineNoColumnLeft()}px;" : null;
+
+    private string? MultiColumnStyleString => GetFixedMultipleSelectColumn ? $"left: {MultipleSelectColumnLeft()}px;" : null;
+
+    private int MultiColumnWidth => ShowCheckboxText ? ShowCheckboxTextColumnWidth :
+        TableSize == TableSize.Normal
+            ? CheckboxColumnWidth
+            : CheckboxColumnCompactWidth;
+
+    /// <summary>
+    /// <para lang="zh">获得指定列头固定列样式</para>
+    /// <para lang="en">Get fixed column style for specified column header</para>
     /// </summary>
     /// <param name="col"></param>
     /// <param name="cellClass"></param>
-    /// <returns></returns>
     protected string? GetFixedCellClassString(ITableColumn col, string? cellClass = null) => CssBuilder.Default(cellClass)
         .AddClass("fixed", col.Fixed)
-        .AddClass("fixed-right", col.Fixed && IsTail(col))
+        .AddClass("fixed-right", col.Fixed && IsFixRight(col))
+        .AddClass("fr", IsLastColumn(col))
+        .AddClass("fl", IsFirstColumn(col))
         .Build();
 
     /// <summary>
-    /// 获得扩展按钮列固定列样式
+    /// <para lang="zh">获得扩展按钮列固定列样式</para>
+    /// <para lang="en">Get fixed column style for extend button column</para>
     /// </summary>
-    /// <returns></returns>
-    protected string? FixedExtendButtonsColumnClassString => CssBuilder.Default()
+    protected string? FixedExtendButtonsColumnClassString => CssBuilder.Default("table-column-button")
         .AddClass("fixed", FixedExtendButtonsColumn)
         .AddClass("fixed-right", !IsExtendButtonsInRowHeader)
+        .AddClass("fr", IsLastExtendButtonColumn())
+        .AddClass("fl", IsFirstExtendButtonColumn())
         .Build();
 
     /// <summary>
-    /// 获得 按钮列样式表集合
+    /// <para lang="zh">获得 按钮列样式表集合</para>
+    /// <para lang="en">Get button column class collection</para>
     /// </summary>
-    /// <returns></returns>
-    protected string? ExtendButtonsColumnClass => CssBuilder.Default("table-th-button")
+    protected string? ExtendButtonsColumnClass => CssBuilder.Default()
         .AddClass("fixed", FixedExtendButtonsColumn)
         .AddClass("fixed-right", !IsExtendButtonsInRowHeader)
+        .AddClass("fr", IsLastExtendButtonColumn())
+        .AddClass("fl", IsFirstExtendButtonColumn())
         .Build();
 
     /// <summary>
-    /// 获得扩展按钮列固定列样式
+    /// <para lang="zh">获得扩展按钮列固定列样式</para>
+    /// <para lang="en">Gets扩展button列固定列style</para>
     /// </summary>
-    /// <returns></returns>
     protected string? GetFixedExtendButtonsColumnStyleString(int margin = 0) => CssBuilder.Default()
         .AddClass($"right: {(IsFixedHeader ? margin : 0)}px;", FixedExtendButtonsColumn && !IsExtendButtonsInRowHeader)
-        .AddClass("left: 0px;", FixedExtendButtonsColumn && IsExtendButtonsInRowHeader)
+        .AddClass($"left: {GetExtendButtonsColumnLeftMargin()}px;", FixedExtendButtonsColumn && IsExtendButtonsInRowHeader)
         .Build();
 
-    private int CalcMargin(int margin)
+    private bool IsLastDetailColumn() => !GetFixedMultipleSelectColumn && !GetFixedLineNoColumn && IsNotFixedColumn();
+
+    private bool IsLastMultiColumn() => !GetFixedLineNoColumn && IsNotFixedColumn();
+
+    private bool IsLastLineNoColumn() => IsNotFixedColumn();
+
+    private bool IsNotFixedColumn() => !(FixedExtendButtonsColumn && IsExtendButtonsInRowHeader) && !(GetVisibleColumns().FirstOrDefault()?.Fixed ?? false);
+
+    private ConcurrentDictionary<ITableColumn, bool> LastFixedColumnCache { get; } = new(ReferenceEqualityComparer.Instance);
+
+    private bool IsLastColumn(ITableColumn col) => LastFixedColumnCache.GetOrAdd(col, col =>
     {
+        var ret = false;
+        if (col.Fixed && !IsFixRight(col))
+        {
+            var columns = GetVisibleColumns();
+            var index = columns.IndexOf(col) + 1;
+            ret = index < columns.Count && columns[index].Fixed == false;
+        }
+        return ret;
+    });
+
+    private bool IsLastExtendButtonColumn() => IsExtendButtonsInRowHeader && !GetVisibleColumns().Any(i => i.Fixed);
+
+    private ConcurrentDictionary<ITableColumn, bool> FirstFixedColumnCache { get; } = new(ReferenceEqualityComparer.Instance);
+
+    private bool IsFirstColumn(ITableColumn col) => FirstFixedColumnCache.GetOrAdd(col, col =>
+    {
+        var ret = false;
+        if (col.Fixed && IsFixRight(col))
+        {
+            var columns = GetVisibleColumns();
+            var index = columns.IndexOf(col) - 1;
+            if (index >= 0)
+            {
+                ret = !columns[index].Fixed;
+            }
+        }
+        return ret;
+    });
+
+    private bool IsFirstExtendButtonColumn() => !IsExtendButtonsInRowHeader && !GetVisibleColumns().Any(i => i.Fixed);
+
+    private int GetExtendButtonsColumnLeftMargin()
+    {
+        var width = 0;
+        if (ShowDetails())
+        {
+            width += DetailColumnWidth;
+        }
+        if (ShowLineNo)
+        {
+            width += LineNoColumnWidth;
+        }
+        if (FixedMultipleColumn)
+        {
+            width += MultiColumnWidth;
+        }
+        return width;
+    }
+
+    private int CalcMargin()
+    {
+        var margin = 0;
         if (ShowDetails())
         {
             margin += DetailColumnWidth;
         }
         if (IsMultipleSelect)
         {
-            margin += ShowCheckboxText ? ShowCheckboxTextColumnWidth : CheckboxColumnWidth;
+            margin += ShowCheckboxText ? ShowCheckboxTextColumnWidth :
+                TableSize == TableSize.Normal
+                    ? CheckboxColumnWidth
+                    : CheckboxColumnCompactWidth;
         }
         if (ShowLineNo)
         {
@@ -146,103 +312,128 @@ public partial class Table<TItem>
         return margin;
     }
 
-    private bool IsTail(ITableColumn col)
+    private bool IsFixRight(ITableColumn col)
     {
-        var middle = Math.Floor(Columns.Count * 1.0 / 2);
-        var index = Columns.IndexOf(col);
-        return middle < index;
+        // 获得所有可见列
+        var columns = GetVisibleColumns();
+
+        // 获得当前列索引
+        var index = columns.IndexOf(col);
+
+        return !columns.Take(index).All(i => i.Fixed);
     }
 
     /// <summary>
-    /// 获得列单元格 Style 用于设置文本超长溢出
+    /// <para lang="zh">获得列单元格 Style 用于设置文本超长溢出</para>
+    /// <para lang="en">Get cell style for setting text overflow</para>
     /// </summary>
     /// <param name="col"></param>
-    /// <returns></returns>
-    protected string? GetCellStyleString(ITableColumn col) => col.TextEllipsis && !AllowResizing ? $"width: {col.Width ?? 200}px" : null;
+    protected string? GetCellStyleString(ITableColumn col)
+    {
+        return col.GetTextEllipsis() && !AllowResizing
+            ? GetFixedHeaderStyleString()
+            : null;
+
+        string GetFixedHeaderStyleString() => IsFixedHeader
+            ? $"width: calc({col.Width ?? 200}px - 2 * var(--bb-table-td-padding-x));"
+            : $"width: {col.Width ?? 200}px;";
+    }
 
     /// <summary>
-    /// 获得指定列头固定列样式
+    /// <para lang="zh">获得指定列头固定列样式</para>
+    /// <para lang="en">Get fixed column style for specified column header</para>
     /// </summary>
     /// <param name="col"></param>
     /// <param name="margin"></param>
-    /// <returns></returns>
     protected string? GetFixedCellStyleString(ITableColumn col, int margin = 0)
     {
-        var style = CssBuilder.Default();
+        string? ret = null;
         if (col.Fixed)
         {
-            var defaultWidth = 200;
-            var isTail = IsTail(col);
-            var index = Columns.IndexOf(col);
-            var width = 0;
-            var start = 0;
-            if (isTail)
-            {
-                // after
-                while (index + 1 < Columns.Count)
-                {
-                    width += Columns[index++].Width ?? defaultWidth;
-                }
-                if (ShowExtendButtons && FixedExtendButtonsColumn)
-                {
-                    width += ExtendButtonColumnWidth;
-                }
-
-                // 如果是固定表头时增加滚动条位置
-                if (IsFixedHeader && (index + 1) == Columns.Count)
-                {
-                    width += margin;
-                }
-
-                style.AddClass($"right: {width}px;");
-            }
-            else
-            {
-                while (index > start)
-                {
-                    width += Columns[start++].Width ?? defaultWidth;
-                };
-                style.AddClass($"left: {width}px;");
-            }
+            ret = IsFixRight(col) ? GetRightStyle(col, margin) : GetLeftStyle(col);
         }
-        return style.Build();
+        return ret;
+    }
+
+    private string? GetLeftStyle(ITableColumn col)
+    {
+        var columns = GetVisibleColumns();
+        var width = 0;
+        var start = 0;
+        var index = columns.IndexOf(col);
+        if (GetFixedDetailRowHeaderColumn)
+        {
+            width += DetailColumnWidth;
+        }
+        if (GetFixedMultipleSelectColumn)
+        {
+            width += MultiColumnWidth;
+        }
+        if (GetFixedLineNoColumn)
+        {
+            width += LineNoColumnWidth;
+        }
+        while (index > start)
+        {
+            var column = columns[start++];
+            width += GetFixedColumnWidth(column);
+        }
+        return $"left: {width}px;";
+    }
+
+    private string? GetRightStyle(ITableColumn col, int margin)
+    {
+        var columns = GetVisibleColumns();
+        var width = 0;
+        var index = columns.IndexOf(col);
+
+        // after
+        for (var i = index + 1; i < columns.Count; i++)
+        {
+            var column = columns[i];
+            width += GetFixedColumnWidth(column);
+        }
+        if (ShowExtendButtons && FixedExtendButtonsColumn)
+        {
+            width += ExtendButtonColumnWidth;
+        }
+        if (IsFixedHeader)
+        {
+            width += margin;
+        }
+        return $"right: {width}px;";
+    }
+
+    private int GetFixedColumnWidth(ITableColumn column)
+    {
+        var columnState = _tableColumnStates.FirstOrDefault(x => x.Name == column.GetFieldName());
+        return columnState?.Width ?? column.Width ?? DefaultFixedColumnWidth;
     }
 
     /// <summary>
-    /// 获取指定列头样式字符串
+    /// <para lang="zh">获取指定列头的样式字符串</para>
+    /// <para lang="en">Get style string for specified column header</para>
     /// </summary>
     /// <param name="col"></param>
-    /// <returns></returns>
     protected string? GetHeaderWrapperClassString(ITableColumn col) => CssBuilder.Default("table-cell")
-        .AddClass("is-sort", col.Sortable)
-        .AddClass("is-filter", col.Filterable)
+        .AddClass("is-sort", col.GetSortable())
+        .AddClass("is-filter", col.GetFilterable())
+        .AddClass("is-toolbox", col.ToolboxTemplate != null)
+        .AddClass(col.GetAlign().ToDescriptionString(), col.Align == Alignment.Center || col.Align == Alignment.Right)
         .Build();
 
     /// <summary>
-    /// 获得 Header 中表头文字样式
-    /// </summary>
-    /// <param name="col"></param>
-    /// <returns></returns>
-    protected string? GetHeaderTextClassString(ITableColumn col) => CssBuilder.Default("table-text")
-        .AddClass("text-start", col.Align == Alignment.Left)
-        .AddClass("text-end", col.Align == Alignment.Right)
-        .AddClass("text-center", col.Align == Alignment.Center)
-        .Build();
-
-    /// <summary>
-    /// 获得 Cell 文字样式
+    /// <para lang="zh">获得 Cell 文字样式</para>
+    /// <para lang="en">Get Cell Text Style</para>
     /// </summary>
     /// <param name="col"></param>
     /// <param name="hasChildren"></param>
     /// <param name="inCell"></param>
-    /// <returns></returns>
     protected string? GetCellClassString(ITableColumn col, bool hasChildren, bool inCell) => CssBuilder.Default("table-cell")
-        .AddClass("text-star", col.Align == Alignment.Left)
-        .AddClass("text-end", col.Align == Alignment.Right)
-        .AddClass("text-center", col.Align == Alignment.Center)
-        .AddClass("is-wrap", col.TextWrap)
-        .AddClass("is-ellips", col.TextEllipsis)
-        .AddClass("is-tips", col.ShowTips)
+        .AddClass(col.GetAlign().ToDescriptionString(), col.Align == Alignment.Center || col.Align == Alignment.Right)
+        .AddClass("is-wrap", col.GetTextWrap())
+        .AddClass("is-ellips", col.GetTextEllipsis())
+        .AddClass("is-tips", col.GetShowTips())
         .AddClass("is-resizable", AllowResizing)
         .AddClass("is-tree", IsTree && hasChildren)
         .AddClass("is-incell", inCell)
@@ -250,17 +441,102 @@ public partial class Table<TItem>
         .Build();
 
     /// <summary>
-    /// 获取指定列头样式字符串
+    /// <para lang="zh">获取指定列头样式字符串</para>
+    /// <para lang="en">获取指定列头style字符串</para>
     /// </summary>
-    /// <returns></returns>
-    protected string? GetIconClassString(string fieldName)
+    protected string? GetIconClassString(string fieldName) => CssBuilder.Default("sort-icon")
+        .AddClass(SortIcon, SortName != fieldName || SortOrder == SortOrder.Unset)
+        .AddClass(SortIconAsc, SortName == fieldName && SortOrder == SortOrder.Asc)
+        .AddClass(SortIconDesc, SortName == fieldName && SortOrder == SortOrder.Desc)
+        .Build();
+
+    /// <summary>
+    /// <para lang="zh">获取列工具箱图标的样式字符串</para>
+    /// <para lang="en">Get column toolbox icon style string</para>
+    /// </summary>
+    protected string? GetColumnToolboxIconClassString() => CssBuilder.Default(ColumnToolboxIcon)
+        .Build();
+
+    #region Advanced Sort
+    /// <summary>
+    /// <para lang="zh">获得 高级排序样式</para>
+    /// <para lang="en">Get Advanced Sort Style</para>
+    /// </summary>
+    protected string? AdvancedSortClass => CssBuilder.Default("btn btn-secondary")
+        .AddClass("btn-info", AdvancedSortItems.Count > 0)
+        .Build();
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 是否显示高级排序按钮 默认 false 不显示</para>
+    /// <para lang="en">Gets or sets Whether to show advanced sort button. Default false</para>
+    /// </summary>
+    [Parameter]
+    public bool ShowAdvancedSort { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 高级排序按钮图标</para>
+    /// <para lang="en">Gets or sets Advanced Sort Button Icon</para>
+    /// </summary>
+    [Parameter]
+    public string? AdvancedSortButtonIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 高级排序框的大小 默认 Medium</para>
+    /// <para lang="en">Gets or sets Advanced Sort Dialog Size. Default Medium</para>
+    /// </summary>
+    [Parameter]
+    public Size AdvancedSortDialogSize { get; set; } = Size.Medium;
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 高级排序框是否可以拖拽 默认 false 不可以拖拽</para>
+    /// <para lang="en">Gets or sets Whether advanced sort dialog is draggable. Default false</para>
+    /// </summary>
+    [Parameter]
+    public bool AdvancedSortDialogIsDraggable { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 高级排序框是否显示最大化按钮 默认 false 不显示</para>
+    /// <para lang="en">Gets or sets Whether to show maximize button on advanced sort dialog. Default false</para>
+    /// </summary>
+    [Parameter]
+    public bool AdvancedSortDialogShowMaximizeButton { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 高级排序，默认为 Empty</para>
+    /// <para lang="en">Gets or sets Advanced Sort Items. Default Empty</para>
+    /// </summary>
+    [Parameter]
+    public List<TableSortItem> AdvancedSortItems { get; set; } = [];
+
+    /// <summary>
+    /// <para lang="zh">高级排序按钮点击时调用此方法</para>
+    /// <para lang="en">Method called when advanced sort button is clicked</para>
+    /// </summary>
+    private async Task ShowSortDialog()
     {
-        var order = SortName == fieldName ? SortOrder : SortOrder.Unset;
-        return order switch
+        var result = await DialogService.ShowModal<TableAdvancedSortDialog>(new ResultDialogOption
         {
-            SortOrder.Asc => SortIconAsc,
-            SortOrder.Desc => SortIconDesc,
-            _ => SortIcon
-        };
+            Title = AdvancedSortModalTitle,
+            Size = AdvancedSortDialogSize,
+            IsDraggable = AdvancedSortDialogIsDraggable,
+            ShowMaximizeButton = AdvancedSortDialogShowMaximizeButton,
+            ComponentParameters = new Dictionary<string, object>
+            {
+                [nameof(TableAdvancedSortDialog.Value)] = AdvancedSortItems,
+                [nameof(TableAdvancedSortDialog.ValueChanged)] = EventCallback.Factory.Create<List<TableSortItem>>(this, v => AdvancedSortItems = v),
+                [nameof(TableAdvancedSortDialog.Items)] = Columns.Where(p => p.GetSortable()).Select(p => new SelectedItem(p.GetFieldName(), p.GetDisplayName()))
+            }
+        });
+        if (result == DialogResult.Yes)
+        {
+            await QueryAsync();
+        }
     }
+
+    /// <summary>
+    /// <para lang="zh">获得 <see cref="AdvancedSortItems"/> 中过滤条件</para>
+    /// <para lang="en">Get filter conditions from <see cref="AdvancedSortItems"/></para>
+    /// </summary>
+    protected IEnumerable<string> GetAdvancedSortList() => ShowAdvancedSort ? AdvancedSortItems.Select(p => p.ToString()) : Enumerable.Empty<string>();
+    #endregion
 }

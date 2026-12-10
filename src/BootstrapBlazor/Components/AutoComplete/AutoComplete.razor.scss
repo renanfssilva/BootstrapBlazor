@@ -1,0 +1,40 @@
+﻿@use "../../wwwroot/scss/variables" as *;
+
+.auto-complete {
+    --bb-ac-padding-right: #{$bb-ac-padding-right};
+    --bb-select-append-width: #{$bb-select-append-width};
+    --bb-select-append-color: #{$bb-select-append-color};
+    position: relative;
+
+    .form-control {
+        background-image: none;
+        padding-right: var(--bb-ac-padding-right);
+    }
+
+    .dropdown-menu {
+        top: 100%;
+        width: 100%;
+    }
+
+    .row > & {
+        --bb-select-append-right: calc(var(--bs-gutter-x) * .5);
+
+        > .dropdown-menu {
+            width: calc(100% - var(--bs-gutter-x));
+        }
+    }
+
+    .ac-loading {
+        display: none;
+    }
+
+    &.is-loading {
+        .ac-loading {
+            display: flex;
+        }
+
+        .form-select-append:not(.ac-loading) {
+            display: none;
+        }
+    }
+}

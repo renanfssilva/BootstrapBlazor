@@ -1,180 +1,156 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
-
-using BootstrapBlazor.Shared;
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace UnitTest.Components;
 
 public class TableNumberFilterTest : BootstrapBlazorTestBase
 {
     [Fact]
-    public void Reset_Ok()
+    public async Task OnFilterAsync_Ok()
     {
-        var cut = Context.RenderComponent<NumberFilter<int>>();
-
-        var filter = cut.Instance;
-        cut.InvokeAsync(() => filter.Reset());
-    }
-
-    [Fact]
-    public void GetFilterConditions_Ok()
-    {
-        var cut = Context.RenderComponent<NumberFilter<int?>>();
-
-        var filter = cut.Instance;
-        IEnumerable<FilterKeyValueAction>? condtions = null;
-        cut.InvokeAsync(() => condtions = filter.GetFilterConditions());
-        Assert.Empty(condtions);
-
-        // Set Value
-        var dt = cut.FindComponent<BootstrapInputNumber<int?>>();
-        cut.InvokeAsync(() => dt.Instance.SetValue(10));
-        cut.InvokeAsync(() => condtions = filter.GetFilterConditions());
-        Assert.Single(condtions);
-    }
-
-    [Fact]
-    public void Count_Ok()
-    {
-        var cut = Context.RenderComponent<NumberFilter<int?>>(pb =>
+        var cut = Context.Render<TableColumnFilter>(pb =>
         {
-            pb.Add(a => a.Count, 2);
-        });
-
-        var logic = cut.FindComponent<FilterLogicItem>();
-        Assert.NotNull(logic);
-
-        var conditions = cut.Instance.GetFilterConditions();
-        Assert.Empty(conditions);
-
-        var dt = cut.FindComponent<BootstrapInputNumber<int?>>().Instance;
-        cut.InvokeAsync(() => dt.SetValue(10));
-
-        conditions = cut.Instance.GetFilterConditions();
-        Assert.Single(conditions);
-
-        dt = cut.FindComponents<BootstrapInputNumber<int?>>()[1].Instance;
-        cut.InvokeAsync(() => dt.SetValue(10));
-
-        conditions = cut.Instance.GetFilterConditions();
-        Assert.Equal(2, conditions.Count());
-    }
-
-    [Fact]
-    public void NotNumber_Ok()
-    {
-        var cut = Context.RenderComponent<NumberFilter<string>>(pb =>
-        {
-            pb.Add(a => a.Count, 2);
-        });
-    }
-
-    [Fact]
-    public void Misc_Ok()
-    {
-        var cut = Context.RenderComponent<BootstrapBlazorRoot>(pb =>
-        {
-            pb.AddChildContent<Table<Foo>>(pb =>
-            {
-                pb.Add(a => a.Items, new List<Foo>() { new Foo() });
-                pb.Add(a => a.RenderMode, TableRenderMode.Table);
-                pb.Add(a => a.ShowFilterHeader, true);
-                pb.Add(a => a.TableColumns, new RenderFragment<Foo>(foo => builder =>
-                {
-                    var index = 0;
-                    builder.OpenComponent<TableColumn<Foo, int>>(index++);
-                    builder.AddAttribute(index++, nameof(TableColumn<Foo, int>.Field), foo.Count);
-                    builder.AddAttribute(index++, nameof(TableColumn<Foo, int>.FieldExpression), foo.GenerateValueExpression(nameof(Foo.Count), typeof(int)));
-                    builder.AddAttribute(index++, nameof(TableColumn<Foo, int>.Filterable), true);
-                    builder.CloseComponent();
-                }));
-            });
-        });
-        var filter = cut.FindComponent<NumberFilter<int>>();
-        var input = filter.FindComponent<BootstrapInputNumber<int>>();
-        IEnumerable<FilterKeyValueAction>? condtions = null;
-
-        // Click ToDay Cell
-        cut.InvokeAsync(() =>
-        {
-            input.Instance.SetValue(10);
-        });
-
-        // OnFilterValueChanged
-        var filterButton = cut.FindComponent<FilterButton<FilterAction>>();
-        var logics = filterButton.FindAll(".dropdown-item");
-        Assert.Equal(6, logics.Count);
-        cut.InvokeAsync(() =>
-        {
-            logics[1].Click();
-            condtions = filter.Instance.GetFilterConditions();
-        });
-        Assert.Single(condtions);
-        Assert.Equal(10, condtions!.First().FieldValue);
-        Assert.Equal(FilterAction.LessThanOrEqual, condtions!.First().FilterAction);
-
-        // OnClearFilter
-        cut.InvokeAsync(() =>
-        {
-            filterButton.Find(".fa-ban").Click();
-            condtions = filter.Instance.GetFilterConditions();
-        });
-        Assert.Single(condtions);
-        Assert.Equal(0, condtions!.First().FieldValue);
-        Assert.Equal(FilterAction.GreaterThanOrEqual, condtions!.First().FilterAction);
-    }
-
-    [Fact]
-    public void NotNumberType_OnFilterValueChanged()
-    {
-        var cut = Context.RenderComponent<TableFilter>(pb =>
-        {
-            var foo = new Foo();
-            var column = new TableColumn<Foo, string>();
-            column.SetParametersAsync(ParameterView.FromDictionary(new Dictionary<string, object?>()
-            {
-                [nameof(TableColumn<Foo, string>.Field)] = foo.Name,
-                [nameof(TableColumn<Foo, string>.FieldExpression)] = foo.GenerateValueExpression(),
-                [nameof(TableColumn<Foo, string>.FilterTemplate)] = new RenderFragment(builder =>
-                {
-                    builder.OpenComponent<NumberFilter<string>>(0);
-                    builder.CloseComponent();
-                })
-            }));
+            pb.Add(a => a.Table, new MockTable());
+            pb.Add(a => a.Column, new MockColumn());
             pb.Add(a => a.IsHeaderRow, true);
-            pb.Add(a => a.Column, column);
         });
 
-        // InHeaderRow 非数字类型过滤器测试
-        var input = cut.FindComponent<BootstrapInput<string>>().Instance;
-        cut.InvokeAsync(() => input.SetValue("10"));
+        var input = cut.Find("[type=\"number\"]");
+        await cut.InvokeAsync(() => input.Change("1"));
+
+        var action = cut.Find(".dropdown-item");
+        await cut.InvokeAsync(() => action.Click());
+
+        // check filter
+        var filter = cut.Instance;
+        var conditions = filter.FilterAction.GetFilterConditions();
+        Assert.Single(conditions.Filters);
+
+        // trigger onclear
+        var clear = cut.Find(".btn-ban");
+        await cut.InvokeAsync(() => clear.Click());
+
+        // check filter
+        conditions = filter.FilterAction.GetFilterConditions();
+        Assert.Empty(conditions.Filters);
     }
 
     [Fact]
-    public async Task SetFilterConditions_Ok()
+    public async Task FilterAction_Ok()
     {
-        var cut = Context.RenderComponent<NumberFilter<int?>>();
+        var cut = Context.Render<NumberFilter<double?>>(pb =>
+        {
+            pb.Add(a => a.IsHeaderRow, true);
+        });
+
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.IsHeaderRow, false);
+        });
         var filter = cut.Instance;
+
+        var newConditions = new FilterKeyValueAction()
+        {
+            Filters =
+            [
+                new FilterKeyValueAction() { FieldValue = 0.1d },
+                new FilterKeyValueAction() { FieldValue = 0.2d }
+            ]
+        };
+        await cut.InvokeAsync(() => filter.SetFilterConditionsAsync(newConditions));
         var conditions = filter.GetFilterConditions();
-        Assert.Empty(conditions);
+        Assert.Equal(2, conditions.Filters.Count);
 
-        var newConditions = new List<FilterKeyValueAction>
-        {
-            new FilterKeyValueAction() { FieldValue = 1 },
-            new FilterKeyValueAction() { FieldValue = 2 }
-        };
-        await filter.SetFilterConditionsAsync(newConditions);
+        await cut.InvokeAsync(() => filter.Reset());
         conditions = filter.GetFilterConditions();
-        Assert.Equal(2, conditions.Count());
+        Assert.Empty(conditions.Filters);
 
-        newConditions = new List<FilterKeyValueAction>
+        // Improve test coverage
+        newConditions = new FilterKeyValueAction()
         {
-            new FilterKeyValueAction() { FieldValue = null },
-            new FilterKeyValueAction() { FieldValue = null }
+            Filters =
+            [
+                new FilterKeyValueAction() { FieldValue = null },
+                new FilterKeyValueAction() { FieldValue = null }
+            ]
         };
-        await filter.SetFilterConditionsAsync(newConditions);
+        await cut.InvokeAsync(() => filter.SetFilterConditionsAsync(newConditions));
         conditions = filter.GetFilterConditions();
-        Assert.Empty(conditions);
+        Assert.Empty(conditions.Filters);
+
+        foreach (var action in new[] { FilterAction.IsNull, FilterAction.IsNotNull })
+        {
+            newConditions = new FilterKeyValueAction()
+            {
+                Filters =
+                [
+                    new FilterKeyValueAction() { FilterAction = action }
+                ]
+            };
+            await cut.InvokeAsync(() => filter.SetFilterConditionsAsync(newConditions));
+            conditions = filter.GetFilterConditions();
+            Assert.Single(conditions.Filters);
+            Assert.Equal(action, conditions.Filters[0].FilterAction);
+            Assert.Null(conditions.Filters[0].FieldValue);
+        }
+
+        foreach (var action in new[] { FilterAction.IsNull, FilterAction.IsNotNull })
+        {
+            newConditions = new FilterKeyValueAction()
+            {
+                FilterLogic = FilterLogic.Or,
+                Filters =
+                [
+                    new FilterKeyValueAction() { FieldValue = 0.1d },
+                    new FilterKeyValueAction() { FilterAction = action }
+                ]
+            };
+            await cut.InvokeAsync(() => filter.SetFilterConditionsAsync(newConditions));
+            conditions = filter.GetFilterConditions();
+            Assert.Equal(2, conditions.Filters.Count);
+            Assert.Equal(FilterAction.Equal, conditions.Filters[0].FilterAction);
+            Assert.Equal(action, conditions.Filters[1].FilterAction);
+            Assert.Null(conditions.Filters[1].FieldValue);
+            Assert.Equal(FilterLogic.Or, conditions.FilterLogic);
+        }
+
+        newConditions = new FilterKeyValueAction()
+        {
+            Filters =
+            [
+                new FilterKeyValueAction() { FieldValue = true },
+                new FilterKeyValueAction() { FieldValue = false }
+            ]
+        };
+        await cut.InvokeAsync(() => filter.SetFilterConditionsAsync(newConditions));
+        conditions = filter.GetFilterConditions();
+        Assert.Empty(conditions.Filters);
+
+        newConditions = new FilterKeyValueAction() { FieldValue = "1" };
+        await cut.InvokeAsync(() => filter.SetFilterConditionsAsync(newConditions));
+        conditions = filter.GetFilterConditions();
+        Assert.Empty(conditions.Filters);
+    }
+
+    class MockTable : ITable
+    {
+        public Dictionary<string, IFilterAction> Filters { get; set; } = [];
+
+        public Func<Task>? OnFilterAsync { get; set; }
+
+        public List<ITableColumn> Columns => [];
+
+        public List<ITableColumn> GetVisibleColumns() => Columns;
+    }
+
+    class MockColumn : TableColumn<Foo, double?>
+    {
+        public MockColumn()
+        {
+            PropertyType = typeof(double?);
+            FieldName = "Double";
+        }
     }
 }

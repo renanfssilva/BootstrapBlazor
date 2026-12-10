@@ -1,24 +1,28 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using System.ComponentModel;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 逻辑运算符
+/// <para lang="zh">逻辑运算符</para>
+/// <para lang="en">Logical operators</para>
 /// </summary>
 public enum FilterLogic
 {
     /// <summary>
-    /// 并且
+    /// <para lang="zh">并且</para>
+    /// <para lang="en">And</para>
     /// </summary>
     [Description("并且")]
     And,
 
     /// <summary>
-    /// 或者
+    /// <para lang="zh">或者</para>
+    /// <para lang="en">Or</para>
     /// </summary>
     [Description("或者")]
     Or

@@ -1,41 +1,51 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Routing;
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
+using System.Reflection;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 
+/// <para lang="zh">BootstrapBlazorAuthorizeView 组件</para>
+/// <para lang="en">BootstrapBlazorAuthorizeView Component</para>
 /// </summary>
 public class BootstrapBlazorAuthorizeView : ComponentBase
 {
+    private static readonly ConcurrentDictionary<Type, QueryParameterMapping[]> _queryParameterMappings = [];
+
     /// <summary>
-    /// 获得/设置 路由关联上下文
+    /// <para lang="zh">获得/设置 与路由关联的类型，默认为 null</para>
+    /// <para lang="en">Gets or sets the type associated with the route. Default is null</para>
     /// </summary>
     [Parameter]
     [NotNull]
+    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)]
     public Type? Type { get; set; }
 
     /// <summary>
-    /// 获得/设置 路由关联上下文
+    /// <para lang="zh">获得/设置 与路由关联的参数，默认为 null</para>
+    /// <para lang="en">Gets or sets the parameters associated with the route. Default is null</para>
     /// </summary>
     [Parameter]
     public IReadOnlyDictionary<string, object>? Parameters { get; set; }
 
     /// <summary>
-    /// 获得/设置 NotAuthorized 模板
+    /// <para lang="zh">获得/设置 用户未授权时显示的模板，默认为 null</para>
+    /// <para lang="en">Gets or sets the template to display when the user is not authorized. Default is null</para>
     /// </summary>
     [Parameter]
     public RenderFragment? NotAuthorized { get; set; }
 
     /// <summary>
-    /// The resource to which access is being controlled.
+    /// <para lang="zh">获得/设置 访问控制的资源，默认为 null</para>
+    /// <para lang="en">Gets or sets the resource to which access is being controlled. Default is null</para>
     /// </summary>
     [Parameter]
     public object? Resource { get; set; }
@@ -44,36 +54,28 @@ public class BootstrapBlazorAuthorizeView : ComponentBase
     private Task<AuthenticationState>? AuthenticationState { get; set; }
 
     [Inject]
-    private IAuthorizationPolicyProvider? AuthorizationPolicyProvider { get; set; }
-
-    [Inject]
-    private IAuthorizationService? AuthorizationService { get; set; }
-
-#if NET6_0_OR_GREATER
-    [Inject]
     [NotNull]
     private NavigationManager? NavigationManager { get; set; }
-#endif
+
+    [Inject, NotNull]
+    private IServiceProvider? ServiceProvider { get; set; }
 
     private bool Authorized { get; set; }
 
     /// <summary>
-    /// OnInitializedAsync 方法
+    /// <inheritdoc/>
     /// </summary>
-    /// <returns></returns>
     protected override async Task OnInitializedAsync()
     {
-        Authorized = Type == null
-            || await Type.IsAuthorizedAsync(AuthenticationState, AuthorizationPolicyProvider, AuthorizationService, Resource);
+        Authorized = Type == null || await Type.IsAuthorizedAsync(ServiceProvider, AuthenticationState, Resource);
     }
 
     /// <summary>
-    /// BuildRenderTree 方法
+    /// <inheritdoc/>
     /// </summary>
-    /// <param name="builder"></param>
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
-        // 判断是否开启权限
+        // Check if authorization is enabled
         if (Authorized && Type != null)
         {
             var index = 0;
@@ -82,30 +84,84 @@ public class BootstrapBlazorAuthorizeView : ComponentBase
             {
                 builder.AddAttribute(index++, kv.Key, kv.Value);
             }
-#if NET6_0_OR_GREATER
-            BuildQueryParameters();
-#endif
+            BuildQueryParameters(builder, Type, ref index);
             builder.CloseComponent();
         }
         else
         {
             builder.AddContent(0, NotAuthorized);
         }
-
-#if NET6_0_OR_GREATER
-        void BuildQueryParameters()
-        {
-            var queryParameterSupplier = QueryParameterValueSupplier.ForType(Type);
-            if (queryParameterSupplier is not null)
-            {
-                // Since this component does accept some parameters from query, we must supply values for all of them,
-                // even if the querystring in the URI is empty. So don't skip the following logic.
-                var url = NavigationManager.Uri;
-                var queryStartPos = url.IndexOf('?');
-                var query = queryStartPos < 0 ? default : url.AsMemory(queryStartPos);
-                queryParameterSupplier.RenderParametersFromQueryString(builder, query);
-            }
-        }
-#endif
     }
+
+    private void BuildQueryParameters(
+        RenderTreeBuilder builder,
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type componentType,
+        ref int sequence)
+    {
+        var mappings = _queryParameterMappings.GetOrAdd(componentType, CreateQueryParameterMappings);
+        if (mappings.Length == 0)
+        {
+            return;
+        }
+
+        var query = QueryHelper.ParseQuery(NavigationManager.ToAbsoluteUri(NavigationManager.Uri).Query);
+        foreach (var mapping in mappings)
+        {
+            query.TryGetValue(mapping.QueryParameterName, out var values);
+
+            object? value;
+            if (mapping.IsArray)
+            {
+                value = mapping.Parser.ParseMultiple(values, mapping.ComponentParameterName);
+            }
+            else
+            {
+                value = values.Count == 0
+                    ? null
+                    : mapping.Parser.Parse(values[values.Count - 1].AsSpan(), mapping.ComponentParameterName);
+            }
+
+            builder.AddAttribute(sequence++, mapping.ComponentParameterName, value);
+        }
+    }
+
+    private static QueryParameterMapping[] CreateQueryParameterMappings(
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type componentType)
+    {
+        var mappings = new List<QueryParameterMapping>();
+        var queryParameterNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var property in componentType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (!property.IsDefined(typeof(ParameterAttribute)) ||
+                property.GetCustomAttribute<SupplyParameterFromQueryAttribute>() is not { } attribute)
+            {
+                continue;
+            }
+
+            var queryParameterName = string.IsNullOrEmpty(attribute.Name) ? property.Name : attribute.Name;
+            if (!queryParameterNames.Add(queryParameterName))
+            {
+                throw new InvalidOperationException(
+                    $"The component '{componentType}' declares more than one mapping for the query parameter '{queryParameterName}'.");
+            }
+
+            var isArray = property.PropertyType.IsArray;
+            var targetType = isArray ? property.PropertyType.GetElementType()! : property.PropertyType;
+            if (!RouteValueConverter.TryGet(targetType, out var parser))
+            {
+                throw new NotSupportedException($"Querystring values cannot be parsed as type '{property.PropertyType}'.");
+            }
+
+            mappings.Add(new(property.Name, queryParameterName, parser, isArray));
+        }
+
+        return [.. mappings];
+    }
+
+    private sealed record QueryParameterMapping(
+        string ComponentParameterName,
+        string QueryParameterName,
+        RouteValueConverter Parser,
+        bool IsArray);
 }

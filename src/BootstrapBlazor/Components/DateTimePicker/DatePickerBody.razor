@@ -1,53 +1,34 @@
-﻿@namespace BootstrapBlazor.Components
+@namespace BootstrapBlazor.Components
 @inherits BootstrapComponentBase
 
-<div @attributes="@AdditionalAttributes" class="@ClassName">
-    <div class="picker-panel-body-wrapper">
-        @if (ShowSidebar)
-        {
-            <div class="picker-panel-sidebar">
-                <div class="sidebar-item">
-                    <DatePickerCell Value="@DateTime.Today" Text="@Today" OnClick="@(async d => await OnClickShortLink(d))" />
-                </div>
-                <div class="sidebar-item">
-                    <DatePickerCell Value="@DateTime.Today.AddDays(-1)" Text="@Yesterday" OnClick="@(async d => await OnClickShortLink(d))" />
-                </div>
-                <div class="sidebar-item">
-                    <DatePickerCell Value="@DateTime.Today.AddDays(-7)" Text="@Weekago" OnClick="@(async d => await OnClickShortLink(d))" />
-                </div>
-            </div>
-        }
-        <div class="picker-panel-body">
-            <div class="@DateTimeViewClassName">
-                <span class="date-picker-editor-wrap">
-                    <input type="text" autocomplete="off" readonly placeholder="@DatePlaceHolder" class="input-inner form-control" value="@DateValueString">
-                </span>
-                <span class="date-picker-editor-wrap">
-                    <input type="text" autocomplete="off" readonly placeholder="@TimePlaceHolder" class="input-inner form-control" value="@TimeValueString" @onclick="@OnClickTimeInput">
-                    <TimePickerBody @bind-Value="CurrentTime" OnClose="@OnTimePickerClose" OnConfirm="@OnTimePickerClose" />
-                </span>
-            </div>
-            <div class="date-picker-header">
+<div @attributes="@AdditionalAttributes" class="@ClassString">
+    <div class="@WrapperClassString">
+        <div class="picker-panel-date">
+            <div class="picker-panel-header">
                 @if (ShowLeftButtons)
                 {
                     <button type="button" aria-label="@AiraPrevYearLabel" class="picker-panel-icon-btn" @onclick="@OnClickPrevYear">
-                        <i class="fa fa-angle-double-left"></i>
+                        <i class="@PreviousYearIcon"></i>
                     </button>
                     <button type="button" aria-label="@AiraPrevMonthLabel" class="@PrevMonthClassName" @onclick="@OnClickPrevMonth">
-                        <i class="fa fa-angle-left"></i>
+                        <i class="@PreviousMonthIcon"></i>
                     </button>
                 }
-                <div class="d-flex align-items-center justify-content-center flex-fill">
-                    <DynamicElement TagName="span" role="button" class="date-picker-header-label" TriggerClick="@(Ranger == null)" OnClick="@(() => SwitchView(DatePickerViewMode.Year))">@YearString</DynamicElement>
-                    <DynamicElement TagName="span" role="button" class="@CurrentMonthViewClassName" TriggerClick="@(Ranger == null)" OnClick="@(() => SwitchView(DatePickerViewMode.Month))">@MonthString</DynamicElement>
+                <div class="@HeaderLabelString">
+                    <span role="button" class="picker-panel-header-label" @onclick="() => SwitchView(DatePickerViewMode.Year)">@YearString</span>
+                    <span role="button" class="@CurrentMonthViewClassName" @onclick="() => SwitchView(DatePickerViewMode.Month)">@MonthString</span>
+                    @if (IsDateTimeMode && PickTimeMode == PickTimeMode.Clock)
+                    {
+                        <span role="button" class="picker-panel-header-label" @onclick="SwitchTimeView">@CurrentTime.ToString(TimeFormat)</span>
+                    }
                 </div>
                 @if (ShowRightButtons)
                 {
                     <button type="button" aria-label="@AiraNextMonthLabel" class="@NextMonthClassName" @onclick="@OnClickNextMonth">
-                        <i class="fa fa-angle-right"></i>
+                        <i class="@NextMonthIcon"></i>
                     </button>
                     <button type="button" aria-label="@AiraNextYearLabel" class="picker-panel-icon-btn" @onclick="@OnClickNextYear">
-                        <i class="fa fa-angle-double-right"></i>
+                        <i class="@NextYearIcon"></i>
                     </button>
                 }
             </div>
@@ -60,29 +41,43 @@
                                 <th>@w</th>
                             }
                         </tr>
-                        @for (var week = StartDate; week < EndDate; week = week.GetSafeDayDateTime(7))
+                        @for (var week = StartDate; week < EndDate; week = GetSafeDayDateTime(week, 7))
                         {
                             <tr class="date-table-row">
                                 @for (var index = 0; index < 7; index++)
                                 {
-                                    var day = week.GetSafeDayDateTime(index);
+                                    var day = GetSafeDayDateTime(week, index);
                                     var text = GetDayText(day.Day);
-                                    var isOverflow = week.IsDayOverflow(index);
+                                    var isOverflow = IsDayOverflow(week, index);
                                     <td class="@GetDayClass(day, isOverflow)">
-                                        <div>
-                                            @if (isOverflow)
-                                            {
-                                                <span class="cell"> - </span>
-                                            }
-                                            else if (IsDisabled(day))
-                                            {
-                                                <span class="cell">@text</span>
-                                            }
-                                            else
-                                            {
-                                                <DatePickerCell Value="@week.GetSafeDayDateTime(index)" Text="@text" OnClick="@(async d => await OnClickDateTime(d))" />
-                                            }
-                                        </div>
+                                        @if (isOverflow)
+                                        {
+                                            <span class="cell"> - </span>
+                                        }
+                                        else if (IsDisabled(day))
+                                        {
+                                            <span class="cell">
+                                                @if (ShowLunar)
+                                                {
+                                                    <span>@text</span>
+                                                    <span class="bb-picker-body-lunar-text">@GetLunarText(day)</span>
+                                                }
+                                                else if (DayDisabledTemplate != null)
+                                                {
+                                                    @DayDisabledTemplate(day)
+                                                }
+                                                else
+                                                {
+                                                    @text
+                                                }
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <DatePickerCell Value="@GetSafeDayDateTime(week, index)" Text="@text" OnClick="d => OnClickDateTime(d)" Template="DayTemplate!"
+                                                            ShowLunar="ShowLunar" ShowSolarTerm="ShowSolarTerm" ShowFestivals="ShowFestivals" ShowHolidays="ShowHolidays">
+                                            </DatePickerCell>
+                                        }
                                     </td>
                                 }
                             </tr>
@@ -97,19 +92,15 @@
                                 @for (var index = 0; index < 4; index++)
                                 {
                                     var year = index + row * 4;
-                                    var isOverflow = CurrentDate.IsYearOverflow(year - (CurrentDate.Year % 20));
+                                    var isOverflow = IsYearOverflow(CurrentDate, year - (CurrentDate.Year % 20));
                                     <td class="@GetYearClassName(year, isOverflow)">
                                         @if (isOverflow)
                                         {
-                                            <div>
-                                                <span class="cell"> - </span>
-                                            </div>
+                                            <span class="cell"> - </span>
                                         }
                                         else
                                         {
-                                            <div>
-                                                <DatePickerCell Value="@GetYear(year)" Text="@GetYearText(year)" OnClick="d => SwitchView(DatePickerViewMode.Month, d)" />
-                                            </div>
+                                            <DatePickerCell Value="@GetYear(year)" Text="@GetYearText(year)" OnClick="d => SwitchView(DatePickerViewMode.Month, d)" />
                                         }
                                     </td>
                                 }
@@ -126,9 +117,7 @@
                                 {
                                     var month = index + row * 4 + 1;
                                     <td class="@GetMonthClassName(month)">
-                                        <div>
-                                            <DatePickerCell Value="@GetMonth(month)" Text="@GetMonthText(month)" OnClick="d => SwitchView(ViewMode == DatePickerViewMode.Date ? DatePickerViewMode.Date : DatePickerViewMode.DateTime, d)" />
-                                        </div>
+                                        <DatePickerCell Value="@GetMonth(month)" Text="@GetMonthText(month)" OnClick="d => SwitchView(ViewMode == DatePickerViewMode.Date ? DatePickerViewMode.Date : DatePickerViewMode.DateTime, d)" />
                                     </td>
                                 }
                             </tr>
@@ -137,27 +126,52 @@
                 </table>
             </div>
         </div>
+        @if (ViewMode == DatePickerViewMode.DateTime && PickTimeMode == PickTimeMode.Clock)
+        {
+            <CascadingValue Value="TimePickerOption" IsFixed="true">
+                @ChildContent
+            </CascadingValue>
+            <CascadingValue Value="this" IsFixed="true">
+                <ClockPicker @ref="TimePickerPanel" class="clock-panel-body"
+                             Value="CurrentTime" OnValueChanged="OnTimeChanged"
+                             ShowClockScale="TimePickerOption.ShowClockScale" IsAutoSwitch="TimePickerOption.IsAutoSwitch"
+                             ShowMinute="TimePickerOption.ShowMinute" ShowSecond="TimePickerOption.ShowSecond">
+                </ClockPicker>
+            </CascadingValue>
+        }
     </div>
+    @if (IsDateTimeMode && PickTimeMode == PickTimeMode.Dropdown)
+    {
+        <div class="@TimePickerClassString">
+            <span>@TimePlaceHolder</span>
+            <input type="text" autocomplete="off" readonly class="form-control"
+                   value="@CurrentTime.ToString(TimeFormat)"
+                   @onclick="@OnShowTimePicker" />
+            <TimePicker Value="CurrentTime" HasSeconds="HasSeconds"
+                        ShowRequired="false" ShowLabel="false" SkipValidate="true"
+                        OnClose="OnCloseTime" OnConfirm="OnConfirmTime"></TimePicker>
+        </div>
+    }
     @if (ShowFooter)
     {
         <div class="picker-panel-footer">
             <div class="flex-fill">
-                @if (AllowNull)
+                @if (ShowClearButton)
                 {
-                    <button type="button" class="btn picker-panel-link-btn is-confirm" @onclick="@ClickClearButton">
+                    <Button class="picker-panel-link-btn is-confirm" Color="Color.None" OnClickWithoutRender="@ClickClearButton">
                         <span>@ClearButtonText</span>
-                    </button>
+                    </Button>
                 }
             </div>
-            @if (MinValue == null && MaxValue == null)
+            @if (!IsDisabled(DateTime.Today))
             {
-                <button type="button" class="btn picker-panel-link-btn is-now" @onclick="@ClickNowButton">
+                <Button class="picker-panel-link-btn is-now" Color="Color.None" OnClickWithoutRender="@ClickNowButton">
                     <span>@NowButtonText</span>
-                </button>
+                </Button>
             }
-            <button type="button" class="btn picker-panel-link-btn is-confirm" @onclick="@ClickConfirmButton">
+            <Button class="picker-panel-link-btn is-confirm" Color="Color.None" OnClickWithoutRender="@ClickConfirmButton">
                 <span>@ConfirmButtonText</span>
-            </button>
+            </Button>
         </div>
     }
 </div>

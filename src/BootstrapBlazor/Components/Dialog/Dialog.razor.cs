@@ -1,69 +1,102 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// Dialog 对话框组件
+/// <para lang="zh">Dialog 组件</para>
+/// <para lang="en">Dialog component</para>
 /// </summary>
 public partial class Dialog : IDisposable
 {
-    /// <summary>
-    /// 获得/设置 Modal 容器组件实例
-    /// </summary>
-    [NotNull]
-    private Modal? ModalContainer { get; set; }
-
-    /// <summary>
-    /// 获得/设置 弹出对话框实例集合
-    /// </summary>
-    private List<Dictionary<string, object>> DialogParameters { get; } = new();
-
-    private bool IsKeyboard { get; set; }
-
-    /// <summary>
-    /// DialogServices 服务实例
-    /// </summary>
     [Inject]
     [NotNull]
     private DialogService? DialogService { get; set; }
 
-    private bool IsShowDialog { get; set; }
+    [NotNull]
+    private Modal? _modal = null;
+    private Func<Task>? _onShownAsync = null;
+    private Func<Task>? _onCloseAsync = null;
+    private Func<Task<bool>>? _onClosingAsync = null;
+
+    private readonly Dictionary<Dictionary<string, object>, (bool IsKeyboard, bool IsBackdrop, Func<Task>? OnCloseCallback)> DialogParameters = [];
+    private Dictionary<string, object>? _currentParameter;
+    private bool _isKeyboard = false;
+    private bool _isBackdrop = false;
+    private bool? _isFade = null;
+
+    private string? ClassString => CssBuilder.Default()
+        .AddClass("modal-multiple", DialogParameters.Count > 1)
+        .AddClass("show", DialogParameters.Count > 0)
+        .Build();
 
     /// <summary>
-    /// OnInitialized 方法
+    /// <inheritdoc/>
     /// </summary>
     protected override void OnInitialized()
     {
         base.OnInitialized();
 
-        // 注册 Dialog 弹窗事件
+        // Register Dialog popup event
         DialogService.Register(this, Show);
     }
 
     /// <summary>
-    /// OnAfterRenderAsync 方法
+    /// <inheritdoc/>
     /// </summary>
     /// <param name="firstRender"></param>
-    /// <returns></returns>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
 
-        if (IsShowDialog)
+        if (_currentParameter != null)
         {
-            IsShowDialog = false;
-            await ModalContainer.Show();
+            await _modal.Show();
         }
     }
 
-    private Task Show(DialogOption option)
+    private async Task Show(DialogOption option)
     {
-        IsKeyboard = option.IsKeyboard;
-        option.Dialog = ModalContainer;
-        var parameters = option.ToAttributes();
+        _onShownAsync = async () =>
+        {
+            if (option.OnShownAsync != null)
+            {
+                await option.OnShownAsync();
+            }
+        };
 
+        _onCloseAsync = async () =>
+        {
+            // Remove current DialogParameter
+            if (_currentParameter != null)
+            {
+                DialogParameters.Remove(_currentParameter, out var v);
+                if (v.OnCloseCallback != null)
+                {
+                    await v.OnCloseCallback();
+                }
+
+                // Support for multiple dialogs
+                var p = DialogParameters.LastOrDefault();
+                _currentParameter = p.Key;
+                _isKeyboard = p.Value.IsKeyboard;
+                _isBackdrop = p.Value.IsBackdrop;
+
+                StateHasChanged();
+            }
+        };
+
+        _onClosingAsync = option.OnClosingAsync;
+
+        _isKeyboard = option.IsKeyboard;
+        _isBackdrop = option.IsBackdrop;
+        _isFade = option.IsFade;
+
+        option.Modal = _modal;
+
+        var parameters = option.ToAttributes();
         var content = option.BodyTemplate ?? option.Component?.Render();
         if (content != null)
         {
@@ -73,6 +106,11 @@ public partial class Dialog : IDisposable
         if (option.HeaderTemplate != null)
         {
             parameters.Add(nameof(ModalDialog.HeaderTemplate), option.HeaderTemplate);
+        }
+
+        if (option.HeaderToolbarTemplate != null)
+        {
+            parameters.Add(nameof(ModalDialog.HeaderToolbarTemplate), option.HeaderToolbarTemplate);
         }
 
         if (option.FooterTemplate != null)
@@ -94,50 +132,53 @@ public partial class Dialog : IDisposable
         {
             parameters.Add(nameof(ModalDialog.CloseButtonText), option.CloseButtonText);
         }
+        if (option.CloseButtonIcon != null)
+        {
+            parameters.Add(nameof(ModalDialog.CloseButtonIcon), option.CloseButtonIcon);
+        }
 
         if (option.SaveButtonText != null)
         {
             parameters.Add(nameof(ModalDialog.SaveButtonText), option.SaveButtonText);
         }
-
-        parameters.Add(nameof(ModalDialog.OnClose), new Func<Task>(async () =>
+        if (option.SaveButtonIcon != null)
         {
-            // 回调 OnClose 方法
-            // 移除当前对话框
-            if (option.OnCloseAsync != null)
-            {
-                await option.OnCloseAsync();
-            }
-            DialogParameters.Remove(parameters);
-
-            // 支持多级弹窗
-            await ModalContainer.CloseOrPopDialog();
-            StateHasChanged();
-        }));
-
-        DialogParameters.Add(parameters);
-        if (DialogParameters.Count == 1)
-        {
-            IsShowDialog = true;
+            parameters.Add(nameof(ModalDialog.SaveButtonIcon), option.SaveButtonIcon);
         }
-        StateHasChanged();
-        return Task.CompletedTask;
+
+        if (option is ResultDialogOption resultOption)
+        {
+            parameters.Add(nameof(ModalDialog.ResultTask), resultOption.ResultTask);
+            if (resultOption.GetDialog != null)
+            {
+                parameters.Add(nameof(ModalDialog.GetResultDialog), resultOption.GetDialog);
+            }
+        }
+
+        // Save current Dialog parameters
+        _currentParameter = parameters;
+
+        // Add ModalDialog to the container
+        DialogParameters.Add(parameters, (_isKeyboard, _isBackdrop, option.OnCloseAsync));
+        await InvokeAsync(StateHasChanged);
     }
 
-    private RenderFragment RenderDialog(IEnumerable<KeyValuePair<string, object>> parameter) => builder =>
+    private static RenderFragment RenderDialog(int index, Dictionary<string, object> parameter) => builder =>
     {
-        builder.OpenComponent<ModalDialog>(0);
-        builder.AddMultipleAttributes(1, parameter);
-        builder.AddComponentReferenceCapture(2, dialog =>
+        if (index > 0)
         {
-            var modal = (ModalDialog)dialog;
-            ModalContainer.ShowDialog(modal);
-        });
+            parameter[nameof(ModalDialog.IsScrolling)] = true;
+        }
+
+        builder.OpenComponent<ModalDialog>(100 + index);
+        builder.AddMultipleAttributes(101 + index, parameter);
+        builder.SetKey(parameter);
         builder.CloseComponent();
     };
 
     /// <summary>
-    /// Dispose 方法
+    /// <para lang="zh">Dispose method</para>
+    /// <para lang="en">Dispose method</para>
     /// </summary>
     /// <param name="disposing"></param>
     protected virtual void Dispose(bool disposing)
@@ -149,7 +190,7 @@ public partial class Dialog : IDisposable
     }
 
     /// <summary>
-    /// Dispose 方法
+    /// <inheritdoc/>
     /// </summary>
     public void Dispose()
     {

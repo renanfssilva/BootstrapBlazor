@@ -1,39 +1,96 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
+
+using Microsoft.Extensions.Logging;
 
 namespace BootstrapBlazor.Components;
 
-internal class DefaultDispatchService<TEntry> : IDispatchService<TEntry>
+sealed class DefaultDispatchService<TEntry>(ILogger<DefaultDispatchService<TEntry>> logger) : IDispatchService<TEntry>
 {
-    public void Dispatch(DispatchEntry<TEntry> payload)
+    private readonly List<Subscription> _cache = new(50);
+
+#if NET9_0_OR_GREATER
+    private readonly Lock _locker = new();
+#else
+    private readonly object _locker = new();
+#endif
+
+    public async Task DispatchAsync(DispatchEntry<TEntry> entry, CancellationToken cancellationToken = default)
     {
-        lock (locker)
+        cancellationToken.ThrowIfCancellationRequested();
+
+        Subscription[] subscriptions;
+        lock (_locker)
         {
-            Cache.ForEach(cb =>
+            subscriptions = _cache.ToArray();
+        }
+
+        foreach (var subscription in subscriptions)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
             {
-                cb(payload);
-            });
+                Task callbackTask;
+                lock (_locker)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (!_cache.Contains(subscription))
+                    {
+                        continue;
+                    }
+
+                    // Coordinate callback startup with unsubscription.
+                    callbackTask = subscription.Callback(entry);
+                }
+
+                await callbackTask.WaitAsync(cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                logger.LogError(ex, "A dispatch subscriber failed for entry type {EntryType}.", typeof(TEntry));
+            }
         }
     }
 
-    public void Subscribe(Func<DispatchEntry<TEntry>, Task> callback)
+    public Task SubscribeAsync(Func<DispatchEntry<TEntry>, Task> callback, CancellationToken cancellationToken = default)
     {
-        lock (locker)
+        if (cancellationToken.IsCancellationRequested)
         {
-            Cache.Add(callback);
+            return Task.FromCanceled(cancellationToken);
         }
+
+        lock (_locker)
+        {
+            _cache.Add(new Subscription(callback));
+        }
+
+        return Task.CompletedTask;
     }
 
-    public void UnSubscribe(Func<DispatchEntry<TEntry>, Task> callback)
+    public Task UnSubscribeAsync(Func<DispatchEntry<TEntry>, Task> callback, CancellationToken cancellationToken = default)
     {
-        lock (locker)
+        if (cancellationToken.IsCancellationRequested)
         {
-            Cache.Remove(callback);
+            return Task.FromCanceled(cancellationToken);
         }
+
+        lock (_locker)
+        {
+            var index = _cache.FindIndex(subscription => subscription.Callback == callback);
+            if (index >= 0)
+            {
+                _cache.RemoveAt(index);
+            }
+        }
+
+        return Task.CompletedTask;
     }
 
-    private List<Func<DispatchEntry<TEntry>, Task>> Cache { get; } = new(50);
-
-    private readonly object locker = new();
+    private sealed class Subscription(Func<DispatchEntry<TEntry>, Task> callback)
+    {
+        public Func<DispatchEntry<TEntry>, Task> Callback { get; } = callback;
+    }
 }

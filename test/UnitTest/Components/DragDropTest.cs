@@ -1,6 +1,7 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace UnitTest.Components;
 
@@ -9,22 +10,22 @@ public class DragDropTest : BootstrapBlazorTestBase
     [Fact]
     public void Drag_Ok()
     {
-        var cut = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "1", "2" });
+            pb.Add(a => a.Items, ["1", "2"]);
             pb.Add(a => a.MaxItems, 3);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
         });
         cut.Contains("bb-dd-dropzone");
-        cut.SetParametersAndRender(pb => pb.Add(a => a.ChildContent, (RenderFragment<string>?)null));
+        cut.Render(pb => pb.Add(a => a.ChildContent, (RenderFragment<string>?)null));
     }
 
     [Fact]
     public void ItemWrapperClass_Ok()
     {
-        var cut = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "1", "2" });
+            pb.Add(a => a.Items, ["1", "2"]);
             pb.Add(a => a.ItemWrapperClass, v => "test-ItemWrapperClass");
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
         });
@@ -34,9 +35,9 @@ public class DragDropTest : BootstrapBlazorTestBase
     [Fact]
     public void DragOver_Ok()
     {
-        var cut = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "1", "2" });
+            pb.Add(a => a.Items, ["1", "2"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
         });
         var div = cut.Find(".bb-dd-dropzone");
@@ -46,9 +47,9 @@ public class DragDropTest : BootstrapBlazorTestBase
     [Fact]
     public void DragEnter_Ok()
     {
-        var cut = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "1", "2" });
+            pb.Add(a => a.Items, ["1", "2"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
         });
         var div = cut.Find(".bb-dd-dropzone");
@@ -58,9 +59,9 @@ public class DragDropTest : BootstrapBlazorTestBase
     [Fact]
     public void Drop_Ok()
     {
-        var cut = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "1", "2" });
+            pb.Add(a => a.Items, ["1", "2"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
         });
         var div = cut.Find(".bb-dd-dropzone");
@@ -70,9 +71,9 @@ public class DragDropTest : BootstrapBlazorTestBase
     [Fact]
     public void SpaceOnDrop_Ok()
     {
-        var cut = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "1", "2" });
+            pb.Add(a => a.Items, ["1", "2"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
         });
         var div = cut.Find(".bb-dd-spacing");
@@ -82,9 +83,9 @@ public class DragDropTest : BootstrapBlazorTestBase
     [Fact]
     public void SpaceOnDragEnter_Ok()
     {
-        var cut = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "1", "2" });
+            pb.Add(a => a.Items, ["1", "2"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
         });
         var div = cut.Find(".bb-dd-spacing");
@@ -94,9 +95,9 @@ public class DragDropTest : BootstrapBlazorTestBase
     [Fact]
     public void SpaceOnDragLeave_Ok()
     {
-        var cut = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "1", "2" });
+            pb.Add(a => a.Items, ["1", "2"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
         });
         var div = cut.Find(".bb-dd-spacing");
@@ -106,9 +107,9 @@ public class DragDropTest : BootstrapBlazorTestBase
     [Fact]
     public void ItemOnDropStart_Ok()
     {
-        var cut = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "1", "2" });
+            pb.Add(a => a.Items, ["1", "2"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
         });
         var div = cut.Find(".bb-dd-draggable");
@@ -118,9 +119,9 @@ public class DragDropTest : BootstrapBlazorTestBase
     [Fact]
     public void ItemOnDropEnter_Ok()
     {
-        var cut = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "1", "2" });
+            pb.Add(a => a.Items, ["1", "2"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
         });
         var div = cut.Find(".bb-dd-draggable");
@@ -128,38 +129,45 @@ public class DragDropTest : BootstrapBlazorTestBase
     }
 
     [Fact]
-    public async Task OnDrop_Test()
+    public void OnDrop_Test()
     {
-        var cut = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "1", "2" });
+            pb.Add(a => a.Items, ["1", "2"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
         });
-        var divs = cut.FindAll(".bb-dd-dropzone > div");
-        var div = divs[^2];
-        await cut.InvokeAsync(() => div.DragStart());
-        await cut.InvokeAsync(() => div.DragEnd());
 
-        divs = cut.FindAll(".bb-dd-dropzone > div");
-        var divTarget = divs[0];
-        await cut.InvokeAsync(() => divTarget.DragEnter());
-        await cut.InvokeAsync(() => div.DragLeave());
-        await cut.InvokeAsync(() => divTarget.DragEnter());
-        await cut.InvokeAsync(() => div.Drop());
+        cut.InvokeAsync(() =>
+        {
+            var items = cut.FindAll(".bb-dd-dropzone > div");
+            var div = items[^2];
+            div.DragStart();
+            div.DragEnd();
+
+            items = cut.FindAll(".bb-dd-dropzone > div");
+            var divTarget = items[0];
+            divTarget.DragEnter();
+            div.DragLeave();
+            divTarget.DragEnter();
+            div.Drop();
+        });
     }
 
-    [Fact]
-    public async Task MaxItem_Ok()
+    [Theory]
+    [InlineData(null)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void MaxItem_Ok(int? items)
     {
-        var cut = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "1", "2" });
+            pb.Add(a => a.Items, ["1", "2"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
         });
-        var cut1 = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut1 = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "3", "4" });
-            pb.Add(a => a.MaxItems, 2);
+            pb.Add(a => a.Items, ["3", "4"]);
+            pb.Add(a => a.MaxItems, items);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
             pb.Add(a => a.OnItemDropRejectedByMaxItemLimit, EventCallback.Factory.Create<string>(this, e =>
             {
@@ -167,54 +175,67 @@ public class DragDropTest : BootstrapBlazorTestBase
             }));
         });
 
-        var divs = cut.FindAll(".bb-dd-dropzone > div");
-        var div = divs[1];
-        await cut.InvokeAsync(() => div.DragStart());
+        cut.InvokeAsync(() =>
+        {
+            var items = cut.FindAll(".bb-dd-dropzone > div");
+            var div = items[1];
+            div.DragStart();
+        });
 
-        divs = cut1.FindAll(".bb-dd-dropzone > div");
-        var divTarget = divs[0];
-        await cut.InvokeAsync(() => divTarget.DragEnter());
-        await cut.InvokeAsync(() => divTarget.Drop());
+        cut1.InvokeAsync(() =>
+        {
+            var items = cut1.FindAll(".bb-dd-dropzone > div");
+            var divTarget = items[0];
+            divTarget.DragEnter();
+            divTarget.Drop();
+        });
     }
 
     [Fact]
-    public async Task IsItemDragable_Ok()
+    public void IsItemDraggable_Ok()
     {
-        var cut = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "1", "2" });
+            pb.Add(a => a.Items, ["1", "2"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
             pb.Add(a => a.AllowsDrag, s => false);
         });
-        var divs = cut.FindAll(".bb-dd-dropzone > div");
-        var div = divs[^2];
-        await cut.InvokeAsync(() => div.DragStart());
-        await cut.InvokeAsync(() => div.DragEnd());
 
-        divs = cut.FindAll(".bb-dd-dropzone > div");
-        var divTarget = divs[0];
-        await cut.InvokeAsync(() => divTarget.DragEnter());
-        await cut.InvokeAsync(() => divTarget.Drop());
+        cut.InvokeAsync(() =>
+        {
+            var items = cut.FindAll(".bb-dd-dropzone > div");
+            var div = items[^2];
+            div.DragStart();
+            div.DragEnd();
+        });
+
+        cut.InvokeAsync(() =>
+        {
+            var items = cut.FindAll(".bb-dd-dropzone > div");
+            var divTarget = items[0];
+            divTarget.DragEnter();
+            divTarget.Drop();
+        });
     }
 
     [Fact]
     public async Task DropRejected_Test()
     {
-        var cut = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "1", "2" });
+            pb.Add(a => a.Items, ["1", "2"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
             pb.Add(a => a.Accepts, (s, s1) => false);
             pb.Add(a => a.OnItemDropRejected, EventCallback<string>.Empty);
             pb.Add(a => a.OnItemDrop, EventCallback<string>.Empty);
         });
-        var divs = cut.FindAll(".bb-dd-dropzone > div");
-        var div = divs[^2];
+        var items = cut.FindAll(".bb-dd-dropzone > div");
+        var div = items[^2];
         await cut.InvokeAsync(() => div.DragStart());
         await cut.InvokeAsync(() => div.DragEnd());
 
-        divs = cut.FindAll(".bb-dd-dropzone > div");
-        var divTarget = divs[0];
+        items = cut.FindAll(".bb-dd-dropzone > div");
+        var divTarget = items[0];
         await cut.InvokeAsync(() => divTarget.DragEnter());
         await cut.InvokeAsync(() => div.Drop());
     }
@@ -222,19 +243,19 @@ public class DragDropTest : BootstrapBlazorTestBase
     [Fact]
     public async Task OnDropOver_Test()
     {
-        var cut = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "1", "2" });
+            pb.Add(a => a.Items, ["1", "2"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
             pb.Add(a => a.OnReplacedItemDrop, EventCallback<string>.Empty);
         });
-        var divs = cut.FindAll(".bb-dd-dropzone > div");
-        var div = divs[^2];
+        var items = cut.FindAll(".bb-dd-dropzone > div");
+        var div = items[^2];
         await cut.InvokeAsync(() => div.DragStart());
         await cut.InvokeAsync(() => div.DragEnd());
 
-        divs = cut.FindAll(".bb-dd-dropzone > div");
-        var divTarget = divs[1];
+        items = cut.FindAll(".bb-dd-dropzone > div");
+        var divTarget = items[1];
         await cut.InvokeAsync(() => divTarget.DragEnter());
         await cut.InvokeAsync(() => div.Drop());
     }
@@ -242,24 +263,24 @@ public class DragDropTest : BootstrapBlazorTestBase
     [Fact]
     public async Task CopyItem_Ok()
     {
-        var cut = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "1", "2" });
+            pb.Add(a => a.Items, ["1", "2"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
         });
-        var cut1 = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut1 = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "3", "4" });
+            pb.Add(a => a.Items, ["3", "4"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
             pb.Add(a => a.CopyItem, s => s);
         });
 
-        var divs = cut.FindAll(".bb-dd-dropzone > div");
-        var div = divs[1];
+        var items = cut.FindAll(".bb-dd-dropzone > div");
+        var div = items[1];
         await cut.InvokeAsync(() => div.DragStart());
 
-        divs = cut1.FindAll(".bb-dd-dropzone > div");
-        var divTarget = divs[1];
+        items = cut1.FindAll(".bb-dd-dropzone > div");
+        var divTarget = items[1];
         await cut.InvokeAsync(() => divTarget.DragEnter());
         await cut.InvokeAsync(() => divTarget.Drop());
     }
@@ -267,24 +288,24 @@ public class DragDropTest : BootstrapBlazorTestBase
     [Fact]
     public async Task CopyItem2_Ok()
     {
-        var cut = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "1", "2" });
+            pb.Add(a => a.Items, ["1", "2"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
         });
-        var cut1 = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut1 = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "3", "4" });
+            pb.Add(a => a.Items, ["3", "4"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
             pb.Add(a => a.CopyItem, s => s);
         });
 
-        var divs = cut.FindAll(".bb-dd-dropzone > div");
-        var div = divs[1];
+        var items = cut.FindAll(".bb-dd-dropzone > div");
+        var div = items[1];
         await cut.InvokeAsync(() => div.DragStart());
 
-        divs = cut1.FindAll(".bb-dd-dropzone");
-        var divTarget = divs[0];
+        items = cut1.FindAll(".bb-dd-dropzone");
+        var divTarget = items[0];
         await cut.InvokeAsync(() => divTarget.DragEnter());
         await cut.InvokeAsync(() => divTarget.Drop());
     }
@@ -292,77 +313,77 @@ public class DragDropTest : BootstrapBlazorTestBase
     [Fact]
     public async Task CopyItem3_Ok()
     {
-        var cut = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "1", "2" });
+            pb.Add(a => a.Items, ["1", "2"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
         });
-        var cut1 = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut1 = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "3", "4" });
+            pb.Add(a => a.Items, ["3", "4"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
             pb.Add(a => a.CopyItem, s => s);
         });
 
-        var divs = cut.FindAll(".bb-dd-dropzone > div");
-        var div = divs[1];
+        var items = cut.FindAll(".bb-dd-dropzone > div");
+        var div = items[1];
         await cut.InvokeAsync(() => div.DragStart());
 
-        divs = cut1.FindAll(".bb-dd-dropzone > div");
-        var divTarget = divs[2];
+        items = cut1.FindAll(".bb-dd-dropzone > div");
+        var divTarget = items[2];
         await cut.InvokeAsync(() => divTarget.DragEnter());
 
-        divs = cut1.FindAll(".bb-dd-dropzone > div");
-        divTarget = divs[4];
+        items = cut1.FindAll(".bb-dd-dropzone > div");
+        divTarget = items[4];
         await cut.InvokeAsync(() => divTarget.DragLeave());
 
-        divs = cut1.FindAll(".bb-dd-dropzone > div");
-        divTarget = divs[2];
+        items = cut1.FindAll(".bb-dd-dropzone > div");
+        divTarget = items[2];
         await cut.InvokeAsync(() => divTarget.DragEnter());
 
-        divs = cut1.FindAll(".bb-dd-dropzone > div");
-        divTarget = divs[4];
+        items = cut1.FindAll(".bb-dd-dropzone > div");
+        divTarget = items[4];
         await cut.InvokeAsync(() => divTarget.Drop());
     }
 
     [Fact]
     public async Task Special_Test()
     {
-        var cut = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { null!, "2" });
+            pb.Add(a => a.Items, [null!, "2"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, (object?)null));
         });
-        var cut1 = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut1 = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "3", "4" });
+            pb.Add(a => a.Items, ["3", "4"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
             pb.Add(a => a.MaxItems, 2);
         });
-        var cut2 = Context.RenderComponent<Dropzone<string>>(pb =>
+        var cut2 = Context.Render<Dropzone<string>>(pb =>
         {
-            pb.Add(a => a.Items, new List<string> { "3", "4" });
+            pb.Add(a => a.Items, ["3", "4"]);
             pb.Add(a => a.ChildContent, v => builder => builder.AddContent(0, v));
             pb.Add(a => a.Accepts, ((s, s1) => false));
         });
 
-        var divs = cut.FindAll(".bb-dd-dropzone > div");
-        var div = divs[1];
+        var items = cut.FindAll(".bb-dd-dropzone > div");
+        var div = items[1];
         await cut.InvokeAsync(() => div.DragEnter());
-        divs = cut.FindAll(".bb-dd-dropzone > div");
-        div = divs[3];
+        items = cut.FindAll(".bb-dd-dropzone > div");
+        div = items[3];
         await cut.InvokeAsync(() => div.DragStart());
 
-        divs = cut1.FindAll(".bb-dd-dropzone > div");
-        var divTarget = divs[1];
+        items = cut1.FindAll(".bb-dd-dropzone > div");
+        var divTarget = items[1];
         await cut.InvokeAsync(() => divTarget.DragEnter());
 
-        divs = cut1.FindAll(".bb-dd-dropzone > div");
-        div = divs[3];
+        items = cut1.FindAll(".bb-dd-dropzone > div");
+        div = items[3];
         await cut.InvokeAsync(() => div.DragStart());
 
-        divs = cut2.FindAll(".bb-dd-dropzone > div");
-        divTarget = divs[1];
+        items = cut2.FindAll(".bb-dd-dropzone > div");
+        divTarget = items[1];
         await cut.InvokeAsync(() => divTarget.DragEnter());
     }
 }

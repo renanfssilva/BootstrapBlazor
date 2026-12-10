@@ -1,0 +1,36 @@
+<Project>
+
+  <Import Project="SassCompiler.targets" />
+
+  <PropertyGroup>
+    <BootstrapOriginJsFile>$(MSBuildThisFileDirectory)wwwroot/core/bootstrap/js/bootstrap.bundle.min.js</BootstrapOriginJsFile>
+    <BootstrapTargetJsFile>$(MSBuildThisFileDirectory)wwwroot/js/bootstrap.blazor.bundle.min.js</BootstrapTargetJsFile>
+    <StyleFile>$(MSBuildThisFileDirectory)wwwroot/css/bootstrapblazor.min.css</StyleFile>
+    <BundleStyleFile>$(MSBuildThisFileDirectory)wwwroot/css/bootstrap.blazor.bundle.min.css;$(MSBuildThisFileDirectory)wwwroot/css/bootstrap.blazor.bundle.rtl.min.css</BundleStyleFile>
+  </PropertyGroup>
+
+  <Target Name="CopyJs" AfterTargets="Build" Condition="'$(TargetFramework)' == '$(RunTargetFramework)'" Inputs="$(BootstrapOriginJsFile)" Outputs="$(BootstrapTargetJsFile)">
+    <Message Text="Copy bootstrap.bundle.min.js ..." Importance="high"></Message>
+    <Copy SourceFiles="$(BootstrapOriginJsFile)" DestinationFiles="$(BootstrapTargetJsFile)" SkipUnchangedFiles="true"></Copy>
+  </Target>
+
+  <Target Name="CssBundler" AfterTargets="CopyJs" Condition="'$(TargetFramework)' == '$(RunTargetFramework)'" Inputs="$(StyleFile)" Outputs="$(BundleStyleFile)">
+    <Message Text="Bundler min css ..." Importance="high"></Message>
+    <Exec Command="dotnet tool restore"></Exec>
+    <Exec Command="dotnet css-bundler $(MSBuildThisFileDirectory)bundler.json"></Exec>
+  </Target>
+
+  <Target Name="GeneratePackageSkillDocs" BeforeTargets="_GetPackageFiles" Condition="'$(IsPackable)' == 'true'">
+    <Message Text="Generating BootstrapBlazor package skill docs ..." Importance="high" />
+    <PropertyGroup>
+      <BootstrapBlazorSkillDocsPath>$(MSBuildThisFileDirectory)skills/bb-api/references</BootstrapBlazorSkillDocsPath>
+    </PropertyGroup>
+    <Exec Command="dotnet tool restore" />
+    <RemoveDir Directories="$(BootstrapBlazorSkillDocsPath)" />
+    <Exec Command='dotnet llms-docs --output "$(BootstrapBlazorSkillDocsPath)"' WorkingDirectory="$(MSBuildThisFileDirectory)" />
+    <ItemGroup>
+      <None Include="$(MSBuildThisFileDirectory)skills/bb-api/**/*" Pack="true" PackagePath="skills/bb-api" />
+    </ItemGroup>
+  </Target>
+
+</Project>

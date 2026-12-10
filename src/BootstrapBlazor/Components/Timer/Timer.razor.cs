@@ -1,21 +1,25 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using Microsoft.Extensions.Localization;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 
+/// <para lang="zh">Timer 组件</para>
+/// <para lang="en">Timer Component</para>
 /// </summary>
-public partial class Timer : IDisposable
+[BootstrapModuleAutoLoader(ModuleName = "utility", AutoInvokeInit = false, AutoInvokeDispose = false)]
+public partial class Timer
 {
     /// <summary>
-    /// 获得 组件样式字符串
+    /// <para lang="zh">获得 组件样式字符串</para>
+    /// <para lang="en">Gets the component style string</para>
     /// </summary>
-    protected override string? ClassString => CssBuilder.Default("circle timer")
-        .AddClassFromAttributes(AdditionalAttributes)
+    protected override string? ClassString => CssBuilder.Default("timer")
+        .AddClass(base.ClassString)
         .Build();
 
     private string? PauseClassString => CssBuilder.Default("btn")
@@ -23,194 +27,202 @@ public partial class Timer : IDisposable
         .AddClass("btn-success", IsPause)
         .Build();
 
-    /// <summary>
-    /// 获得/设置 当前进度值
-    /// </summary>
     private string? ValueString => $"{Math.Round(((1 - CurrentTimespan.TotalSeconds * 1.0 / Value.TotalSeconds) * CircleLength), 2)}";
 
     private TimeSpan CurrentTimespan { get; set; }
 
     private bool IsPause { get; set; }
 
-    /// <summary>
-    /// 获得/设置 Title 字符串
-    /// </summary>
     private string ValueTitleString => CurrentTimespan.Hours == 0 ? $"{CurrentTimespan:mm\\:ss}" : $"{CurrentTimespan:hh\\:mm\\:ss}";
 
-    private string AlertTime { get; set; } = "";
+    private string? AlertTime { get; set; }
 
-    private CancellationTokenSource? CancelTokenSource { get; set; }
-
-    private ManualResetEvent ResetEvent { get; } = new(true);
+    private CancellationTokenSource CancelTokenSource { get; set; } = new();
 
     private bool Vibrate { get; set; }
 
     /// <summary>
-    /// 获得/设置 当前值
+    /// <para lang="zh">获得/设置 当前值</para>
+    /// <para lang="en">Gets or sets the current value</para>
     /// </summary>
     [Parameter]
     public TimeSpan Value { get; set; }
 
     /// <summary>
-    /// 获得/设置 文件预览框宽度
+    /// <para lang="zh">获得/设置 组件宽度</para>
+    /// <para lang="en">Gets or sets the component width</para>
     /// </summary>
     [Parameter]
     public override int Width { get; set; } = 300;
 
     /// <summary>
-    /// 获得/设置 倒计时结束时回调委托
+    /// <para lang="zh">获得/设置 倒计时结束时的回调委托</para>
+    /// <para lang="en">Gets or sets the callback delegate when the countdown ends</para>
     /// </summary>
     [Parameter]
     public Func<Task>? OnTimeout { get; set; }
 
     /// <summary>
-    /// 获得/设置 取消时回调委托
+    /// <para lang="zh">获得/设置 取消时的回调委托</para>
+    /// <para lang="en">Gets or sets the callback delegate when cancelled</para>
     /// </summary>
     [Parameter]
     public Func<Task>? OnCancel { get; set; }
 
     /// <summary>
-    /// 获得/设置 进度条宽度 默认为 2
+    /// <para lang="zh">获得/设置 进度条宽度，默认为 6</para>
+    /// <para lang="en">Gets or sets the progress bar width. Default is 6</para>
     /// </summary>
     [Parameter]
     public override int StrokeWidth { get; set; } = 6;
 
     /// <summary>
-    /// 获得/设置 倒计时结束时设备震动
+    /// <para lang="zh">获得/设置 倒计时结束时是否设备震动</para>
+    /// <para lang="en">Gets or sets whether the device vibrates when the countdown ends</para>
     /// </summary>
     [Parameter]
     public bool IsVibrate { get; set; } = true;
 
     /// <summary>
-    /// 获得/设置 暂停按钮文字
+    /// <para lang="zh">获得/设置 暂停按钮显示文字</para>
+    /// <para lang="en">Gets or sets the pause button display text</para>
     /// </summary>
     [Parameter]
     [NotNull]
     public string? PauseText { get; set; }
 
     /// <summary>
-    /// 获得/设置 继续按钮文字
+    /// <para lang="zh">获得/设置 继续按钮显示文字</para>
+    /// <para lang="en">Gets or sets the resume button display text</para>
     /// </summary>
     [Parameter]
     [NotNull]
     public string? ResumeText { get; set; }
 
     /// <summary>
-    /// 获得/设置 取消按钮文字
+    /// <para lang="zh">获得/设置 取消按钮显示文字</para>
+    /// <para lang="en">Gets or sets the cancel button display text</para>
     /// </summary>
     [Parameter]
     [NotNull]
     public string? CancelText { get; set; }
 
     /// <summary>
-    /// 获得/设置 取消按钮文字
+    /// <para lang="zh">获得/设置 开始按钮显示文字</para>
+    /// <para lang="en">Gets or sets the start button display text</para>
     /// </summary>
     [Parameter]
     [NotNull]
     public string? StarText { get; set; }
 
+    /// <summary>
+    /// <para lang="zh">获得/设置 Alert 图标</para>
+    /// <para lang="en">Gets or sets the alert icon</para>
+    /// </summary>
+    [Parameter]
+    public string? Icon { get; set; }
+
     [Inject]
     [NotNull]
     private IStringLocalizer<Timer>? Localizer { get; set; }
 
+    [Inject]
+    [NotNull]
+    private IIconTheme? IconTheme { get; set; }
+
     /// <summary>
-    /// OnInitialized 方法
+    /// <inheritdoc/>
     /// </summary>
-    protected override void OnInitialized()
+    protected override void OnParametersSet()
     {
-        base.OnInitialized();
+        base.OnParametersSet();
 
         PauseText ??= Localizer[nameof(PauseText)];
         ResumeText ??= Localizer[nameof(ResumeText)];
         CancelText ??= Localizer[nameof(CancelText)];
         StarText ??= Localizer[nameof(StarText)];
+
+        Icon ??= IconTheme.GetIconByKey(ComponentIcons.TimerIcon);
     }
 
     /// <summary>
-    /// OnAfterRenderAsync 方法
+    /// <inheritdoc/>
     /// </summary>
     /// <param name="firstRender"></param>
-    /// <returns></returns>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
 
+        if (!firstRender)
+        {
+            await Timeout();
+        }
+    }
+
+    private async Task Timeout()
+    {
         if (Vibrate)
         {
             Vibrate = false;
-            await JSRuntime.InvokeVoidAsync("", "bb_vibrate");
+            await InvokeVoidAsync("vibrate");
         }
     }
 
-    private void OnStart()
+    private async Task OnStart(TimeSpan val)
     {
+        Value = val;
         IsPause = false;
         CurrentTimespan = Value;
-        AlertTime = DateTime.Now.Add(CurrentTimespan).ToString("HH:mm");
+        AlertTime = DateTime.Now.Add(CurrentTimespan).ToString("HH:mm:ss");
 
         StateHasChanged();
+        await Task.Yield();
 
-        Task.Run(async () =>
+        // 点击 Cancel 后重新设置再点击 Star
+        if (CancelTokenSource.IsCancellationRequested)
         {
-            // 点击 Cancel 后重新设置再点击 Star
-            if (CancelTokenSource != null)
-            {
-                CancelTokenSource.Cancel();
-                CancelTokenSource.Dispose();
-            }
-
+            CancelTokenSource.Dispose();
             CancelTokenSource = new CancellationTokenSource();
+        }
 
-            do
+        while (CancelTokenSource is { IsCancellationRequested: false } && CurrentTimespan > TimeSpan.Zero)
+        {
+            try
             {
-                try
-                {
-                    await Task.Delay(1000, CancelTokenSource.Token);
-                }
-                catch (TaskCanceledException) { }
+                await Task.Delay(1000, CancelTokenSource.Token);
 
-                if (!CancelTokenSource.IsCancellationRequested)
+                if (IsPause)
                 {
-                    ResetEvent.WaitOne();
+                    AlertTime = DateTime.Now.Add(CurrentTimespan).ToString("HH:mm:ss");
+                }
+                else
+                {
                     CurrentTimespan = CurrentTimespan.Subtract(TimeSpan.FromSeconds(1));
-                    await InvokeAsync(StateHasChanged);
+                    StateHasChanged();
                 }
             }
-            while (!CancelTokenSource.IsCancellationRequested && CurrentTimespan > TimeSpan.Zero);
+            catch (TaskCanceledException) { }
+        }
 
-            if (CurrentTimespan == TimeSpan.Zero)
+        if (CurrentTimespan == TimeSpan.Zero)
+        {
+            await Task.Delay(500, CancelTokenSource.Token);
+            if (!CancelTokenSource.IsCancellationRequested)
             {
-                await Task.Delay(500, CancelTokenSource.Token);
-                if (!CancelTokenSource.IsCancellationRequested)
+                Value = TimeSpan.Zero;
+                Vibrate = IsVibrate;
+                StateHasChanged();
+                if (OnTimeout != null)
                 {
-                    Value = TimeSpan.Zero;
-                    await InvokeAsync(() =>
-                    {
-                        Vibrate = IsVibrate;
-                        StateHasChanged();
-                        if (OnTimeout != null)
-                        {
-                            OnTimeout();
-                        }
-                    });
+                    await OnTimeout();
                 }
             }
-        });
+        }
     }
 
-    private Task OnClickPause()
+    private void OnClickPause()
     {
         IsPause = !IsPause;
-        if (IsPause)
-        {
-            ResetEvent.Reset();
-        }
-        else
-        {
-            AlertTime = DateTime.Now.Add(CurrentTimespan).ToString("HH:mm");
-            ResetEvent.Set();
-        }
-        return Task.CompletedTask;
     }
 
     private string GetPauseText() => IsPause ? ResumeText : PauseText;
@@ -218,10 +230,7 @@ public partial class Timer : IDisposable
     private async Task OnClickCancel()
     {
         Value = TimeSpan.Zero;
-        if (CancelTokenSource != null)
-        {
-            CancelTokenSource.Cancel();
-        }
+        CancelTokenSource.Cancel();
         if (OnCancel != null)
         {
             await OnCancel();
@@ -229,29 +238,21 @@ public partial class Timer : IDisposable
     }
 
     /// <summary>
-    /// Dispose 方法
+    /// <inheritdoc/>
     /// </summary>
     /// <param name="disposing"></param>
-    protected virtual void Dispose(bool disposing)
+    protected override async ValueTask DisposeAsync(bool disposing)
     {
         if (disposing)
         {
-            if (CancelTokenSource != null)
-            {
-                CancelTokenSource.Cancel();
-                CancelTokenSource.Dispose();
-                CancelTokenSource = null;
-            }
-            ResetEvent.Dispose();
-        }
-    }
+            CancelTokenSource.Cancel();
+            CancelTokenSource.Dispose();
 
-    /// <summary>
-    /// Dispose 方法
-    /// </summary>
-    public void Dispose()
-    {
-        Dispose(disposing: true);
-        GC.SuppressFinalize(this);
+            if (Module != null)
+            {
+                await Module.DisposeAsync();
+                Module = null;
+            }
+        }
     }
 }

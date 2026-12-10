@@ -1,131 +1,130 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
-
-using Microsoft.Extensions.Localization;
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 字符串类型过滤条件
+/// <para lang="zh">StringFilter 组件</para>
+/// <para lang="en">StringFilter component</para>
 /// </summary>
 public partial class StringFilter
 {
-    private string Value1 { get; set; } = "";
-
-    private FilterAction Action1 { get; set; } = FilterAction.Contains;
-
-    private string Value2 { get; set; } = "";
-
-    private FilterAction Action2 { get; set; } = FilterAction.Equal;
-
-    [Inject]
-    [NotNull]
-    private IStringLocalizer<TableFilter>? Localizer { get; set; }
-
     /// <summary>
-    /// 
+    /// <para lang="zh">获得/设置 过滤候选项集合 建议使用静态数据以避免性能损耗</para>
+    /// <para lang="en">Gets or sets the filter candidate items. It is recommended to use static data to avoid performance loss</para>
     /// </summary>
-    protected override FilterLogic Logic { get; set; } = FilterLogic.Or;
+    [Parameter]
+    public IEnumerable<SelectedItem>? Items { get; set; }
 
-    [NotNull]
-    private IEnumerable<SelectedItem>? Items { get; set; }
+    private string? _value1;
+    private FilterAction _action1 = FilterAction.Contains;
+
+    private string? _value2;
+    private FilterAction _action2 = FilterAction.Contains;
+
+    private string? FilterRowClassString => CssBuilder.Default("filter-row")
+        .AddClass("active", TableColumnFilter.HasFilter())
+        .Build();
 
     /// <summary>
-    /// OnInitialized 方法
+    /// <inheritdoc/>
     /// </summary>
     protected override void OnInitialized()
     {
         base.OnInitialized();
 
-        Items = new SelectedItem[]
-        {
+        Logic = FilterLogic.Or;
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+
+        Items ??=
+        [
             new SelectedItem("Contains", Localizer["Contains"].Value),
             new SelectedItem("Equal", Localizer["Equal"].Value),
             new SelectedItem("NotEqual", Localizer["NotEqual"].Value),
             new SelectedItem("NotContains", Localizer["NotContains"].Value)
-        };
+        ];
+
+        Items = AddNullFilterActions(Items);
     }
 
     /// <summary>
-    /// 
+    /// <inheritdoc cref="IFilterAction.Reset"/>
     /// </summary>
     public override void Reset()
     {
-        Value1 = "";
-        Value2 = "";
-        Action1 = FilterAction.Contains;
-        Action2 = FilterAction.Contains;
+        _value1 = null;
+        _value2 = null;
+        _action1 = FilterAction.Contains;
+        _action2 = FilterAction.Contains;
         Logic = FilterLogic.Or;
-        Count = 0;
+        SetCount(0);
         StateHasChanged();
     }
 
     /// <summary>
-    /// 
+    /// <inheritdoc cref="IFilterAction.GetFilterConditions"/>
     /// </summary>
-    /// <returns></returns>
-    public override IEnumerable<FilterKeyValueAction> GetFilterConditions()
+    public override FilterKeyValueAction GetFilterConditions()
     {
-        var filters = new List<FilterKeyValueAction>();
-        if (!string.IsNullOrEmpty(Value1))
+        var filter = new FilterKeyValueAction();
+        if (IsNullFilterAction(_action1) || !string.IsNullOrEmpty(_value1))
         {
-            filters.Add(new FilterKeyValueAction()
-            {
-                FieldKey = FieldKey,
-                FieldValue = Value1,
-                FilterAction = Action1
-            });
+            filter.Filters.Add(CreateCondition(_value1, _action1));
         }
 
-        if (Count > 0 && !string.IsNullOrEmpty(Value2))
+        if (Count > 0 && (IsNullFilterAction(_action2) || !string.IsNullOrEmpty(_value2)))
         {
-            filters.Add(new FilterKeyValueAction()
-            {
-                FieldKey = FieldKey,
-                FieldValue = Value2,
-                FilterAction = Action2,
-                FilterLogic = Logic
-            });
+            filter.Filters.Add(CreateCondition(_value2, _action2));
+            filter.FilterLogic = Logic;
         }
-        return filters;
+        return filter;
     }
 
     /// <summary>
-    /// Override existing filter conditions
+    /// <inheritdoc cref="IFilterAction.SetFilterConditionsAsync(FilterKeyValueAction)"/>
     /// </summary>
-    public override async Task SetFilterConditionsAsync(IEnumerable<FilterKeyValueAction> conditions)
+    public override async Task SetFilterConditionsAsync(FilterKeyValueAction filter)
     {
-        if (conditions.Any())
+        FilterKeyValueAction first = filter.Filters.FirstOrDefault() ?? filter;
+        if (first.FieldValue is string value)
         {
-            FilterKeyValueAction first = conditions.First();
-            if (first.FieldValue is string value)
+            _value1 = value;
+        }
+        else
+        {
+            _value1 = null;
+        }
+        _action1 = first.FilterAction;
+
+        if (filter.Filters.Count > 1)
+        {
+            FilterKeyValueAction second = filter.Filters[1];
+            if (second.FieldValue is string value2)
             {
-                Value1 = value;
+                _value2 = value2;
             }
             else
             {
-                Value1 = "";
+                _value2 = null;
             }
-            Action1 = first.FilterAction;
-
-            if (conditions.Count() == 2)
-            {
-                Count = 1;
-
-                FilterKeyValueAction second = conditions.ElementAt(1);
-                if (second.FieldValue is string value2)
-                {
-                    Value2 = value2;
-                }
-                else
-                {
-                    Value2 = "";
-                }
-                Action1 = second.FilterAction;
-                Logic = second.FilterLogic;
-            }
+            _action2 = second.FilterAction;
+            Logic = filter.FilterLogic;
         }
-        await base.SetFilterConditionsAsync(conditions);
+        await base.SetFilterConditionsAsync(filter);
+    }
+
+    private async Task OnValueChanged(string? val)
+    {
+        _value1 = val;
+        await OnFilterAsync();
     }
 }

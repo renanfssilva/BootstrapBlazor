@@ -1,179 +1,117 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using Microsoft.AspNetCore.Components.Forms;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 上传组件返回类
+/// <para lang="zh">上传文件类</para>
+/// <para lang="en">Upload File Class</para>
 /// </summary>
 public class UploadFile
 {
     /// <summary>
-    /// 获得/设置 文件名
+    /// <para lang="zh">获得/设置 文件名，由用户指定，上传时此参数未设置默认为 null</para>
+    /// <para lang="en">Gets or sets the file name specified by the user. Default is null if not set during upload</para>
     /// </summary>
     public string? FileName { get; set; }
 
     /// <summary>
-    /// 获得/设置 原始文件名(上传时 IBrowserFile.Name 实例赋值)
+    /// <para lang="zh">获得/设置 原始文件名（上传时由 IBrowserFile.Name 赋值）</para>
+    /// <para lang="en">Gets or sets the original file name (assigned from IBrowserFile.Name during upload)</para>
     /// </summary>
     public string? OriginFileName { get; internal set; }
 
     /// <summary>
-    /// 获得/设置 文件大小
+    /// <para lang="zh">获得/设置 文件大小</para>
+    /// <para lang="en">Gets or sets the file size</para>
     /// </summary>
     public long Size { get; set; }
 
     /// <summary>
-    /// 获得/设置 文件上传结果 0 表示成功 非零表示失败
+    /// <para lang="zh">获得/设置 文件上传结果，0 表示成功，非零表示失败</para>
+    /// <para lang="en">Gets or sets the upload result. 0 indicates success, non-zero indicates failure</para>
     /// </summary>
     public int Code { get; set; }
 
     /// <summary>
-    /// 获得/设置 文件预览地址
+    /// <para lang="zh">获得/设置 文件预览地址</para>
+    /// <para lang="en">Gets or sets the file preview URL</para>
     /// </summary>
     public string? PrevUrl { get; set; }
 
     /// <summary>
-    /// 获得/设置 错误信息
+    /// <para lang="zh">获得/设置 错误信息</para>
+    /// <para lang="en">Gets or sets the error message</para>
     /// </summary>
     public string? Error { get; set; }
 
     /// <summary>
-    /// 获得/设置 上传文件实例
+    /// <para lang="zh">获得/设置 上传文件实例</para>
+    /// <para lang="en">Gets or sets the upload file instance</para>
     /// </summary>
     public IBrowserFile? File { get; set; }
 
     /// <summary>
-    /// 获得/设置 更新进度回调委托
+    /// <para lang="zh">获得/设置 上传文件总数量</para>
+    /// <para lang="en">Gets or sets the total number of files to upload</para>
+    /// </summary>
+    public int FileCount { get; init; } = 1;
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 更新进度回调委托</para>
+    /// <para lang="en">Gets or sets the progress update callback delegate</para>
     /// </summary>
     internal Action<UploadFile>? UpdateCallback { get; set; }
 
     /// <summary>
-    /// 获得/设置 更新进度回调委托
+    /// <para lang="zh">获得 上传进度百分比</para>
+    /// <para lang="en">Gets the upload progress percentage</para>
     /// </summary>
-    internal int ProgressPercent { get; set; }
+    public int ProgressPercent { get; internal set; }
 
     /// <summary>
-    /// 获得/设置 文件是否上传处理完毕
+    /// <para lang="zh">获得 文件是否上传处理完毕</para>
+    /// <para lang="en">Gets whether the file upload has been completed</para>
     /// </summary>
-    internal bool Uploaded { get; set; } = true;
+    public bool Uploaded { get; internal set; } = true;
 
     /// <summary>
-    /// 获得/设置 用于客户端验证 Id
+    /// <para lang="zh">获得/设置 用于客户端验证的 ID</para>
+    /// <para lang="en">Gets or sets the ID for client-side validation</para>
     /// </summary>
     internal string? ValidateId { get; set; }
 
     /// <summary>
-    /// 获得/设置 组件是否合规 默认为 null 未检查
+    /// <para lang="zh">更新上传进度百分比</para>
+    /// <para lang="en">Updates the upload progress percentage</para>
     /// </summary>
-    internal bool? IsValid { get; set; }
-
-    /// <summary>
-    /// 获取 base64 格式图片字符串
-    /// </summary>
-    /// <param name="format"></param>
-    /// <param name="maxWidth"></param>
-    /// <param name="maxHeight"></param>
-    /// <param name="maxAllowedSize"></param>
-    /// <param name="token"></param>
-    [ExcludeFromCodeCoverage]
-    public async Task RequestBase64ImageFileAsync(string format, int maxWidth, int maxHeight, long maxAllowedSize = 512000, CancellationToken token = default)
+    /// <param name="progressPercent">上传进度百分比，取值范围 0 到 100 / Upload progress percentage, ranging from 0 to 100</param>
+    public void UpdateProgress(int progressPercent)
     {
-        if (File != null)
+        var percent = Math.Clamp(progressPercent, 0, 100);
+        if (percent > ProgressPercent)
         {
-            try
+            ProgressPercent = percent;
+            if (UpdateCallback != null)
             {
-                var imageFile = await File.RequestImageFileAsync(format, maxWidth, maxHeight);
-                using var fileStream = imageFile.OpenReadStream(maxAllowedSize, token);
-                using var memoryStream = new MemoryStream();
-                await fileStream.CopyToAsync(memoryStream, token);
-                PrevUrl = $"data:{format};base64,{Convert.ToBase64String(memoryStream.ToArray())}";
-                Uploaded = true;
-            }
-            catch (Exception ex)
-            {
-                Code = 1004;
-                Error = ex.Message;
-                PrevUrl = null;
+                UpdateCallback(this);
             }
         }
     }
 
     /// <summary>
-    /// 保存到文件
+    /// <para lang="zh">获得 UploadFile 的文件名</para>
+    /// <para lang="en">Gets the file name of the UploadFile</para>
     /// </summary>
-    /// <param name="fileName"></param>
-    /// <param name="maxAllowedSize"></param>
-    /// <param name="token"></param>
-    /// <returns></returns>
-    [ExcludeFromCodeCoverage]
-    public async Task<bool> SaveToFile(string fileName, long maxAllowedSize = 512000, CancellationToken token = default)
-    {
-        var ret = false;
-        if (File != null)
-        {
-            // 文件保护，如果文件存在则先删除
-            if (System.IO.File.Exists(fileName))
-            {
-                try
-                {
-                    System.IO.File.Delete(fileName);
-                }
-                catch (Exception ex)
-                {
-                    Code = 1002;
-                    Error = ex.Message;
-                }
-            }
+    public string? GetFileName() => FileName ?? OriginFileName ?? File?.Name;
 
-            var folder = Path.GetDirectoryName(fileName);
-            if (!string.IsNullOrEmpty(folder) && !Directory.Exists(folder))
-            {
-                Directory.CreateDirectory(folder);
-            }
-
-            if (Code == 0)
-            {
-                using var uploadFile = System.IO.File.OpenWrite(fileName);
-
-                try
-                {
-                    // 打开文件流
-                    var stream = File.OpenReadStream(maxAllowedSize, token);
-
-                    var buffer = new byte[4 * 1096];
-                    int bytesRead = 0;
-                    double totalRead = 0;
-
-                    // 开始读取文件
-                    while ((bytesRead = await stream.ReadAsync(buffer, token)) > 0)
-                    {
-                        totalRead += bytesRead;
-                        await uploadFile.WriteAsync(buffer.AsMemory(0, bytesRead), token);
-
-                        if (UpdateCallback != null)
-                        {
-                            var percent = (int)((totalRead / File.Size) * 100);
-                            if (percent > ProgressPercent)
-                            {
-                                ProgressPercent = percent;
-                                UpdateCallback(this);
-                            }
-                        }
-                    }
-                    Uploaded = true;
-                    ret = true;
-                }
-                catch (Exception ex)
-                {
-                    Code = 1003;
-                    Error = ex.Message;
-                }
-            }
-        }
-        return ret;
-    }
+    /// <summary>
+    /// <para lang="zh">获得 UploadFile 的文件扩展名</para>
+    /// <para lang="en">Gets the file extension of the UploadFile</para>
+    /// </summary>
+    public string? GetExtension() => Path.GetExtension(GetFileName());
 }

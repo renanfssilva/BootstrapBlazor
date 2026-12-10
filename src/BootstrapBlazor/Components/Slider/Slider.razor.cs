@@ -1,103 +1,66 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// Silder 组件
+/// <para lang="zh">滑块组件</para>
+/// <para lang="en">Slider Component</para>
 /// </summary>
-public partial class Slider : IDisposable
+public partial class Slider<TValue>
 {
-    /// <summary>
-    /// 获得/设置 JSInterop 实例
-    /// </summary>
-    private JSInterop<Slider>? Interop { get; set; }
-
-    /// <summary>
-    /// 获得 样式集合
-    /// </summary>
-    private static string? ClassName => CssBuilder.Default("slider")
+    private string? ClassString => CssBuilder.Default("form-range")
+        .AddClassFromAttributes(AdditionalAttributes)
         .Build();
 
     /// <summary>
-    /// 获得 样式集合
+    /// <para lang="zh">获得/设置 最小值 默认为 null 未设置</para>
+    /// <para lang="en">Gets or sets Min Value. Default null</para>
     /// </summary>
-    private string? SliderClassName => CssBuilder.Default("slider-runway")
-        .AddClass("disabled", IsDisabled)
-        .Build();
+    [Parameter]
+    [NotNull]
+    public TValue? Min { get; set; }
 
     /// <summary>
-    /// 获得 Bar 位置样式
+    /// <para lang="zh">获得/设置 最大值 默认为 null 未设置</para>
+    /// <para lang="en">Gets or sets Max Value. Default null</para>
     /// </summary>
-    private string? BarStyle => CssBuilder.Default("left: 0%;")
-        .AddClass($"width: {Value}%;")
-        .Build();
+    [Parameter]
+    [NotNull]
+    public TValue? Max { get; set; }
 
     /// <summary>
-    /// 获得 按钮位置样式
+    /// <para lang="zh">获得/设置 步长 默认为 null 未设置</para>
+    /// <para lang="en">Gets or sets Step. Default null</para>
     /// </summary>
-    private string? ButtonStyle => CssBuilder.Default()
-        .AddClass($"left: {Value}%;")
-        .Build();
+    [Parameter]
+    [NotNull]
+    public TValue? Step { get; set; }
+
+    private string? MinString => Min.ToString() == "0" ? GetRangeMinString : Min.ToString();
+
+    private string? GetRangeMinString => _range?.Minimum.ToString();
+
+    private string? MaxString => Max.ToString() == "0" ? GetRangeMaxString : Max.ToString();
+
+    private string? GetRangeMaxString => _range?.Maximum.ToString();
+
+    private string? StepString => Step.ToString() == "0" ? null : Step.ToString();
+
+    private RangeAttribute? _range = null;
 
     /// <summary>
-    /// 获得/设置 当前组件 DOM 实例
+    /// <inheritdoc/>
     /// </summary>
-    private ElementReference SliderElement { get; set; }
-
-    /// <summary>
-    /// OnAfterRenderAsync 方法
-    /// </summary>
-    /// <param name="firstRender"></param>
-    /// <returns></returns>
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    protected override void OnInitialized()
     {
-        await base.OnAfterRenderAsync(firstRender);
+        base.OnInitialized();
 
-        if (firstRender)
+        if (FieldIdentifier.HasValue)
         {
-            Interop = new JSInterop<Slider>(JSRuntime);
-            await Interop.InvokeVoidAsync(this, SliderElement, "bb_slider", nameof(SetValue));
+            _range = FieldIdentifier.Value.GetRange();
         }
-    }
-
-    /// <summary>
-    /// SetValue 方法
-    /// </summary>
-    /// <param name="val"></param>
-    [JSInvokable]
-    public void SetValue(int val)
-    {
-        Value = val;
-        if (ValueChanged.HasDelegate)
-        {
-            ValueChanged.InvokeAsync(val);
-        }
-    }
-
-    /// <summary>
-    /// Dispose 方法
-    /// </summary>
-    /// <param name="disposing"></param>
-    protected virtual void Dispose(bool disposing)
-    {
-        if (disposing)
-        {
-            if (Interop != null)
-            {
-                Interop.Dispose();
-                Interop = null;
-            }
-        }
-    }
-
-    /// <summary>
-    /// Dispose 方法
-    /// </summary>
-    public void Dispose()
-    {
-        Dispose(disposing: true);
-        GC.SuppressFinalize(this);
     }
 }

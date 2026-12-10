@@ -1,18 +1,21 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using Microsoft.Extensions.Localization;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 
+/// <para lang="zh">PrintButton 打印按钮</para>
+/// <para lang="en">PrintButton Component</para>
 /// </summary>
 public partial class PrintButton
 {
     /// <summary>
-    /// 获得/设置 预览模板地址 默认为空
+    /// <para lang="zh">获得/设置 预览模板地址，默认为 null</para>
+    /// <para lang="en">Gets or sets the preview template URL. Default is null</para>
     /// </summary>
     [Parameter]
     public string? PreviewUrl { get; set; }
@@ -21,39 +24,23 @@ public partial class PrintButton
     [NotNull]
     private IStringLocalizer<PrintButton>? Localizer { get; set; }
 
-    private string? Target { get; set; }
-
     /// <summary>
-    /// 
+    /// <inheritdoc/>
     /// </summary>
     protected override void OnInitialized()
     {
-        // 不需要走 base.OnInitialized 方法
-        ButtonIcon = Icon;
+        base.OnInitialized();
+
         Text ??= Localizer[nameof(Text)];
     }
 
     /// <summary>
-    /// OnParametersSet 方法
+    /// <inheritdoc/>
     /// </summary>
     protected override void OnParametersSet()
     {
-        // 不需要走 base.OnParametersSet 方法
-        AdditionalAttributes ??= new Dictionary<string, object>();
-        if (string.IsNullOrEmpty(PreviewUrl))
-        {
-            AdditionalAttributes.Add("onclick", "$.bb_printview(this)");
-            Target = null;
-        }
-        else
-        {
-            AdditionalAttributes.Remove("onclick", out _);
-            Target = "_blank";
-        }
+        base.OnParametersSet();
 
-        if (string.IsNullOrEmpty(ButtonIcon))
-        {
-            ButtonIcon = "fa fa-print";
-        }
+        Icon ??= IconTheme.GetIconByKey(ComponentIcons.PrintButtonIcon);
     }
 }

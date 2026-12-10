@@ -1,208 +1,234 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
-using System.Collections.Concurrent;
 using System.Globalization;
 using System.Reflection;
 using System.Resources;
 
-namespace BootstrapBlazor.Localization.Json;
+namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// JsonStringLocalizer 实现类
+/// <para lang="zh">JsonStringLocalizer 实现类</para>
+/// <para lang="en">JsonStringLocalizer implementation class</para>
 /// </summary>
-internal class JsonStringLocalizer : ResourceManagerStringLocalizer
+/// <param name="assembly"></param>
+/// <param name="typeName"></param>
+/// <param name="baseName"></param>
+/// <param name="jsonLocalizationOptions"></param>
+/// <param name="logger"></param>
+/// <param name="resourceNamesCache"></param>
+/// <param name="localizationMissingItemHandler"></param>
+internal class JsonStringLocalizer(Assembly assembly, string typeName, string baseName, JsonLocalizationOptions jsonLocalizationOptions, ILogger logger, IResourceNamesCache resourceNamesCache, ILocalizationMissingItemHandler localizationMissingItemHandler) : ResourceManagerStringLocalizer(new ResourceManager(baseName, assembly), assembly, baseName, resourceNamesCache, logger)
 {
-    private Assembly Assembly { get; set; }
+    private Assembly Assembly { get; } = assembly;
 
-    private string TypeName { get; set; }
-
-    private bool IgnoreLocalizerMissing { get; set; }
-
-    private ILogger Logger { get; set; }
-
-    private ConcurrentDictionary<string, object?> MissingLocalizerCache { get; } = new();
+    private ILogger Logger { get; } = logger;
 
     /// <summary>
-    /// 构造函数
-    /// </summary>
-    /// <param name="assembly"></param>
-    /// <param name="typeName"></param>
-    /// <param name="baseName"></param>
-    /// <param name="ignoreLocalizerMissing"></param>
-    /// <param name="logger"></param>
-    /// <param name="resourceNamesCache"></param>
-    public JsonStringLocalizer(
-        Assembly assembly,
-        string typeName,
-        string baseName,
-        bool ignoreLocalizerMissing,
-        ILogger logger,
-        IResourceNamesCache resourceNamesCache) : base(new ResourceManager(baseName, assembly), assembly, baseName, resourceNamesCache, logger)
-    {
-        Assembly = assembly;
-        TypeName = typeName;
-        IgnoreLocalizerMissing = ignoreLocalizerMissing;
-        Logger = logger;
-    }
-
-    /// <summary>
-    /// 通过指定键值获取多语言值信息索引
+    /// <para lang="zh">通过指定键值获取多语言值信息索引</para>
+    /// <para lang="en">Get multi-language value info index by specified key</para>
     /// </summary>
     /// <param name="name"></param>
-    /// <returns></returns>
     public override LocalizedString this[string name]
     {
         get
         {
             var value = GetStringSafely(name);
-            return new LocalizedString(name, value ?? name, resourceNotFound: value == null, searchedLocation: TypeName);
+            return new LocalizedString(name, value ?? name, resourceNotFound: value == null, searchedLocation: typeName);
         }
     }
 
     /// <summary>
-    /// 带格式化参数的通过指定键值获取多语言值信息索引
+    /// <para lang="zh">带格式化参数的通过指定键值获取多语言值信息索引</para>
+    /// <para lang="en">Get multi-language value info index by specified key with format arguments</para>
     /// </summary>
     /// <param name="name"></param>
     /// <param name="arguments"></param>
-    /// <returns></returns>
     public override LocalizedString this[string name, params object[] arguments]
     {
         get
         {
-            var format = GetStringSafely(name);
-            var value = string.Format(CultureInfo.CurrentCulture, format ?? name, arguments);
-            return new LocalizedString(name, value, resourceNotFound: format == null, searchedLocation: TypeName);
-        }
-    }
+            var value = SafeFormat();
+            return new LocalizedString(name, value ?? name, resourceNotFound: value == null, searchedLocation: typeName);
 
-    private string? GetStringSafely(string name)
-    {
-        return GetStringFromService(name)
-            ?? GetStringSafely(name, null)
-            ?? GetStringSafelyFromJson(name);
-
-        // get string from inject service
-        string? GetStringFromService(string name)
-        {
-            string? ret = null;
-            var localizer = Utility.GetStringLocalizerFromService(Assembly, TypeName);
-            if (localizer != null)
+            string? SafeFormat()
             {
-                ret = GetLocalizerValueFromCache(localizer, name);
+                string? ret = null;
+                try
+                {
+                    var format = GetStringSafely(name);
+                    ret = string.Format(CultureInfo.CurrentCulture, format ?? name, arguments);
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogError(ex, "{JsonStringLocalizerName} searched for '{Name}' in '{typeName}' with culture '{CultureName}' throw exception.", nameof(JsonStringLocalizer), name, typeName, CultureInfo.CurrentUICulture.Name);
+                }
+                return ret;
             }
-            return ret;
-        }
-
-        // get string from json localization file
-        string? GetStringSafelyFromJson(string name)
-        {
-            var localizerStrings = CacheManager.GetAllStringsByTypeName(Assembly, TypeName);
-            return GetValueFromCache(localizerStrings, name);
         }
     }
 
-    private string? GetValueFromCache(IEnumerable<LocalizedString>? localizerStrings, string name)
+    private string? GetStringSafely(string name) => GetStringFromService(name) ?? GetStringFromResourceManager(name) ?? GetStringFromJson(name);
+
+    private string? GetStringFromService(string name)
     {
+        // <para lang="zh">get string from inject service</para>
+        // <para lang="en">get string from inject service</para>
         string? ret = null;
-        var cultureName = CultureInfo.CurrentUICulture.Name;
-        var cacheKey = $"{nameof(GetValueFromCache)}&name={name}&{Assembly.GetName().Name}&type={TypeName}&culture={cultureName}";
-        if (!MissingLocalizerCache.ContainsKey(cacheKey))
+        if (jsonLocalizationOptions.DisableGetLocalizerFromService == false)
         {
-            var l = GetLocalizedString();
-            if (l is { ResourceNotFound: false })
+            var localizer = Utility.GetStringLocalizerFromService(Assembly, typeName);
+            if (localizer != null && localizer is not JsonStringLocalizer)
             {
-                ret = l.Value;
-            }
-            else
-            {
-                LogSearchedLocation(name);
-                MissingLocalizerCache.TryAdd(cacheKey, null);
-            }
-        }
-        return ret;
-
-        LocalizedString? GetLocalizedString()
-        {
-            LocalizedString? localizer = null;
-            if (localizerStrings != null)
-            {
-                localizer = localizerStrings.FirstOrDefault(i => i.Name == name);
-            }
-            return localizer ?? CacheManager.GetAllStringsFromResolve().FirstOrDefault(i => i.Name == name);
-        }
-    }
-
-    private string? GetLocalizerValueFromCache(IStringLocalizer localizer, string name)
-    {
-        string? ret = null;
-        var cultureName = CultureInfo.CurrentUICulture.Name;
-        var cacheKey = $"{nameof(GetLocalizerValueFromCache)}&name={name}&{Assembly.GetName().Name}&type={TypeName}&culture={cultureName}";
-        if (!MissingLocalizerCache.ContainsKey(cacheKey))
-        {
-            var l = localizer[name];
-            if (l.ResourceNotFound)
-            {
-                LogSearchedLocation(name);
-                MissingLocalizerCache.TryAdd(cacheKey, null);
-            }
-            else
-            {
-                ret = l.Value;
+                var l = localizer[name];
+                if (!l.ResourceNotFound)
+                {
+                    ret = l.Value;
+                }
             }
         }
         return ret;
     }
 
-    private void LogSearchedLocation(string name)
+    private string? GetStringFromResourceManager(string name)
     {
-        if (!IgnoreLocalizerMissing)
+        string? ret = null;
+        if (jsonLocalizationOptions.DisableGetLocalizerFromResourceManager == false)
         {
-            Logger.LogInformation($"{nameof(JsonStringLocalizer)} searched for '{name}' in '{TypeName}' with culture '{CultureInfo.CurrentUICulture.Name}' not found.");
+            ret = GetStringSafely(name, CultureInfo.CurrentUICulture);
+        }
+        return ret;
+    }
+
+    private string? GetStringFromJson(string name)
+    {
+        var localizerStrings = MergeResolveLocalizers(CacheManager.GetAllStringsByTypeName(Assembly, typeName));
+        var cacheKey = $"name={name}&culture={CultureInfo.CurrentUICulture.Name}";
+        string? ret = null;
+
+        var l = localizerStrings.Find(i => i.Name == name);
+        if (l is { ResourceNotFound: false })
+        {
+            ret = l.Value;
+        }
+        else
+        {
+            // <para lang="zh">如果没有找到资源信息则尝试从父类中查找</para>
+            // <para lang="en">If resource info not found, try to find from base class</para>
+            ret ??= GetStringFromBaseType(name);
+
+            if (ret is null)
+            {
+                // <para lang="zh">加入缺失资源信息缓存中</para>
+                // <para lang="en">Add to missing resource info cache</para>
+                HandleMissingResourceItem(name);
+            }
+        }
+        return ret;
+    }
+
+    private string? GetStringFromBaseType(string name)
+    {
+        string? ret = null;
+        var type = Assembly.GetType(typeName);
+        var propertyInfo = type?.GetPropertyByName(name);
+        if (propertyInfo is { DeclaringType: not null })
+        {
+            var baseType = propertyInfo.DeclaringType;
+            if (baseType != type)
+            {
+                var baseAssembly = baseType.Assembly;
+                var localizerStrings = MergeResolveLocalizers(CacheManager.GetAllStringsByTypeName(baseAssembly, baseType.FullName!));
+                var l = localizerStrings.Find(i => i.Name == name);
+                if (l is { ResourceNotFound: false })
+                {
+                    ret = l.Value;
+                }
+            }
+        }
+        return ret;
+    }
+
+    private List<LocalizedString> MergeResolveLocalizers(IEnumerable<LocalizedString>? localizerStrings)
+    {
+        var localizers = new List<LocalizedString>(CacheManager.GetTypeStringsFromResolve(typeName));
+        if (localizerStrings != null)
+        {
+            localizers.AddRange(localizerStrings);
+        }
+        return localizers;
+    }
+
+    private void HandleMissingResourceItem(string name)
+    {
+        localizationMissingItemHandler.HandleMissingItem(name, typeName, CultureInfo.CurrentUICulture.Name);
+        if (jsonLocalizationOptions.IgnoreLocalizerMissing)
+        {
+            return;
+        }
+
+        if (Logger.IsEnabled(LogLevel.Information))
+        {
+            Logger.LogInformation("{JsonStringLocalizerName} searched for '{Name}' in '{TypeName}' with culture '{CultureName}' not found.", nameof(JsonStringLocalizer), name, typeName, CultureInfo.CurrentUICulture.Name);
         }
     }
 
     /// <summary>
-    /// 获取当前语言的所有资源信息
+    /// <para lang="zh">获取当前语言的所有资源信息</para>
+    /// <para lang="en">Get all resource info of current culture</para>
     /// </summary>
     /// <param name="includeParentCultures"></param>
-    /// <returns></returns>
     public override IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures)
     {
-        var ret = GetAllStringsFromService(includeParentCultures)
-            ?? GetAllStringsFromBase(includeParentCultures)
-            ?? GetAllStringsFromJson(includeParentCultures);
+        var cultureName = CultureInfo.CurrentUICulture.Name;
+        var cacheKey = $"{nameof(JsonStringLocalizer)}-{nameof(GetAllStrings)}-{Assembly.GetUniqueName()}-{typeName}-{cultureName}-{includeParentCultures}";
+        return CacheManager.GetOrUpdateAllString(cacheKey, () =>
+        {
+            var items = GetAllStringsFromService()
+                ?? GetAllStringsFromBase()
+                ?? GetAllStringsFromJson();
 
-        return ret;
+            return MergeResolveLocalizers(items);
+        });
 
-        // 1. 从注入服务中获取所有资源信息
+        // <para lang="zh">1. 从注入服务中获取所有资源信息</para>
+        // <para lang="en">1. Get all resource info from injected service</para>
         // get all strings from the other inject service
-        IEnumerable<LocalizedString>? GetAllStringsFromService(bool includeParentCultures)
+        IEnumerable<LocalizedString>? GetAllStringsFromService()
         {
             IEnumerable<LocalizedString>? ret = null;
-            var localizer = Utility.GetStringLocalizerFromService(Assembly, TypeName);
-            if (localizer != null)
+            if (jsonLocalizationOptions.DisableGetLocalizerFromService == false)
             {
-                ret = localizer.GetAllStrings(includeParentCultures);
+                var localizer = Utility.GetStringLocalizerFromService(Assembly, typeName);
+                if (localizer != null && localizer is not JsonStringLocalizer)
+                {
+                    ret = localizer.GetAllStrings(includeParentCultures);
+                }
             }
             return ret;
         }
 
-        // 2. 从父类 ResourceManagerStringLocalizer 中获取微软格式资源信息
-        // get all strings from base jsong localization factory
-        IEnumerable<LocalizedString>? GetAllStringsFromBase(bool includeParentCultures)
+        // <para lang="zh">2. 从父类 ResourceManagerStringLocalizer 中获取微软格式资源信息</para>
+        // <para lang="en">2. Get Microsoft format resource info from base class ResourceManagerStringLocalizer</para>
+        // get all strings from base json localization factory
+        IEnumerable<LocalizedString>? GetAllStringsFromBase()
         {
-            IEnumerable<LocalizedString>? ret = base.GetAllStrings(includeParentCultures);
-            try
+            IEnumerable<LocalizedString>? ret = null;
+            if (jsonLocalizationOptions.DisableGetLocalizerFromResourceManager == false)
             {
-                CheckMissing();
-            }
-            catch (MissingManifestResourceException)
-            {
-                ret = null;
+                ret = base.GetAllStrings(includeParentCultures);
+                try
+                {
+                    CheckMissing();
+                }
+                catch (MissingManifestResourceException)
+                {
+                    ret = null;
+                }
             }
             return ret;
 
@@ -210,9 +236,9 @@ internal class JsonStringLocalizer : ResourceManagerStringLocalizer
             void CheckMissing() => _ = ret.Any();
         }
 
-        // 3. 从 Json 文件中获取资源信息
+        // <para lang="zh">3. 从 Json 文件中获取资源信息</para>
+        // <para lang="en">3. Get resource info from Json file</para>
         // get all strings from json localization file
-        IEnumerable<LocalizedString> GetAllStringsFromJson(bool includeParentCultures) => CacheManager.GetAllStringsByTypeName(Assembly, TypeName)
-            ?? CacheManager.GetAllStringsFromResolve(includeParentCultures);
+        IEnumerable<LocalizedString>? GetAllStringsFromJson() => CacheManager.GetAllStringsByTypeName(Assembly, typeName);
     }
 }

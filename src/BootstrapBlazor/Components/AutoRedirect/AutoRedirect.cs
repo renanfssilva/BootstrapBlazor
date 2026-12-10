@@ -1,95 +1,87 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 自动锁定组件
+/// <para lang="zh">AutoRedirect 组件</para>
+/// <para lang="en">AutoRedirect component</para>
 /// </summary>
-public class AutoRedirect : BootstrapComponentBase, IDisposable
+[BootstrapModuleAutoLoader(ModuleName = "autoredirect", JSObjectReference = true)]
+public class AutoRedirect : BootstrapModuleComponentBase
 {
     /// <summary>
-    /// 获得/设置 登出 Controller Url
+    /// <para lang="zh">获得/设置 重定向地址</para>
+    /// <para lang="en">Gets or sets the redirect URL</para>
     /// </summary>
     [Parameter]
-    public string? LogoutUrl { get; set; }
+    public string? RedirectUrl { get; set; }
 
     /// <summary>
-    /// 获得/设置 自动锁屏间隔单位 秒 默认 60 秒
+    /// <para lang="zh">获得/设置 是否强制导航 默认 false</para>
+    /// <para lang="en">Gets or sets whether to force load. Default is false</para>
     /// </summary>
     [Parameter]
-    public int Interval { get; set; } = 60;
+    public bool IsForceLoad { get; set; }
 
     /// <summary>
-    /// 获得/设置 NavigationManager 实例
+    /// <para lang="zh">获得/设置 自动锁屏间隔单位 秒 默认 0 内部使用 60000 毫秒</para>
+    /// <para lang="en">Gets or sets the auto lock interval in seconds. Default is 0, internally uses 60000 milliseconds</para>
+    /// </summary>
+    [Parameter]
+    public int Interval { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 地址跳转前回调方法 返回 true 时中止跳转</para>
+    /// <para lang="en">Gets or sets the callback method before redirect. Returns true to cancel redirect</para>
+    /// </summary>
+    [Parameter]
+    public Func<Task<bool>>? OnBeforeRedirectAsync { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 NavigationManager 实例</para>
+    /// <para lang="en">Gets or sets the NavigationManager instance</para>
     /// </summary>
     [Inject]
     [NotNull]
     private NavigationManager? NavigationManager { get; set; }
 
-    private JSInterop<AutoRedirect>? Interop { get; set; }
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    protected override Task InvokeInitAsync() => InvokeVoidAsync("init", Id, Interop, Interval, nameof(Lock));
 
     /// <summary>
-    /// OnInitialized 方法
+    /// <inheritdoc/>
     /// </summary>
-    protected override void OnInitialized()
+    protected override void OnParametersSet()
     {
-        base.OnInitialized();
+        base.OnParametersSet();
 
-        Interop = new JSInterop<AutoRedirect>(JSRuntime);
-    }
-
-    /// <summary>
-    /// OnAfterRenderAsync 方法
-    /// </summary>
-    /// <param name="firstRender"></param>
-    /// <returns></returns>
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
+        if (Interval <= 0)
         {
-            if (Interop != null)
-            {
-                await Interop.InvokeVoidAsync(this, null, "bb_auto_redirect", Interval, nameof(Lock));
-            }
+            // 默认 10 分钟
+            Interval = 10 * 60 * 1000;
         }
     }
 
     /// <summary>
-    /// 锁屏操作由 JS 调用
+    /// <para lang="zh">锁屏操作由 JS 调用</para>
+    /// <para lang="en">Lock screen operation called by JS</para>
     /// </summary>
     [JSInvokable]
-    public void Lock()
+    public async Task Lock()
     {
-        if (!string.IsNullOrEmpty(LogoutUrl))
+        var interrupt = false;
+        if (OnBeforeRedirectAsync != null)
         {
-            NavigationManager.NavigateTo(LogoutUrl, true);
+            interrupt = await OnBeforeRedirectAsync();
         }
-    }
-
-    /// <summary>
-    /// Dispose 方法
-    /// </summary>
-    /// <param name="disposing"></param>
-    protected virtual void Dispose(bool disposing)
-    {
-        if (disposing)
+        if (!interrupt && !string.IsNullOrEmpty(RedirectUrl))
         {
-            if (Interop != null)
-            {
-                Interop.Dispose();
-                Interop = null;
-            }
+            NavigationManager.NavigateTo(RedirectUrl, IsForceLoad);
         }
-    }
-
-    /// <summary>
-    /// 
-    /// </summary>
-    public void Dispose()
-    {
-        Dispose(true);
-        GC.SuppressFinalize(this);
     }
 }

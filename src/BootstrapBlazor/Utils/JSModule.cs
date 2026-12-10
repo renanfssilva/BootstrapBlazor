@@ -1,138 +1,157 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 模块加载器
+/// <para lang="zh">模块加载器</para>
+/// <para lang="en">Module loader</para>
 /// </summary>
-public class JSModule : IAsyncDisposable
+/// <param name="jSObjectReference"></param>
+public class JSModule(IJSObjectReference? jSObjectReference) : IAsyncDisposable
 {
     /// <summary>
-    /// IJSObjectReference 实例
-    /// </summary>
-    [NotNull]
-    protected IJSObjectReference? Module { get; set; }
-
-    /// <summary>
-    /// 构造函数
-    /// </summary>
-    /// <param name="jSObjectReference"></param>
-    public JSModule(IJSObjectReference? jSObjectReference)
-    {
-        Module = jSObjectReference ?? throw new ArgumentNullException(nameof(jSObjectReference));
-    }
-
-    /// <summary>
-    /// InvokeVoidAsync 方法
+    /// <para lang="zh">InvokeVoidAsync 方法</para>
+    /// <para lang="en">InvokeVoidAsync method</para>
     /// </summary>
     /// <param name="identifier"></param>
     /// <param name="args"></param>
-    /// <returns></returns>
-    public virtual ValueTask InvokeVoidAsync(string identifier, params object?[] args) => Module.InvokeVoidAsync(identifier, args);
+    public virtual ValueTask InvokeVoidAsync(string identifier, params object?[]? args) => InvokeVoidAsync(identifier, CancellationToken.None, args);
 
     /// <summary>
-    /// InvokeVoidAsync 方法
+    /// <para lang="zh">InvokeVoidAsync 方法</para>
+    /// <para lang="en">InvokeVoidAsync method</para>
     /// </summary>
     /// <param name="identifier"></param>
-    /// <param name="token"></param>
+    /// <param name="timeout"></param>
     /// <param name="args"></param>
-    /// <returns></returns>
-    public virtual ValueTask InvokeVoidAsync(string identifier, CancellationToken token, params object?[] args) => Module.InvokeVoidAsync(identifier, token, args);
-
-    /// <summary>
-    /// InvokeVoidAsync 方法
-    /// </summary>
-    /// <param name="identifier"></param>
-    /// <param name="args"></param>
-    /// <returns></returns>
-    public virtual ValueTask<TValue> InvokeAsync<TValue>(string identifier, params object?[] args) => Module.InvokeAsync<TValue>(identifier, args);
-
-    /// <summary>
-    /// Dispose 方法
-    /// </summary>
-    /// <param name="disposing"></param>
-    protected virtual async ValueTask DisposeAsyncCore(bool disposing)
+    public virtual ValueTask InvokeVoidAsync(string identifier, TimeSpan timeout, params object?[]? args)
     {
-        if (disposing)
-        {
-            if (Module != null)
-            {
-                // TODO: 微软的代码这里加上 await 就会线程死锁
-                try
-                {
-                    await Module.DisposeAsync().AsTask();
-                }
-                catch { }
-                Module = null;
-            }
-        }
+        using var cancellationTokenSource = ((timeout == Timeout.InfiniteTimeSpan) ? null : new CancellationTokenSource(timeout));
+        CancellationToken cancellationToken = cancellationTokenSource?.Token ?? CancellationToken.None;
+        return InvokeVoidAsync(identifier, cancellationToken, args);
     }
 
     /// <summary>
-    /// Dispose 方法
-    /// </summary>
-    public async ValueTask DisposeAsync()
-    {
-        await DisposeAsyncCore(true);
-        GC.SuppressFinalize(this);
-    }
-}
-
-/// <summary>
-/// 模块加载器
-/// </summary>
-/// <typeparam name="TValue"></typeparam>
-public class JSModule<TValue> : JSModule where TValue : class
-{
-    /// <summary>
-    /// DotNetReference 实例
-    /// </summary>
-    protected DotNetObjectReference<TValue> DotNetReference { get; set; }
-
-    /// <summary>
-    /// 构造函数
-    /// </summary>
-    /// <param name="jSObjectReference"></param>
-    /// <param name="value"></param>
-    public JSModule(IJSObjectReference? jSObjectReference, TValue value) : base(jSObjectReference)
-    {
-        DotNetReference = DotNetObjectReference.Create(value);
-    }
-
-    /// <summary>
-    /// InvokeVoidAsync 方法
+    /// <para lang="zh">InvokeVoidAsync 方法</para>
+    /// <para lang="en">InvokeVoidAsync method</para>
     /// </summary>
     /// <param name="identifier"></param>
+    /// <param name="cancellationToken"></param>
     /// <param name="args"></param>
-    /// <returns></returns>
-    public override async ValueTask InvokeVoidAsync(string identifier, params object?[] args)
+    public virtual async ValueTask InvokeVoidAsync(string identifier, CancellationToken cancellationToken = default, params object?[]? args)
     {
         var paras = new List<object?>();
         if (args != null)
         {
             paras.AddRange(args);
         }
-        paras.Add(DotNetReference);
-
         try
         {
-            await Module.InvokeVoidAsync(identifier, paras.ToArray());
+            if (jSObjectReference != null)
+            {
+                await jSObjectReference.InvokeVoidAsync(identifier, cancellationToken, [.. paras]);
+            }
         }
-        catch { }
+        catch (JSException)
+        {
+#if DEBUG
+            System.Console.WriteLine($"identifier: {identifier} args: {string.Join(" ", args!)}");
+            throw;
+#endif
+        }
+        catch (JSDisconnectedException) { }
+        catch (OperationCanceledException) { }
+        catch (ObjectDisposedException) { }
     }
 
     /// <summary>
-    /// Dispose 方法
+    /// <para lang="zh">InvokeAsync 方法</para>
+    /// <para lang="en">InvokeAsync method</para>
+    /// </summary>
+    /// <param name="identifier"></param>
+    /// <param name="args"></param>
+    public virtual ValueTask<TValue?> InvokeAsync<TValue>(string identifier, params object?[]? args) => InvokeAsync<TValue?>(identifier, CancellationToken.None, args);
+
+    /// <summary>
+    /// <para lang="zh">InvokeAsync 方法</para>
+    /// <para lang="en">InvokeAsync method</para>
+    /// </summary>
+    /// <param name="identifier"></param>
+    /// <param name="timeout"></param>
+    /// <param name="args"></param>
+    public virtual ValueTask<TValue?> InvokeAsync<TValue>(string identifier, TimeSpan timeout, params object?[]? args)
+    {
+        using CancellationTokenSource? cancellationTokenSource = ((timeout == Timeout.InfiniteTimeSpan) ? null : new CancellationTokenSource(timeout));
+        CancellationToken cancellationToken = cancellationTokenSource?.Token ?? CancellationToken.None;
+        return InvokeAsync<TValue?>(identifier, cancellationToken, args);
+    }
+
+    /// <summary>
+    /// <para lang="zh">InvokeAsync 方法</para>
+    /// <para lang="en">InvokeAsync method</para>
+    /// </summary>
+    /// <param name="identifier"></param>
+    /// <param name="cancellationToken"></param>
+    /// <param name="args"></param>
+    public virtual async ValueTask<TValue?> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken = default, params object?[]? args)
+    {
+        var paras = new List<object?>();
+        if (args != null)
+        {
+            paras.AddRange(args!);
+        }
+
+        TValue? ret = default;
+        try
+        {
+            if (jSObjectReference != null)
+            {
+                ret = await jSObjectReference.InvokeAsync<TValue?>(identifier, cancellationToken, [.. paras]);
+            }
+        }
+        catch (JSException)
+        {
+#if DEBUG
+            System.Console.WriteLine($"identifier: {identifier} args: {string.Join(" ", args!)}");
+            throw;
+#endif
+        }
+        catch (JSDisconnectedException) { }
+        catch (OperationCanceledException) { }
+        catch (ObjectDisposedException) { }
+
+        return ret;
+    }
+
+    /// <summary>
+    /// <para lang="zh">Dispose 方法</para>
+    /// <para lang="en">Dispose method</para>
     /// </summary>
     /// <param name="disposing"></param>
-    protected override ValueTask DisposeAsyncCore(bool disposing)
+    protected virtual async ValueTask DisposeAsyncCore(bool disposing)
     {
         if (disposing)
         {
-            DotNetReference.Dispose();
+            try
+            {
+                if (jSObjectReference != null)
+                {
+                    await jSObjectReference.DisposeAsync();
+                }
+            }
+            catch { }
         }
-        return base.DisposeAsyncCore(disposing);
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public async ValueTask DisposeAsync()
+    {
+        await DisposeAsyncCore(true);
+        GC.SuppressFinalize(this);
     }
 }

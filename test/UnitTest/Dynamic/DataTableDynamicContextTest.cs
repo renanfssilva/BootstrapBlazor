@@ -1,9 +1,8 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
-using BootstrapBlazor.Shared;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using System.ComponentModel.DataAnnotations;
 using System.Data;
@@ -59,6 +58,15 @@ public class DataTableDynamicContextTest : BootstrapBlazorTestBase
     }
 
     [Fact]
+    public void Ignore_Ok()
+    {
+        var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
+        var fooData = GenerateDataTable(localizer);
+        var context = new DataTableDynamicContext(fooData, IgnoreCallback(localizer));
+        Assert.Equal(4, context.GetColumns().Count());
+    }
+
+    [Fact]
     public void RowStatus_Ok()
     {
         var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
@@ -83,13 +91,14 @@ public class DataTableDynamicContextTest : BootstrapBlazorTestBase
         var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
         var fooData = GenerateDataTable(localizer);
         var context = new DataTableDynamicContext(fooData);
-        context.AddAttribute(nameof(Foo.Name), typeof(DisplayAttribute), Type.EmptyTypes, Array.Empty<object>(), null, null);
+        context.AddAttribute(nameof(Foo.Name), typeof(DisplayAttribute), Type.EmptyTypes, [], null, null);
     }
 
     [Fact]
     public async Task AddAsync_Ok()
     {
         var added = false;
+        var changed = false;
         var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
         var fooData = GenerateDataTable(localizer);
         var context = new DataTableDynamicContext(fooData)
@@ -98,11 +107,57 @@ public class DataTableDynamicContextTest : BootstrapBlazorTestBase
             {
                 added = true;
                 return Task.CompletedTask;
+            },
+            OnChanged = context =>
+            {
+                changed = true;
+                return Task.CompletedTask;
             }
         };
         var items = context.GetItems();
         await context.AddAsync(items);
         Assert.True(added);
+        Assert.False(changed);
+    }
+
+    [Fact]
+    public async Task OnChanged_Ok()
+    {
+        var changed = false;
+        var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
+        var fooData = GenerateDataTable(localizer);
+        var context = new DataTableDynamicContext(fooData)
+        {
+            OnChanged = context =>
+            {
+                changed = true;
+                return Task.CompletedTask;
+            }
+        };
+        await context.AddAsync([]);
+        Assert.True(changed);
+    }
+
+    [Fact]
+    public async Task AddAsync_AutoIncrementColumn_Ok()
+    {
+        var table = new DataTable();
+        table.Columns.Add(new DataColumn("Id", typeof(int))
+        {
+            AutoIncrement = true,
+            AutoIncrementSeed = 1,
+            AutoIncrementStep = 1
+        });
+        table.Columns.Add("Name", typeof(string));
+        table.Rows.Add(null, "test-1");
+
+        var context = new DataTableDynamicContext(table);
+
+        await context.AddAsync([]);
+
+        Assert.Equal(2, table.Rows.Count);
+        Assert.Equal(2, table.Rows[0].Field<int>("Id"));
+        Assert.Equal(1, table.Rows[1].Field<int>("Id"));
     }
 
     [Fact]
@@ -142,23 +197,31 @@ public class DataTableDynamicContextTest : BootstrapBlazorTestBase
                 return Task.CompletedTask;
             }
         };
-        var item = context.GetItems().ToList().Take(1);
-        var expected = item.First().DynamicObjectPrimaryKey.ToString();
-        await context.DeleteAsync(item);
+        var items = context.GetItems().ToList().Take(1);
+        var expected = items.First().DynamicObjectPrimaryKey.ToString();
+        await context.DeleteAsync(items);
         Assert.Equal(expected, actual);
         Assert.True(deleted);
         Assert.Equal(3, context.GetItems().Count());
 
         // add
-        await context.AddAsync(item);
+        await context.AddAsync(items);
         Assert.True(added);
         Assert.Equal(4, context.GetItems().Count());
 
         // add empty
-        await context.AddAsync(Enumerable.Empty<IDynamicObject>());
+        await context.AddAsync([]);
 
         // 在选中行位置插入
         await context.AddAsync(context.GetItems().Take(2));
+
+        // 反射设置 内部 Items 为 null
+        items = context.GetItems().Take(1).ToList();
+        context.GetType().GetField("_items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(context, null);
+        await context.DeleteAsync(items);
+
+        context.OnDeleteAsync = context => Task.FromResult(true);
+        await context.DeleteAsync(items);
     }
 
     [Fact]
@@ -233,6 +296,33 @@ public class DataTableDynamicContextTest : BootstrapBlazorTestBase
             {
                 new(nameof(DisplayAttribute.Name), localizer[nameof(Foo.DateTime)].Value)
             });
+        }
+        else if (propertyName == nameof(Foo.Name))
+        {
+            context.AddRequiredAttribute(nameof(Foo.Name), localizer["Name.Required"].Value);
+            context.AddDisplayNameAttribute(nameof(Foo.Name), "Test-Name");
+            context.AddDescriptionAttribute(nameof(Foo.Name), "Test-Name-Desc");
+            // 使用 Text 设置显示名称示例
+            col.Text = localizer[nameof(Foo.Name)];
+        }
+    });
+
+    private static Action<DataTableDynamicContext, ITableColumn> IgnoreCallback(IStringLocalizer<Foo> localizer) => new((context, col) =>
+    {
+        var propertyName = col.GetFieldName();
+        if (propertyName == nameof(Foo.DateTime))
+        {
+            context.AddRequiredAttribute(nameof(Foo.DateTime));
+            // 使用 AutoGenerateColumnAttribute 设置显示名称示例
+            context.AddAutoGenerateColumnAttribute(nameof(Foo.DateTime), new KeyValuePair<string, object?>[]
+            {
+                new(nameof(AutoGenerateColumnAttribute.Text), localizer[nameof(Foo.DateTime)].Value)
+            });
+            context.AddDisplayAttribute(nameof(Foo.DateTime), new KeyValuePair<string, object?>[]
+            {
+                new(nameof(DisplayAttribute.Name), localizer[nameof(Foo.DateTime)].Value)
+            });
+            col.Ignore = true;
         }
         else if (propertyName == nameof(Foo.Name))
         {

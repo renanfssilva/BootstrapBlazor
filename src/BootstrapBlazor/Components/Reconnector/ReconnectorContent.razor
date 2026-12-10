@@ -1,7 +1,8 @@
 ﻿@namespace BootstrapBlazor.Components
-@inherits ComponentBase
+@inherits BootstrapModuleComponentBase
+@attribute [BootstrapModuleAutoLoader("Reconnector/ReconnectorContent.razor.js")]
 
-<div id="components-reconnect-modal">
+<div id="components-reconnect-modal" data-nosnippet>
     <div class="reconnect-state show">
         @if (ReconnectingTemplate != null)
         {

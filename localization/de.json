@@ -1,0 +1,415 @@
+{
+  "BootstrapBlazor.Components.AutoComplete": {
+    "NoDataTip": "Keine Daten",
+    "PlaceHolder": "Bitte eingeben"
+  },
+  "BootstrapBlazor.Components.Captcha": {
+    "HeaderText": "Captcha",
+    "BarText": "Nach rechts schieben, um das Puzzle zu lösen",
+    "FailedText": "Fehler beim Laden",
+    "LoadText": "Wird geladen ..."
+  },
+  "BootstrapBlazor.Components.Calendar": {
+    "PreviousYear": "Vorheriges Jahr",
+    "PreviousMonth": "Vorheriger Monat",
+    "Today": "Heute",
+    "NextMonth": "Nächster Monat",
+    "NextYear": "Nächstes Jahr",
+    "PreviousWeek": "Vorherige Woche",
+    "WeekText": "Woche",
+    "NextWeek": "Nächste Woche",
+    "WeekHeaderText": "",
+    "WeekLists": "So,Mo,Di,Mi,Do,Fr,Sa",
+    "WeekNumberText": "{0} Wochen",
+    "Months": "Januar,Februar,März,April,Mai,Juni,Juli,August,September,Oktober,November,Dezember",
+    "Title": "{0} {1}"
+  },
+  "BootstrapBlazor.Components.Cascader": {
+    "PlaceHolder": "Bitte auswählen ..."
+  },
+  "BootstrapBlazor.Components.Console": {
+    "HeaderText": "Monitor",
+    "LightTitle": "Indikator",
+    "ClearButtonText": "Leeren",
+    "AutoScrollText": "AutoScroll"
+  },
+  "BootstrapBlazor.Components.DateTimePicker": {
+    "PickerButtonText": "wählen",
+    "DatePlaceHolder": "Datum auswählen",
+    "TimePlaceHolder": "Uhrzeit auswählen",
+    "DateTimePlaceHolderText": "Bitte auswählen ...",
+    "DatePlaceHolderText": "Bitte auswählen ...",
+    "TimeFormat": "hh\\:mm\\:ss",
+    "DateFormat": "d.M.yyyy",
+    "DateTimeFormat": "d.M.yyyy HH\\:mm\\:ss",
+    "AiraPrevYearLabel": "Vorheriges Jahr",
+    "AiraNextYearLabel": "Nächstes Jahr",
+    "AiraPrevMonthLabel": "Vorheriger Monat",
+    "AiraNextMonthLabel": "Nächster Monat",
+    "ClearButtonText": "Leeren",
+    "NowButtonText": "Jetzt",
+    "ConfirmButtonText": "OK",
+    "CancelButtonText": "Abbrechen",
+    "YearText": "{0}",
+    "MonthText": "{0}",
+    "YearPeriodText": "{0} - {1}",
+    "Months": "Jan,Feb,Mär,Apr,Mai,Jun,Jul,Aug,Sep,Okt,Nov,Dez",
+    "MonthLists": "Jan,Feb,Mär,Apr,Mai,Jun,Jul,Aug,Sep,Okt,Nov,Dez",
+    "WeekLists": "So,Mo,Di,Mi,Do,Fr,Sa",
+    "GenericTypeErrorMessage": "DateTimePicker unterstützt nur DateTime, DateTime?, DateTimeOffset, DateTimeOffset?"
+  },
+  "BootstrapBlazor.Components.DateTimeRange": {
+    "SeparateText": "Bis",
+    "StartPlaceHolderText": "Startdatum",
+    "EndPlaceHolderText": "Enddatum",
+    "ClearButtonText": "Leeren",
+    "TodayButtonText": "Heute",
+    "ConfirmButtonText": "OK",
+    "DateTimeFormat": "d.M.yyyy hh\\:mm\\:ss tt",
+    "DateFormat": "d.M.yyyy"
+  },
+  "BootstrapBlazor.Components.BootstrapInputNumber": {
+    "ParsingErrorMessage": "Das Feld {0} muss eine Zahl sein."
+  },
+  "BootstrapBlazor.Components.BootstrapInputCurrency": {
+    "ParsingErrorMessage": "Das Feld {0} muss eine Zahl sein."
+  },
+  "BootstrapBlazor.Components.ResultDialogOption": {
+    "ButtonYesText": "Ja",
+    "ButtonNoText": "Nein",
+    "ButtonCloseText": "Abbrechen"
+  },
+  "BootstrapBlazor.Components.DropdownList": {
+    "PlaceHolder": "Bitte auswählen ..."
+  },
+  "BootstrapBlazor.Components.Editor": {
+    "PlaceHolder": "Klicken zum Bearbeiten"
+  },
+  "BootstrapBlazor.Components.EditorForm": {
+    "ModelInvalidOperationExceptionMessage": "ValidateForm MODEL stimmt nicht mit {0} MODEL überein",
+    "PlaceHolderText": "Bitte eingeben ..."
+  },
+  "BootstrapBlazor.Components.Empty": {
+    "Text": "Keine Daten"
+  },
+  "BootstrapBlazor.Components.EqualToValidator": {
+    "ErrorMessage": "Bitte geben Sie denselben Wert nochmals ein"
+  },
+  "BootstrapBlazor.Components.BootstrapBlazorErrorBoundary": {
+    "ToastTitle": "Anwendungsfehler"
+  },
+  "BootstrapBlazor.Components.GoTop": {
+    "TooltipText": "Nach oben"
+  },
+  "BootstrapBlazor.Components.Layout": {
+    "TooltipText": "Klicken zum Auf-/Zuklappen der Seitenleiste"
+  },
+  "BootstrapBlazor.Components.Logout": {
+    "PrefixDisplayNameText": "Willkommen",
+    "PrefixUserNameText": "Benutzer:"
+  },
+  "BootstrapBlazor.Components.LogoutLink": {
+    "Text": "Abmelden"
+  },
+  "BootstrapBlazor.Components.Menu": {
+    "InvalidOperationExceptionMessage": "SideMenu-Komponente kann nicht unabhängig verwendet werden. Bitte verwenden Sie die Menu-Komponente mit IsVertical = true"
+  },
+  "BootstrapBlazor.Components.ModalDialog": {
+    "CloseButtonText": "Abbrechen",
+    "SaveButtonText": "Speichern",
+    "PrintButtonText": "Drucken",
+    "ExportPdfButtonText": "PDF exportieren"
+  },
+  "BootstrapBlazor.Components.MultiSelect": {
+    "PlaceHolder": "Elemente auswählen ...",
+    "SelectAllText": "Alle",
+    "ReverseSelectText": "Umkehren",
+    "ClearText": "Leeren",
+    "MinErrorMessage": "Bitte wählen Sie mindestens {0} Elemente aus",
+    "MaxErrorMessage": "Maximal {0} Elemente können ausgewählt werden",
+    "NoSearchDataText": "Kein Ergebnis"
+  },
+  "BootstrapBlazor.Components.Pagination": {
+    "GotoNavigatorLabelText": "Gehe zu"
+  },
+  "BootstrapBlazor.Components.PopConfirmButton": {
+    "CloseButtonText": "Abbrechen",
+    "ConfirmButtonText": "OK",
+    "Content": "Sind Sie sicher, dass Sie diese Aktion durchführen möchten?"
+  },
+  "BootstrapBlazor.Components.PrintButton": {
+    "Text": "Drucken"
+  },
+  "BootstrapBlazor.Components.Repeater": {
+    "EmptyText": "Keine Daten"
+  },
+  "BootstrapBlazor.Components.Search": {
+    "SearchButtonText": "Suchen",
+    "NoDataTip": "Keine Einträge gefunden"
+  },
+  "BootstrapBlazor.Components.Select": {
+    "PlaceHolder": "Bitte auswählen ...",
+    "NoSearchDataText": "Kein Ergebnis"
+  },
+  "BootstrapBlazor.Components.SelectTree": {
+    "PlaceHolder": "Bitte auswählen ..."
+  },
+  "BootstrapBlazor.Components.StringLengthValidator": {
+    "ErrorMessage": "Bitte geben Sie einen Wert kleiner oder gleich {{0}} ein"
+  },
+  "BootstrapBlazor.Components.SweetAlert": {
+    "CloseButtonText": "Abbrechen",
+    "CancelButtonText": "Abbrechen",
+    "ConfirmButtonText": "Bestätigen"
+  },
+  "BootstrapBlazor.Components.Switch": {
+    "OnInnerText": "Ein",
+    "OffInnerText": "Aus"
+  },
+  "BootstrapBlazor.Components.Tab": {
+    "CloseCurrentTabText": "Schließen",
+    "CloseOtherTabsText": "Andere schließen",
+    "CloseAllTabsText": "Alle schließen",
+    "NotFoundTabText": "Nicht gefunden",
+    "RefreshToolbarTooltipText": "Aktualisieren",
+    "FullscreenToolbarTooltipText": "Vollbild",
+    "PrevTabNavLinkTooltipText": "Vorheriger Tab",
+    "NextTabNavLinkTooltipText": "Nächster Tab",
+    "CloseTabNavLinkTooltipText": "Schließen",
+    "ContextRefresh": "Aktualisieren",
+    "ContextClose": "Schließen",
+    "ContextCloseOther": "Andere Tabs schließen",
+    "ContextCloseAll": "Alle Tabs schließen",
+    "ContextFullScreen": "Vollbild"
+  },
+  "BootstrapBlazor.Components.Table": {
+    "AddButtonText": "Hinzufügen",
+    "EditButtonText": "Bearbeiten",
+    "UpdateButtonText": "Aktualisieren",
+    "DeleteButtonText": "Löschen",
+    "CancelButtonText": "Abbrechen",
+    "SaveButtonText": "Speichern",
+    "CloseButtonText": "Abbrechen",
+    "CancelDeleteButtonText": "Abbrechen",
+    "ConfirmDeleteButtonText": "Löschen",
+    "ConfirmDeleteContentText": "Möchten Sie wirklich ALLE ausgewählten Zeilen LÖSCHEN?",
+    "RefreshButtonText": "Aktualisieren",
+    "CardViewButtonText": "Ansicht",
+    "ColumnButtonTitleText": "Spalten anzeigen/ausblenden",
+    "ColumnButtonText": "Spalten",
+    "ExportButtonText": "Exportieren",
+    "SearchPlaceholderText": "Suchen",
+    "SearchButtonText": "Suchen",
+    "ResetSearchButtonText": "Zurücksetzen",
+    "AdvanceButtonText": "Erweiterte Suche",
+    "AdvancedSortModalTitle": "Sortieren",
+    "AdvancedSortButtonText": "Erweiterte Sortierung",
+    "CheckboxDisplayText": "Alle",
+    "EditModalTitle": "Bearbeiten",
+    "AddModalTitle": "Neu",
+    "LineNoText": "Nr.",
+    "ColumnButtonTemplateHeaderText": "Aktionen",
+    "SearchTooltip": "<div class='search-input-tooltip'>Bitte eingeben ...</br><kbd>Enter</kbd> Suchen <kbd>ESC</kbd> Leeren</div>",
+    "SearchModalTitle": "Suche",
+    "AddButtonToastTitle": "Daten hinzufügen",
+    "AddButtonToastContent": "Fehler beim Hinzufügen von Daten. Bitte OnAddAsync-Methode bereitstellen",
+    "EditButtonToastTitle": "Daten hinzufügen",
+    "EditButtonToastNotSelectContent": "Fehler beim Speichern von Daten. Bitte OnSaveAsync-Methode bereitstellen",
+    "EditButtonToastReadonlyContent": "Die ausgewählten Daten können nicht bearbeitet werden",
+    "EditButtonToastMoreSelectContent": "Nur eine Zeile kann bearbeitet werden",
+    "EditButtonToastNoSaveMethodContent": "Daten können nicht bearbeitet werden. Bitte OnSaveAsync-Methode bereitstellen",
+    "SaveButtonToastTitle": "Daten speichern",
+    "SaveButtonToastContent": "Fehler beim Speichern von Daten. Bitte OnSaveAsync-Methode bereitstellen",
+    "SaveButtonToastResultContent": "Daten gespeichert {0}, automatisches Schließen nach {1}s",
+    "SuccessText": "Erfolgreich",
+    "FailText": "Fehlgeschlagen",
+    "DeleteButtonToastTitle": "Daten löschen",
+    "DeleteButtonToastContent": "Bitte zu löschende Zeilen auswählen, automatisches Schließen nach {0}s",
+    "DeleteButtonToastResultContent": "Daten gelöscht {0}, automatisches Schließen nach {1}s",
+    "DeleteButtonToastCanNotDeleteContent": "Es gibt nicht löschbare Daten in der Auswahl, automatisches Schließen nach {0}s",
+    "DataServiceInvalidOperationText": "Es kann kein Wert für die Eigenschaft 'DataService' vom Typ 'BootstrapBlazor.Components.Table`1[[{0}]]' bereitgestellt werden. Es ist kein Dienst vom Typ 'BootstrapBlazor.Components.IDataService`1[{0}]' registriert.",
+    "NotSetOnTreeExpandErrorMessage": "OnTreeExpand-Parameter nicht gesetzt",
+    "UnsetText": "Aufsteigend",
+    "SortAscText": "Absteigend",
+    "SortDescText": "Nicht gesetzt",
+    "EmptyText": "Keine Daten",
+    "ExportToastTitle": "Exportieren",
+    "ExportToastContent": "Daten exportiert {0}, automatisches Schließen nach {1}s",
+    "ExportToastInProgressContent": "Daten werden exportiert, bitte warten, automatisches Schließen nach {0}s",
+    "ExportCsvDropdownItemText": "MS-Csv",
+    "ExportExcelDropdownItemText": "MS-Excel",
+    "ExportPdfDropdownItemText": "Pdf",
+    "PageInfoText": "{0} - {1} Gesamt {2}",
+    "PageItemsText": "{0}/Seite",
+    "CopyColumnTooltipText": "Gesamte Spalte in die Zwischenablage kopieren",
+    "CopyColumnCopiedTooltipText": "Kopiert!",
+    "ColumnWidthTooltipPrefix": "Breite: ",
+    "ColumnToolboxTitle": "Werkzeuge",
+    "AlignLeftText": "Links",
+    "AlignLeftTooltipText": "Klicken zum linksbündigen Ausrichten des Textes in dieser Spalte",
+    "AlignCenterText": "Zentriert",
+    "AlignCenterTooltipText": "Klicken zum zentrierten Ausrichten des Textes in dieser Spalte",
+    "AlignRightText": "Rechts",
+    "AlignRightTooltipText": "Klicken zum rechtsbündigen Ausrichten des Textes in dieser Spalte",
+    "ColumnListSelectAllText": "Alle",
+    "ColumnListSelectInvertText": "Invert",
+    "MoreButtonText": "Weitere"
+  },
+  "BootstrapBlazor.Components.EditDialog": {
+    "CloseButtonText": "Abbrechen",
+    "SaveButtonText": "Speichern",
+    "CloseConfirmTitle": "Bitte beachten",
+    "CloseConfirmContent": "Das Formular wurde geändert. Möchten Sie es wirklich schließen?"
+  },
+  "BootstrapBlazor.Components.TableColumnFilter": {
+    "ClearButtonText": "Leeren",
+    "FilterButtonText": "Filtern",
+    "BoolFilter.AllText": "Alle",
+    "BoolFilter.TrueText": "Wahr",
+    "BoolFilter.FalseText": "Falsch",
+    "GreaterThanOrEqual": "Größer oder gleich",
+    "LessThanOrEqual": "Kleiner oder gleich",
+    "GreaterThan": "Größer als",
+    "LessThan": "Kleiner als",
+    "Equal": "Gleich",
+    "NotEqual": "Ungleich",
+    "Contains": "Enthält",
+    "NotContains": "Enthält nicht",
+    "EnumFilter.AllText": "Alle",
+    "NotSupportedColumnFilterMessage": "<p>Nicht unterstützter Filtertyp, bitte passen Sie den Filter mit <code>FilterTemplate</code> an</p><div>Siehe <a href=\"https://www.blazor.zone/table/filter#CustomFilter\" target=\"_blank\">CustomFilter</a></div>",
+    "MultiFilterSearchPlaceHolderText": "Bitte eingeben ...",
+    "MultiFilterSelectAllText": "Alle auswählen"
+  },
+  "BootstrapBlazor.Components.FilterLogicItem": {
+    "And": "Und",
+    "Or": "Oder"
+  },
+  "BootstrapBlazor.Components.SearchDialog": {
+    "ResetButtonText": "Zurücksetzen",
+    "QueryButtonText": "Abfragen"
+  },
+  "BootstrapBlazor.Components.SwitchButton": {
+    "OnText": "Ein",
+    "OffText": "Aus"
+  },
+  "BootstrapBlazor.Components.Timer": {
+    "PauseText": "Pause",
+    "ResumeText": "Fortsetzen",
+    "CancelText": "Abbrechen",
+    "StarText": "Start"
+  },
+  "BootstrapBlazor.Components.Toggle": {
+    "OnText": "Ausklappen",
+    "OffText": "Zuklappen"
+  },
+  "BootstrapBlazor.Components.Transfer": {
+    "LeftPanelText": "Alle",
+    "RightPanelText": "Ausgewählt",
+    "MinErrorMessage": "Bitte wählen Sie mindestens {0} Elemente aus",
+    "MaxErrorMessage": "Bis zu {0} Elemente können ausgewählt werden"
+  },
+  "BootstrapBlazor.Components.TransferPanel": {
+    "SearchPlaceHolderString": "Bitte eingeben ...",
+    "Text": "Liste"
+  },
+  "BootstrapBlazor.Components.Tree": {
+    "NotSetOnTreeExpandErrorMessage": "OnExpandNodeAsync-Parameter nicht gesetzt"
+  },
+  "BootstrapBlazor.Components.TreeView": {
+    "NotSetOnTreeExpandErrorMessage": "OnExpandNodeAsync-Parameter nicht gesetzt",
+    "ToolbarEditTitle": "Baumknoten bearbeiten",
+    "ToolbarEditLabelText": "Umbenennen"
+  },
+  "BootstrapBlazor.Components.UploadBase": {
+    "DeleteButtonText": "Löschen",
+    "BrowserButtonText": "Durchsuchen",
+    "FileExtensions": "Die Datei muss eine der folgenden Erweiterungen haben: {0}",
+    "FileSizeValidation": "Dateigröße muss kleiner als {0} sein",
+    "DropUploadText": "Dateien hier ablegen oder <em>zum Hochladen klicken</em>"
+  },
+  "BootstrapBlazor.Components.Handwritten": {
+    "SaveButtonText": "Speichern",
+    "ClearButtonText": "Leeren"
+  },
+  "BootstrapBlazor.Components.SignaturePad": {
+    "SignAboveLabel": "Im Feld unterschreiben",
+    "ClearBtnTitle": "Leeren",
+    "SignatureAlertText": "Bitte zuerst unterschreiben",
+    "ChangeColorBtnTitle": "Farbe ändern",
+    "UndoBtnTitle": "Rückgängig",
+    "CloseBtnTitle": "Abbrechen",
+    "SaveBase64BtnTitle": "OK",
+    "SavePNGBtnTitle": "PNG",
+    "SaveJPGBtnTitle": "JPG",
+    "SaveSVGBtnTitle": "SVG"
+  },
+  "BootstrapBlazor.Components.NullableBoolItemsAttribute": {
+    "NullValueDisplayText": "Bitte auswählen ...",
+    "TrueValueDisplayText": "Wahr",
+    "FalseValueDisplayText": "Falsch"
+  },
+  "BootstrapBlazor.Components.InsertRowMode": {
+    "Last": "Letzter",
+    "First": "Erster"
+  },
+  "BootstrapBlazor.Components.IconDialog": {
+    "LabelText": "Icon",
+    "LabelFullText": "Html",
+    "ButtonText": "Kopieren",
+    "DialogHeaderText": "Ausgewähltes Icon",
+    "CopiedTooltipText": "Kopiert"
+  },
+  "BootstrapBlazor.Components.Splitting": {
+    "Text": "Wird geladen ..."
+  },
+  "BootstrapBlazor.Components.QueryBuilder": {
+    "And": "und",
+    "Or": "oder",
+    "GreaterThanOrEqual": "Größer oder gleich",
+    "LessThanOrEqual": "Kleiner oder gleich",
+    "GreaterThan": "Größer als",
+    "LessThan": "Kleiner als",
+    "Equal": "Gleich",
+    "NotEqual": "Ungleich",
+    "Contains": "Enthält",
+    "NotContains": "Enthält nicht",
+    "GroupText": "Gruppe",
+    "ItemText": "Element"
+  },
+  "BootstrapBlazor.Components.TableAdvancedSortDialog": {
+    "AscText": "Aufsteigend",
+    "DescText": "Absteigend"
+  },
+  "BootstrapBlazor.Components.ClockPicker": {
+    "AMText": "AM",
+    "PMText": "PM"
+  },
+  "BootstrapBlazor.Components.ThemeProvider": {
+    "AutoModeText": "Auto",
+    "DarkModeText": "Dunkel",
+    "LightModeText": "Hell"
+  },
+  "BootstrapBlazor.Components.ValidateBase": {
+    "DefaultRequiredErrorMessage": "{0} ist erforderlich."
+  },
+  "BootstrapBlazor.Components.NetworkMonitorIndicator": {
+    "Title": "Netzwerk",
+    "NetworkType": "Netzwerktyp",
+    "Downlink": "Download",
+    "RTT": "RTT"
+  },
+  "BootstrapBlazor.Components.LoadMore": {
+    "NoMoreText": "Keine weiteren Daten"
+  },
+  "BootstrapBlazor.Components.CardUpload": {
+    "DeleteConfirmContent": "Sind Sie sicher, dass Sie die aktuellen Daten löschen möchten?"
+  },
+  "BootstrapBlazor.Components.SearchFormLocalizerOptions": {
+    "SelectAllText": "Alle",
+    "BooleanAllText": "Alle",
+    "BooleanTrueText": "Ja",
+    "BooleanFalseText": "Nein",
+    "NumberStartValueLabelText": "Startwert",
+    "NumberEndValueLabelText": "Endwert"
+  }
+}

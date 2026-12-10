@@ -1,280 +1,237 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using Microsoft.Extensions.Localization;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 
+/// <para lang="zh">Pagination 组件</para>
+/// <para lang="en">Pagination Component</para>
 /// </summary>
 public partial class Pagination
 {
     /// <summary>
-    /// 获得/设置 页码总数
+    /// <para lang="zh">获得 页码总数</para>
+    /// <para lang="en">Gets the total page count</para>
     /// </summary>
-    public int PageCount => Math.Max(1, (int)Math.Ceiling(TotalCount * 1.0 / PageItems));
+    protected int InternalPageCount => Math.Max(1, PageCount);
 
     /// <summary>
-    /// 获得 Pagination 样式
-    /// </summary>
-    /// <returns></returns>
-    protected string? PaginationClass => CssBuilder.Default("pagination")
-        .AddClass("d-none", PageCount == 1)
-        .Build();
-
-    /// <summary>
-    /// 获得 PaginationBar 样式
-    /// </summary>
-    /// <returns></returns>
-    protected string? PaginationBarClass => CssBuilder.Default("pagination-bar")
-        .AddClass("d-none", !ShowPaginationInfo)
-        .Build();
-
-    /// <summary>
-    /// 获得 PaginationItem 样式
-    /// </summary>
-    /// <param name="active"></param>
-    /// <returns></returns>
-    protected static string? GetPaginationItemClassName(bool active) => CssBuilder.Default("page-item")
-        .AddClass("active", active)
-        .Build();
-
-    /// <summary>
-    /// 获得 组件 样式
+    /// <para lang="zh">获得 组件样式</para>
+    /// <para lang="en">Gets the component style</para>
     /// </summary>
     protected string? ClassString => CssBuilder.Default("nav nav-pages")
         .AddClassFromAttributes(AdditionalAttributes)
         .Build();
 
     /// <summary>
-    /// 获得 起始记录索引
+    /// <para lang="zh">获得 分页器样式</para>
+    /// <para lang="en">Gets the pagination style</para>
     /// </summary>
-    protected int StarIndex => (PageIndex - 1) * PageItems + 1;
+    protected string? PaginationClassString => CssBuilder.Default("pagination")
+        .AddClass($"justify-content-{Alignment.ToDescriptionString()}", Alignment != Alignment.None)
+        .Build();
 
     /// <summary>
-    /// 获得 结尾记录索引
+    /// <para lang="zh">获得 开始页码</para>
+    /// <para lang="en">Gets the start page index</para>
     /// </summary>
-    protected long EndIndex => Math.Min(PageIndex * PageItems, TotalCount);
+    protected int StartPageIndex => Math.Max(2, Math.Min(InternalPageCount - MaxPageLinkCount, InternalPageIndex - MaxPageLinkCount / 2));
 
     /// <summary>
-    /// 获得/设置 开始页码
+    /// <para lang="zh">获得 结束页码</para>
+    /// <para lang="en">Gets the end page index</para>
     /// </summary>
-    protected int StartPageIndex => Math.Max(1, Math.Min(PageCount - 4, Math.Max(1, PageIndex - 2)));
+    protected int EndPageIndex => Math.Min(InternalPageCount - 1, StartPageIndex + MaxPageLinkCount - 1);
 
     /// <summary>
-    /// 获得/设置 结束页码
-    /// </summary>
-    protected int EndPageIndex => Math.Min(PageCount, Math.Max(5, PageIndex + 3));
-
-    /// <summary>
-    /// 获得/设置 数据总数
+    /// <para lang="zh">获得/设置 对齐方式，默认为 Alignment.Right</para>
+    /// <para lang="en">Gets or sets the alignment. Default is Alignment.Right</para>
     /// </summary>
     [Parameter]
-    public int TotalCount { get; set; }
+    public Alignment Alignment { get; set; } = Alignment.Right;
 
     /// <summary>
-    /// 获得/设置 当前页码
+    /// <para lang="zh">获得/设置 上一页图标</para>
+    /// <para lang="en">Gets or sets the previous page icon</para>
+    /// </summary>
+    [Parameter]
+    public string? PrevPageIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 上一页省略号图标</para>
+    /// <para lang="en">Gets or sets the previous ellipsis page icon</para>
+    /// </summary>
+    [Parameter]
+    public string? PrevEllipsisPageIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 下一页图标</para>
+    /// <para lang="en">Gets or sets the next page icon</para>
+    /// </summary>
+    [Parameter]
+    public string? NextPageIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 下一页省略号图标</para>
+    /// <para lang="en">Gets or sets the next ellipsis page icon</para>
+    /// </summary>
+    [Parameter]
+    public string? NextEllipsisPageIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 当前页码</para>
+    /// <para lang="en">Gets or sets Current Page Index</para>
     /// </summary>
     [Parameter]
     public int PageIndex { get; set; } = 1;
 
     /// <summary>
-    /// 获得/设置 每页显示数据数量
+    /// <para lang="zh">获得/设置 页码总数</para>
+    /// <para lang="en">Gets or sets Total Page Count</para>
     /// </summary>
     [Parameter]
-    public int PageItems { get; set; }
+    [EditorRequired]
+    public int PageCount { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否显示分页数据汇总信息 默认为 true 显示
-    /// </summary>
-    /// <value></value>
-    [Parameter] public bool ShowPaginationInfo { get; set; } = true;
-
-    /// <summary>
-    /// 获得/设置 每页显示数据数量的外部数据源
-    /// </summary>
-    /// <value></value>
-    [Parameter]
-    public IEnumerable<int> PageItemsSource { get; set; } = new int[] { 20, 50, 100, 200, 500, 1000 };
-
-    /// <summary>
-    /// 点击页码时回调方法 第一个参数是当前页码，第二个参数是当前每页设置显示的数据项数量
+    /// <para lang="zh">获得/设置 Page up/down 页码数量 默认 5</para>
+    /// <para lang="en">Gets or sets Page up/down link count. Default 5</para>
     /// </summary>
     [Parameter]
-    public Func<int, int, Task>? OnPageClick { get; set; }
+    public int MaxPageLinkCount { get; set; } = 5;
 
     /// <summary>
-    /// 点击设置每页显示数据数量时回调方法 参数是当前每页设置显示的数据项数量
+    /// <para lang="zh">点击页码时回调方法 参数是当前页码</para>
+    /// <para lang="en">Callback method when page link is clicked. Parameter is current page index</para>
     /// </summary>
     [Parameter]
-    public Func<int, Task>? OnPageItemsChanged { get; set; }
+    public Func<int, Task>? OnPageLinkClick { get; set; }
 
     [Inject]
     [NotNull]
     private IStringLocalizer<Pagination>? Localizer { get; set; }
 
     /// <summary>
-    /// 获得/设置 AiraPageLabel 显示文字 默认为 分页组件
-    /// </summary>
-    [Parameter]
-    [NotNull]
-    public string? AiraPageLabel { get; set; }
-
-    /// <summary>
-    /// 获得/设置 AiraPrevPageText 显示文字 默认为 上一页
-    /// </summary>
-    [Parameter]
-    [NotNull]
-    public string? AiraPrevPageText { get; set; }
-
-    /// <summary>
-    /// 获得/设置 AiraFirstPageText 显示文字 默认为 第一页
-    /// </summary>
-    [Parameter]
-    [NotNull]
-    public string? AiraFirstPageText { get; set; }
-
-    /// <summary>
-    /// 获得/设置 AiraNextPageText 显示文字 默认为 下一页
-    /// </summary>
-    [Parameter]
-    [NotNull]
-    public string? AiraNextPageText { get; set; }
-
-    /// <summary>
-    /// 获得/设置 PrePageInfoText 显示文字
-    /// </summary>
-    [Parameter]
-    [NotNull]
-    public string? PrePageInfoText { get; set; }
-
-    /// <summary>
-    /// 获得/设置 RowInfoText 显示文字 默认为 条记录
-    /// </summary>
-    [Parameter]
-    [NotNull]
-    public string? RowInfoText { get; set; }
-
-    /// <summary>
-    /// 获得/设置 PageInfoText 显示文字 默认为 显示第 {0} 到第 {1} 条记录
+    /// <para lang="zh">获得/设置 显示分页信息文字 默认为 null</para>
+    /// <para lang="en">Gets or sets Pagination Info Text. Default null</para>
     /// </summary>
     [Parameter]
     [NotNull]
     public string? PageInfoText { get; set; }
 
     /// <summary>
-    /// 获得/设置 AiraPageLabel 显示文字 默认为 ，总共 {0} 条记录
+    /// <para lang="zh">获得/设置 Goto 导航模板 默认 null</para>
+    /// <para lang="en">Gets or sets Goto Navigation Template. Default null</para>
     /// </summary>
     [Parameter]
-    [NotNull]
-    public string? TotalInfoText { get; set; }
+    public RenderFragment? GotoTemplate { get; set; }
 
     /// <summary>
-    /// 获得/设置 SelectItemsText 显示文字 默认为 {0} 条/页
+    /// <para lang="zh">获得/设置 是否显示 Goto 跳转导航器 默认 false</para>
+    /// <para lang="en">Gets or sets Whether to show Goto Navigator. Default false</para>
     /// </summary>
     [Parameter]
-    [NotNull]
-    public string? SelectItemsText { get; set; }
+    public bool ShowGotoNavigator { get; set; }
 
     /// <summary>
-    /// 获得/设置 LabelString 显示文字 默认为 第 {0} 页
+    /// <para lang="zh">获得/设置 Goto 导航标签显示文字 默认 导航到/Goto</para>
+    /// <para lang="en">Gets or sets Goto Navigator Label Text. Default Goto</para>
     /// </summary>
     [Parameter]
-    [NotNull]
-    public string? LabelString { get; set; }
+    public string? GotoNavigatorLabelText { get; set; }
 
     /// <summary>
-    /// OnInitialized 方法
+    /// <para lang="zh">获得/设置 是否显示 分页信息 默认 true</para>
+    /// <para lang="en">Gets or sets Whether to show Page Info. Default true</para>
     /// </summary>
-    protected override void OnInitialized()
+    [Parameter]
+    public bool ShowPageInfo { get; set; } = true;
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 分页信息模板 默认 null</para>
+    /// <para lang="en">Gets or sets Page Info Template. Default null</para>
+    /// </summary>
+    [Parameter]
+    public RenderFragment? PageInfoTemplate { get; set; }
+
+    [Inject]
+    [NotNull]
+    private IIconTheme? IconTheme { get; set; }
+
+    private int InternalPageIndex => Math.Min(InternalPageCount, PageIndex);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    protected override void OnParametersSet()
     {
-        base.OnInitialized();
+        base.OnParametersSet();
 
-        AiraPageLabel ??= Localizer[nameof(AiraPageLabel)];
-        AiraPrevPageText ??= Localizer[nameof(AiraPrevPageText)];
-        AiraFirstPageText ??= Localizer[nameof(AiraFirstPageText)];
-        AiraNextPageText ??= Localizer[nameof(AiraNextPageText)];
-        PrePageInfoText ??= Localizer[nameof(PrePageInfoText)];
-        RowInfoText ??= Localizer[nameof(RowInfoText)];
-        PageInfoText ??= Localizer[nameof(PageInfoText)];
-        TotalInfoText ??= Localizer[nameof(TotalInfoText)];
-        SelectItemsText ??= Localizer[nameof(SelectItemsText)];
-        LabelString ??= Localizer[nameof(LabelString)];
+        GotoNavigatorLabelText ??= Localizer[nameof(GotoNavigatorLabelText)];
+        PrevPageIcon ??= IconTheme.GetIconByKey(ComponentIcons.PaginationPrevPageIcon);
+        NextPageIcon ??= IconTheme.GetIconByKey(ComponentIcons.PaginationNextPageIcon);
+        PrevEllipsisPageIcon ??= IconTheme.GetIconByKey(ComponentIcons.PaginationPrevEllipsisPageIcon);
+        NextEllipsisPageIcon ??= IconTheme.GetIconByKey(ComponentIcons.PaginationNextEllipsisPageIcon);
+    }
+
+    private async Task OnClick(int index)
+    {
+        await OnPageItemClick(index);
+    }
+
+    private async Task OnGoto(int index)
+    {
+        var pageIndex = Math.Max(1, Math.Min(index, PageCount));
+        if (pageIndex != InternalPageIndex)
+        {
+            await OnPageItemClick(pageIndex);
+        }
+        StateHasChanged();
     }
 
     /// <summary>
-    /// 上一页方法
+    /// <para lang="zh">上一页方法</para>
+    /// <para lang="en">Move Previous Method</para>
     /// </summary>
     protected async Task MovePrev(int index)
     {
-        var pageIndex = PageIndex > 1 ? Math.Max(1, PageIndex - index) : PageCount;
+        var pageIndex = InternalPageIndex - index;
+        if (pageIndex < 1)
+        {
+            pageIndex = 1;
+        }
         await OnPageItemClick(pageIndex);
     }
 
     /// <summary>
-    /// 下一页方法
+    /// <para lang="zh">下一页方法</para>
+    /// <para lang="en">Move Next Method</para>
     /// </summary>
     protected async Task MoveNext(int index)
     {
-        var pageIndex = PageIndex < PageCount ? Math.Min(PageCount, PageIndex + index) : 1;
+        var pageIndex = InternalPageIndex + index;
+        if (pageIndex > InternalPageCount)
+        {
+            pageIndex = InternalPageCount;
+        }
         await OnPageItemClick(pageIndex);
     }
 
     /// <summary>
-    /// 点击页码时回调方法
+    /// <para lang="zh">点击页码时回调方法</para>
+    /// <para lang="en">Callback method when page link is clicked</para>
     /// </summary>
     /// <param name="pageIndex"></param>
     protected async Task OnPageItemClick(int pageIndex)
     {
         PageIndex = pageIndex;
-        if (OnPageClick != null)
+        if (OnPageLinkClick != null)
         {
-            await OnPageClick.Invoke(pageIndex, PageItems);
+            await OnPageLinkClick(pageIndex);
         }
     }
-
-    /// <summary>
-    /// 每页显示数据项数量选项更改时回调方法
-    /// </summary>
-    protected async Task OnPageItemsSelectItemChanged(SelectedItem item)
-    {
-        if (int.TryParse(item.Value, out var pageItems))
-        {
-            PageItems = pageItems;
-            PageIndex = 1;
-            if (OnPageItemsChanged != null)
-            {
-                await OnPageItemsChanged.Invoke(PageItems);
-            }
-            StateHasChanged();
-        }
-    }
-
-    /// <summary>
-    /// 获得页码设置集合
-    /// </summary>
-    /// <returns></returns>
-    private IEnumerable<SelectedItem> GetPageItems()
-    {
-        var ret = new List<SelectedItem>();
-        for (var i = 0; i < PageItemsSource.Count(); i++)
-        {
-            var v = PageItemsSource.ElementAt(i);
-            var item = new SelectedItem(v.ToString(), string.Format(SelectItemsText, v));
-            ret.Add(item);
-            if (v >= TotalCount)
-            {
-                break;
-            }
-        }
-        return ret;
-    }
-
-    private string GetPageInfoText() => string.Format(PageInfoText, StarIndex, EndIndex);
-
-    private string GetTotalInfoText() => string.Format(TotalInfoText, TotalCount);
-
-    private string GetLabelString => string.Format(LabelString, PageIndex);
 }

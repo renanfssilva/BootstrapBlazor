@@ -1,11 +1,15 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
+
+using Microsoft.Extensions.Logging;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// BootstrapBlazorRoot 组件
+/// <para lang="zh">BootstrapBlazorRoot 组件</para>
+/// <para lang="en">BootstrapBlazorRoot component</para>
 /// </summary>
 public partial class BootstrapBlazorRoot
 {
@@ -13,48 +17,92 @@ public partial class BootstrapBlazorRoot
     [NotNull]
     private ICacheManager? Cache { get; set; }
 
+    [Inject]
+    [NotNull]
+    private IOptionsMonitor<BootstrapBlazorOptions>? Options { get; set; }
+
+    [Inject, NotNull]
+    private IEnumerable<IRootComponentGenerator>? Generators { get; set; }
+
     /// <summary>
-    /// 获得/设置 子组件
+    /// <para lang="zh">获得/设置 子组件</para>
+    /// <para lang="en">Gets or sets child content</para>
     /// </summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
     /// <summary>
-    /// 获得 Message 组件实例
+    /// <para lang="zh">获得 Message 组件实例</para>
+    /// <para lang="en">Gets the Message component instance</para>
     /// </summary>
     [NotNull]
     public Message? MessageContainer { get; private set; }
 
     /// <summary>
-    /// 获得 Toast 组件实例
+    /// <para lang="zh">获得 ToastContainer 组件实例</para>
+    /// <para lang="en">Gets the ToastContainer component instance</para>
     /// </summary>
     [NotNull]
-    public Toast? ToastContainer { get; private set; }
+    public ToastContainer? ToastContainer { get; private set; }
 
     /// <summary>
-    /// SetParametersAsync 方法
+    /// <para lang="zh">获得/设置 是否开启全局异常捕获 默认 null 使用 <see cref="BootstrapBlazorOptions.EnableErrorLogger"/> 设置值</para>
+    /// <para lang="en">Gets or sets whether to enable global exception handling. Default is null (use <see cref="BootstrapBlazorOptions.EnableErrorLogger"/>)</para>
+    /// </summary>
+    [Parameter]
+    public bool? EnableErrorLogger { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 是否记录异常到 <see cref="ILogger"/> 默认 null 使用 <see cref="BootstrapBlazorOptions.EnableErrorLoggerILogger"/> 设置值</para>
+    /// <para lang="en">Gets or sets whether to log exceptions to <see cref="ILogger"/>. Default is null (use <see cref="BootstrapBlazorOptions.EnableErrorLoggerILogger"/>)</para>
+    /// </summary>
+    [Parameter]
+    public bool? EnableErrorLoggerILogger { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 是否显示 Error 提示弹窗 默认 null 使用 <see cref="BootstrapBlazorOptions.ShowErrorLoggerToast"/> 设置值</para>
+    /// <para lang="en">Gets or sets whether to show Error toast. Default is null (use <see cref="BootstrapBlazorOptions.ShowErrorLoggerToast"/>)</para>
+    /// </summary>
+    [Parameter]
+    [Obsolete("已弃用，请使用 ShowErrorLoggerToast 参数. Deprecated, please use ShowErrorLoggerToast parameter")]
+    [ExcludeFromCodeCoverage]
+    public bool? ShowToast { get => ShowErrorLoggerToast; set => ShowErrorLoggerToast = value; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 是否显示 Error 提示弹窗 默认 null 使用 <see cref="BootstrapBlazorOptions.ShowErrorLoggerToast"/> 设置值</para>
+    /// <para lang="en">Gets or sets whether to show Error toast. Default is null (use <see cref="BootstrapBlazorOptions.ShowErrorLoggerToast"/>)</para>
+    /// </summary>
+    [Parameter]
+    public bool? ShowErrorLoggerToast { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 Error Toast 弹窗标题</para>
+    /// <para lang="en">Gets or sets Error Toast title</para>
+    /// </summary>
+    [Parameter]
+    public string? ToastTitle { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 自定义错误处理回调方法</para>
+    /// <para lang="en">Gets or sets custom error callback method</para>
+    /// </summary>
+    [Parameter]
+    public Func<ILogger, Exception, Task>? OnErrorHandleAsync { get; set; }
+
+    private bool EnableErrorLoggerValue => EnableErrorLogger ?? Options.CurrentValue.EnableErrorLogger;
+
+    private bool EnableErrorLoggerILoggerValue => EnableErrorLoggerILogger ?? Options.CurrentValue.EnableErrorLoggerILogger;
+
+    private bool ShowToastValue => ShowErrorLoggerToast ?? Options.CurrentValue.ShowErrorLoggerToast;
+
+    /// <summary>
+    /// <inheritdoc/>
     /// </summary>
     /// <param name="parameters"></param>
-    /// <returns></returns>
     public override async Task SetParametersAsync(ParameterView parameters)
     {
         Cache.SetStartTime();
 
         await base.SetParametersAsync(parameters);
     }
-
-    [ExcludeFromCodeCoverage]
-    private RenderFragment RenderBody() => builder =>
-    {
-        if (OperatingSystem.IsBrowser())
-        {
-            builder.AddContent(0, RenderChildContent);
-        }
-        else
-        {
-            builder.OpenElement(1, "app");
-            builder.AddContent(2, RenderChildContent);
-            builder.CloseElement();
-        }
-    };
 }

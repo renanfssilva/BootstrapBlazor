@@ -1,259 +1,288 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
-using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Localization;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// AutoComplete 组件基类
+/// <para lang="zh">AutoComplete 组件</para>
+/// <para lang="en">AutoComplete component</para>
 /// </summary>
 public partial class AutoComplete
 {
-    private bool IsLoading { get; set; }
-
-    private bool IsShown { get; set; }
-
     /// <summary>
-    /// 获得 组件样式
-    /// </summary>
-    protected virtual string? ClassString => CssBuilder.Default("auto-complete")
-        .AddClass("is-loading", IsLoading)
-        .Build();
-
-    /// <summary>
-    /// Dropdown Menu 下拉菜单样式
-    /// </summary>
-    protected string? DropdownMenuClassString => CssBuilder.Default("dropdown-menu")
-        .AddClass("show", IsShown)
-        .Build();
-
-    /// <summary>
-    /// 获得 最终候选数据源
-    /// </summary>
-    [NotNull]
-    protected List<string>? FilterItems { get; private set; }
-
-    /// <summary>
-    /// 获得/设置 通过输入字符串获得匹配数据集合
+    /// <para lang="zh">获得/设置 通过输入字符串获得的匹配数据集合</para>
+    /// <para lang="en">Gets or sets the collection of matching data obtained by inputting a string</para>
     /// </summary>
     [Parameter]
     [NotNull]
     public IEnumerable<string>? Items { get; set; }
 
     /// <summary>
-    /// 获得/设置 无匹配数据时显示提示信息 默认提示"无匹配数据"
+    /// <para lang="zh">获得/设置 自定义集合过滤规则 默认为 null</para>
+    /// <para lang="en">Gets or sets custom collection filtering rules, default is null</para>
     /// </summary>
     [Parameter]
-    [NotNull]
-    public string? NoDataTip { get; set; }
+    public Func<string, Task<IEnumerable<string>>>? OnCustomFilter { get; set; }
 
     /// <summary>
-    /// 获得/设置 匹配数据时显示的数量
+    /// <para lang="zh">获得/设置 图标</para>
+    /// <para lang="en">Gets or sets the icon</para>
+    /// </summary>
+    [Parameter]
+    public string? Icon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 加载图标</para>
+    /// <para lang="en">Gets or sets the loading icon</para>
+    /// </summary>
+    [Parameter]
+    public string? LoadingIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 匹配数据时显示的数量</para>
+    /// <para lang="en">Gets or sets the number of items to display when matching data</para>
     /// </summary>
     [Parameter]
     [NotNull]
     public int? DisplayCount { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否开启模糊查询，默认为 false
+    /// <para lang="zh">获得/设置 是否开启模糊搜索 默认为 false</para>
+    /// <para lang="en">Gets or sets whether to enable fuzzy search, default is false</para>
     /// </summary>
     [Parameter]
-    public bool IsLikeMatch { get; set; } = false;
+    public bool IsLikeMatch { get; set; }
 
     /// <summary>
-    /// 获得/设置 匹配时是否忽略大小写，默认为 true
+    /// <para lang="zh">获得/设置 匹配时是否忽略大小写 默认为 true</para>
+    /// <para lang="en">Gets or sets whether to ignore case when matching, default is true</para>
     /// </summary>
     [Parameter]
     public bool IgnoreCase { get; set; } = true;
 
     /// <summary>
-    /// 获得/设置 自定义集合过滤规则
+    /// <para lang="zh">获得/设置 获得焦点时是否展开下拉候选菜单 默认为 true</para>
+    /// <para lang="en">Gets or sets whether to expand the dropdown candidate menu when focused, default is true</para>
     /// </summary>
     [Parameter]
-    public Func<string, Task<IEnumerable<string>>>? OnCustomFilter { get; set; }
+    public bool ShowDropdownListOnFocus { get; set; } = true;
 
     /// <summary>
-    /// 获得/设置 下拉菜单选择回调方法 默认 null
+    /// <para lang="zh">获得/设置 是否显示无匹配数据选项 默认为 true</para>
+    /// <para lang="en">Gets or sets whether to show the no matching data option, default is true</para>
     /// </summary>
     [Parameter]
-    public Func<string, Task>? OnSelectedItemChanged { get; set; }
+    public bool ShowNoDataTip { get; set; } = true;
 
     /// <summary>
-    /// 获得/设置 防抖时间 默认为 0 即不开启
+    /// <para lang="zh">获得/设置 是否不进行匹配操作 默认为 false</para>
+    /// <para lang="en">Gets or sets whether to skip matching operations, default is false</para>
+    /// <para><version>v10.6.1</version></para>
     /// </summary>
     [Parameter]
-    public int Debounce { get; set; }
+    public bool SkipMatch { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否跳过 Enter 按键处理 默认 false
-    /// </summary>
-    [Parameter]
-    public bool SkipEnter { get; set; }
-
-    /// <summary>
-    /// 获得/设置 是否跳过 Esc 按键处理 默认 false
-    /// </summary>
-    [Parameter]
-    public bool SkipEsc { get; set; }
-
-    /// <summary>
-    /// IStringLocalizer 服务实例
+    /// <para lang="zh">IStringLocalizer 服务实例</para>
+    /// <para lang="en">IStringLocalizer service instance</para>
     /// </summary>
     [Inject]
     [NotNull]
     private IStringLocalizer<AutoComplete>? Localizer { get; set; }
 
-    private string CurrentSelectedItem { get; set; } = "";
-
     /// <summary>
-    /// ElementReference 实例
+    /// <para lang="zh">获得 获得焦点时自动显示下拉框设置字符串</para>
+    /// <para lang="en">Gets the string setting for automatically displaying the dropdown when focused</para>
     /// </summary>
-    protected ElementReference AutoCompleteElement { get; set; }
+    private string? ShowDropdownListOnFocusString => ShowDropdownListOnFocus ? "true" : null;
+
+    private List<string>? _filterItems;
+
+    [NotNull]
+    private RenderTemplate? _dropdown = null;
+
+    private string? _clientValue;
+
+    private string? ClassString => CssBuilder.Default("auto-complete")
+        .AddClass("is-clearable", IsClearable)
+        .Build();
 
     /// <summary>
-    /// CurrentItemIndex 当前选中项索引
+    /// <para lang="zh">获得 清除图标样式</para>
+    /// <para lang="en">Gets the clear icon class string</para>
     /// </summary>
-    protected int? CurrentItemIndex { get; set; }
+    private string? ClearClassString => CssBuilder.Default("clear-icon")
+        .AddClass($"text-{Color.ToDescriptionString()}", Color != Color.None)
+        .AddClass($"text-success", IsValid.HasValue && IsValid.Value)
+        .AddClass($"text-danger", IsValid.HasValue && !IsValid.Value)
+        .Build();
+
+    private string? TriggerBlurString => OnBlurAsync != null ? "true" : null;
+
+    private string? SkipMatchString => SkipMatch ? "true" : null;
 
     /// <summary>
-    /// OnInitialized 方法
+    /// <inheritdoc/>
     /// </summary>
     protected override void OnInitialized()
     {
         base.OnInitialized();
 
-        NoDataTip ??= Localizer[nameof(NoDataTip)];
-        PlaceHolder ??= Localizer[nameof(PlaceHolder)];
-        Items ??= Enumerable.Empty<string>();
-        FilterItems ??= new List<string>();
-
         SkipRegisterEnterEscJSInvoke = true;
+
+        Items ??= [];
+
+        if (!SkipMatch && !string.IsNullOrEmpty(Value))
+        {
+            _filterItems = GetFilterItemsByValue(Value);
+            if (DisplayCount != null)
+            {
+                _filterItems = [.. _filterItems.Take(DisplayCount.Value)];
+            }
+        }
     }
 
     /// <summary>
-    /// firstRender
+    /// <inheritdoc/>
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+
+        NoDataTip ??= Localizer[nameof(NoDataTip)];
+        PlaceHolder ??= Localizer[nameof(PlaceHolder)];
+        Icon ??= IconTheme.GetIconByKey(ComponentIcons.AutoCompleteIcon);
+        LoadingIcon ??= IconTheme.GetIconByKey(ComponentIcons.LoadingIcon);
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
     /// </summary>
     /// <param name="firstRender"></param>
-    /// <returns></returns>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
 
-        if (CurrentItemIndex.HasValue)
+        if (!firstRender)
         {
-            await JSRuntime.InvokeVoidAsync(AutoCompleteElement, "bb_autoScrollItem", CurrentItemIndex.Value);
-        }
-
-        if (firstRender)
-        {
-            if (Debounce > 0)
+            if (Value != _clientValue)
             {
-                await JSRuntime.InvokeVoidAsync(FocusElement, "bb_setDebounce", Debounce);
+                _clientValue = Value;
+                await InvokeVoidAsync("setValue", Id, _clientValue);
             }
         }
     }
 
     /// <summary>
-    /// OnBlur 方法
+    /// <inheritdoc/>
     /// </summary>
-    protected void OnBlur()
-    {
-        CurrentSelectedItem = "";
-        IsShown = false;
-    }
+    protected override Task InvokeInitAsync() => InvokeVoidAsync("init", Id, Interop, Value, GetChangedEventCallbackName());
+
+    private string? GetChangedEventCallbackName() => (OnValueChanged != null || ValueChanged.HasDelegate) ? nameof(TriggerChange) : null;
 
     /// <summary>
-    /// 鼠标点击候选项时回调此方法
+    /// <para lang="zh">获得 是否显示清除按钮</para>
+    /// <para lang="en">Gets whether show the clear button</para>
     /// </summary>
-    protected virtual async Task OnClickItem(string val)
+    private bool GetClearable() => IsClearable && !IsDisabled;
+
+    /// <summary>
+    /// <para lang="zh">点击候选项目时回调方法</para>
+    /// <para lang="en">Callback method when a candidate item is clicked</para>
+    /// </summary>
+    private async Task OnClickItem(string val)
     {
         CurrentValue = val;
+
         if (OnSelectedItemChanged != null)
         {
             await OnSelectedItemChanged(val);
         }
+
+        if (OnBlurAsync != null)
+        {
+            await OnBlurAsync(Value);
+        }
+
+        await TriggerFilter(val);
+
+        // 使用脚本更新 input 值
+        await InvokeVoidAsync("setValue", Id, val);
+    }
+
+    private List<string> Rows => _filterItems ?? [.. Items];
+
+    /// <summary>
+    /// <para lang="zh">点击清空按钮时调用此方法 由 Javascript 触发</para>
+    /// <para lang="en">Method called when the clear button is clicked. Triggered by Javascript</para>
+    /// </summary>
+    [JSInvokable]
+    public async Task TriggerClear()
+    {
+        await TriggerFilter("");
+
+        _clientValue = null;
+        CurrentValueAsString = string.Empty;
     }
 
     /// <summary>
-    /// OnKeyUp 方法
+    /// <para lang="zh">TriggerFilter 方法</para>
+    /// <para lang="en">TriggerFilter method</para>
     /// </summary>
-    /// <param name="args"></param>
-    /// <returns></returns>
-    protected virtual async Task OnKeyUp(KeyboardEventArgs args)
+    /// <param name="val"></param>
+    [JSInvokable]
+    public async Task TriggerFilter(string val)
     {
-        if (!IsLoading)
+        if (SkipMatch)
         {
-            IsLoading = true;
-            if (OnCustomFilter != null)
-            {
-                var items = await OnCustomFilter(CurrentValueAsString);
-                FilterItems = items.ToList();
-            }
-            else
-            {
-                var comparison = IgnoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-                var items = IsLikeMatch ?
-                    Items.Where(s => s.Contains(CurrentValueAsString, comparison)) :
-                    Items.Where(s => s.StartsWith(CurrentValueAsString, comparison));
-                FilterItems = DisplayCount == null ? items.ToList() : items.Take(DisplayCount.Value).ToList();
-            }
-            IsLoading = false;
+            return;
         }
 
-        IsShown = true;
-
-        var source = FilterItems;
-        if (source.Any())
+        if (OnCustomFilter != null)
         {
-            // 键盘向上选择
-            if (args.Key == "ArrowUp")
-            {
-                var index = source.IndexOf(CurrentSelectedItem) - 1;
-                if (index < 0)
-                {
-                    index = source.Count - 1;
-                }
-                CurrentSelectedItem = source[index];
-                CurrentItemIndex = index;
-            }
-            else if (args.Key == "ArrowDown")
-            {
-                var index = source.IndexOf(CurrentSelectedItem) + 1;
-                if (index > source.Count - 1)
-                {
-                    index = 0;
-                }
-                CurrentSelectedItem = source[index];
-                CurrentItemIndex = index;
-            }
-            else if (args.Key == "Escape")
-            {
-                OnBlur();
-                if (!SkipEsc && OnEscAsync != null)
-                {
-                    await OnEscAsync(Value);
-                }
-            }
-            else if (args.Key == "Enter")
-            {
-                if (!string.IsNullOrEmpty(CurrentSelectedItem))
-                {
-                    CurrentValueAsString = CurrentSelectedItem;
-                    if (OnSelectedItemChanged != null)
-                    {
-                        await OnSelectedItemChanged(CurrentSelectedItem);
-                    }
-                }
-
-                OnBlur();
-                if (!SkipEnter && OnEnterAsync != null)
-                {
-                    await OnEnterAsync(Value);
-                }
-            }
+            var items = await OnCustomFilter(val);
+            _filterItems = [.. items];
         }
+        else if (string.IsNullOrEmpty(val))
+        {
+            _filterItems = [.. Items];
+        }
+        else
+        {
+            _filterItems = GetFilterItemsByValue(val);
+        }
+
+        if (DisplayCount != null)
+        {
+            _filterItems = [.. _filterItems.Take(DisplayCount.Value)];
+        }
+
+        // only render the dropdown menu
+        _dropdown.Render();
+    }
+
+    /// <summary>
+    /// <para lang="zh">支持双向绑定 由客户端 JavaScript 触发</para>
+    /// <para lang="en">Supports two-way binding. Triggered by client-side JavaScript</para>
+    /// </summary>
+    /// <param name="v"></param>
+    [JSInvokable]
+    public void TriggerChange(string v)
+    {
+        _clientValue = v;
+        CurrentValueAsString = v;
+    }
+
+    private List<string> GetFilterItemsByValue(string val)
+    {
+        var comparison = IgnoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var items = IsLikeMatch
+            ? Items.Where(s => s.Contains(val, comparison))
+            : Items.Where(s => s.StartsWith(val, comparison));
+        return [.. items];
     }
 }

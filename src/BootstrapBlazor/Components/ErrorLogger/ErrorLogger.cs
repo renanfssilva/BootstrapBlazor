@@ -1,197 +1,113 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 
+/// <para lang="zh">ErrorLogger 全局异常组件</para>
+/// <para lang="en">ErrorLogger Global Exception Component</para>
 /// </summary>
-public class ErrorLogger
-#if NET6_0_OR_GREATER
-    : ErrorBoundaryBase, IErrorLogger
-#else
-    : ComponentBase, IErrorLogger
-#endif
+public class ErrorLogger : ComponentBase, IErrorLogger
 {
     /// <summary>
-    /// 
+    /// <inheritdoc cref="IErrorLogger.EnableErrorLogger"/>
     /// </summary>
-    [Inject]
-    [NotNull]
-    private ILogger<ErrorLogger>? Logger { get; set; }
+    [Parameter]
+    public bool EnableErrorLogger { get; set; } = true;
 
     /// <summary>
-    /// 
+    /// <inheritdoc cref="IErrorLogger.EnableILogger"/>
     /// </summary>
-    [Inject]
-    [NotNull]
-    private IConfiguration? Configuration { get; set; }
-
-    [Inject]
-    [NotNull]
-    private ToastService? ToastService { get; set; }
-
-    [Inject]
-    [NotNull]
-    private IStringLocalizer<ErrorLogger>? Localizer { get; set; }
+    [Parameter]
+    public bool EnableILogger { get; set; } = true;
 
     /// <summary>
-    /// 获得/设置 是否显示弹窗 默认 true 显示
+    /// <inheritdoc cref="IErrorLogger.ShowToast"/>
     /// </summary>
     [Parameter]
     public bool ShowToast { get; set; } = true;
 
     /// <summary>
-    /// 获得/设置 Toast 弹窗标题
+    /// <inheritdoc cref="IErrorLogger.ToastTitle"/>
     /// </summary>
     [Parameter]
+    [NotNull]
     public string? ToastTitle { get; set; }
 
     /// <summary>
-    /// 获得/设置 自定义错误处理回调方法
+    /// <para lang="zh">获得/设置 自定义错误处理回调方法</para>
+    /// <para lang="en">Gets or sets Custom Error Handler</para>
     /// </summary>
     [Parameter]
     public Func<ILogger, Exception, Task>? OnErrorHandleAsync { get; set; }
 
-#if NET6_0_OR_GREATER
-    [Inject]
-    [NotNull]
-    private IErrorBoundaryLogger? ErrorBoundaryLogger { get; set; }
-#else
     /// <summary>
-    /// 
+    /// <para lang="zh">获得/设置 子组件</para>
+    /// <para lang="en">Gets or sets Child Content</para>
     /// </summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
     /// <summary>
-    /// 
+    /// <para lang="zh">获得/设置 异常显示模板 默认 null</para>
+    /// <para lang="en">Gets or sets Exception Display Template Default null</para>
     /// </summary>
+    /// <remarks>
+    /// <para lang="zh">用于自定义异常显示 UI</para>
+    /// <para lang="en">Used to customize exception display UI</para>
+    /// </remarks>
     [Parameter]
-    [NotNull]
     public RenderFragment<Exception>? ErrorContent { get; set; }
-#endif
+
+    [NotNull]
+    private BootstrapBlazorErrorBoundary? _errorBoundary = default;
 
     /// <summary>
-    /// 
-    /// </summary>
-    protected Exception? Exception { get; set; }
-
-    private bool ShowErrorDetails { get; set; }
-
-    /// <summary>
-    /// OnInitialized 方法
-    /// </summary>
-    protected override void OnInitialized()
-    {
-        base.OnInitialized();
-
-        ToastTitle ??= Localizer[nameof(ToastTitle)];
-
-        ShowErrorDetails = Configuration.GetValue<bool>("DetailedErrors", false);
-
-        if (ShowErrorDetails)
-        {
-            ErrorContent ??= ex => builder =>
-            {
-                var index = 0;
-                builder.OpenElement(index++, "div");
-                builder.AddAttribute(index++, "class", "error-stack");
-                builder.AddContent(index++, ex.FormatMarkupString(Configuration.GetEnvironmentInformation()));
-                builder.CloseElement();
-            };
-        }
-    }
-
-    /// <summary>
-    /// OnParametersSet 方法
-    /// </summary>
-    protected override void OnParametersSet()
-    {
-        base.OnParametersSet();
-        Exception = null;
-
-#if NET6_0_OR_GREATER
-        Recover();
-#endif
-    }
-
-    /// <summary>
-    /// BuildRenderTree 方法
+    /// <inheritdoc/>
     /// </summary>
     /// <param name="builder"></param>
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
-        builder.OpenComponent<CascadingValue<IErrorLogger>>(0);
-        builder.AddAttribute(1, nameof(CascadingValue<IErrorLogger>.Value), this);
-        builder.AddAttribute(2, nameof(CascadingValue<IErrorLogger>.IsFixed), true);
-
-        var content = ChildContent;
-
-#if NET6_0_OR_GREATER
-        var ex = Exception ?? CurrentException;
-#else
-        var ex = Exception;
-#endif
-        if (ex != null && ErrorContent != null)
+        if (EnableErrorLogger)
         {
-            content = ErrorContent.Invoke(ex);
-        }
-        builder.AddAttribute(3, nameof(CascadingValue<IErrorLogger>.ChildContent), content);
-        builder.CloseComponent();
-    }
-
-    /// <summary>
-    /// 由接口调用
-    /// </summary>
-    /// <param name="exception"></param>
-    /// <returns></returns>
-    public async Task HandlerExceptionAsync(Exception exception)
-    {
-        await OnErrorAsync(exception);
-
-        if (OnErrorHandleAsync is null && ShowErrorDetails)
-        {
-            Exception = exception;
-            StateHasChanged();
-        }
-    }
-
-    /// <summary>
-    /// OnErrorAsync 方法
-    /// </summary>
-    /// <param name="exception"></param>
-#if NET6_0_OR_GREATER
-    protected override async Task OnErrorAsync(Exception exception)
-#else
-    protected async Task OnErrorAsync(Exception exception)
-#endif
-    {
-        // 由框架调用
-        if (OnErrorHandleAsync != null)
-        {
-            await OnErrorHandleAsync(Logger, exception);
+            builder.OpenComponent<CascadingValue<IErrorLogger>>(0);
+            builder.AddAttribute(1, nameof(CascadingValue<>.Value), this);
+            builder.AddAttribute(2, nameof(CascadingValue<>.IsFixed), true);
+            builder.AddAttribute(3, nameof(CascadingValue<>.ChildContent), RenderError);
+            builder.CloseComponent();
         }
         else
         {
-            if (ShowToast)
-            {
-                await ToastService.Error(ToastTitle, exception.Message);
-            }
+            builder.AddContent(10, ChildContent);
+        }
+    }
 
-#if NET6_0_OR_GREATER
-            // 此处注意 内部 logLevel=Warning
-            await ErrorBoundaryLogger.LogErrorAsync(exception);
-#else
-            Logger.LogError(exception, "");
-#endif
+    private RenderFragment RenderError => builder =>
+    {
+        builder.OpenComponent<BootstrapBlazorErrorBoundary>(0);
+        builder.AddAttribute(1, nameof(BootstrapBlazorErrorBoundary.OnErrorHandleAsync), OnErrorHandleAsync);
+        builder.AddAttribute(2, nameof(BootstrapBlazorErrorBoundary.ShowToast), ShowToast);
+        builder.AddAttribute(3, nameof(BootstrapBlazorErrorBoundary.ToastTitle), ToastTitle);
+        builder.AddAttribute(4, nameof(BootstrapBlazorErrorBoundary.ErrorContent), ErrorContent);
+        builder.AddAttribute(5, nameof(BootstrapBlazorErrorBoundary.ChildContent), ChildContent);
+        builder.AddAttribute(6, nameof(BootstrapBlazorErrorBoundary.EnableILogger), EnableILogger);
+        builder.AddComponentReferenceCapture(7, obj => _errorBoundary = obj as BootstrapBlazorErrorBoundary);
+        builder.CloseComponent();
+    };
+
+    /// <summary>
+    /// <inheritdoc cref="IErrorLogger.HandlerExceptionAsync(Exception)"/>
+    /// </summary>
+    public async Task HandlerExceptionAsync(Exception exception)
+    {
+        if (_errorBoundary != null)
+        {
+            await _errorBoundary.HandlerExceptionAsync(exception);
         }
     }
 }

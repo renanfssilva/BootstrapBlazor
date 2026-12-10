@@ -1,151 +1,175 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
-using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.JSInterop;
+using Microsoft.Extensions.Options;
 
 namespace UnitTest.Components;
 
 public class DownloadTest : BootstrapBlazorTestBase
 {
     [Fact]
-    public async Task CreateUrlAsync_NoService_Ok()
+    public async Task DownloadFromByteArrayAsync_Ok()
     {
-        var fileName = "";
+        var download = false;
         var downloadService = Context.Services.GetRequiredService<DownloadService>();
-        var cut = Context.RenderComponent<Button>(pb =>
+        var cut = Context.Render<BootstrapBlazorRoot>(pb =>
+        {
+            pb.AddChildContent<Button>(pb =>
+            {
+                pb.Add(a => a.OnClick, async () =>
+                {
+                    await downloadService.DownloadFromByteArrayAsync("test.txt", [0x01, 0x02]);
+                    download = true;
+                });
+            });
+        });
+        var btn = cut.Find("button");
+        await cut.InvokeAsync(() => btn.Click());
+        Assert.True(download);
+    }
+
+    [Fact]
+    public async Task DownloadFromFileAsync_Ok()
+    {
+        var fileName = Path.Combine(AppContext.BaseDirectory, "down.log");
+        using var fs = File.OpenWrite(fileName);
+        fs.Write([0x01, 0x02], 0, 2);
+        fs.Close();
+
+        var download = false;
+        var downloadService = Context.Services.GetRequiredService<DownloadService>();
+        var cut = Context.Render<BootstrapBlazorRoot>(pb =>
+        {
+            pb.AddChildContent<Button>(pb =>
+            {
+                pb.Add(a => a.OnClick, async () =>
+                {
+                    await downloadService.DownloadFromFileAsync("test.txt", fileName);
+                    download = true;
+                });
+            });
+        });
+        var btn = cut.Find("button");
+        await cut.InvokeAsync(() => btn.Click());
+        Assert.True(download);
+    }
+
+    [Fact]
+    public async Task DownloadFromStreamAsync_Ok()
+    {
+        var download = false;
+        var downloadService = Context.Services.GetRequiredService<DownloadService>();
+        var cut = Context.Render<BootstrapBlazorRoot>(pb =>
+        {
+            pb.AddChildContent<Button>(pb =>
+            {
+                pb.Add(a => a.OnClick, async () =>
+                {
+                    using var stream = new MemoryStream([0x01, 0x02]);
+                    await downloadService.DownloadFromStreamAsync("test.txt", stream);
+                    download = true;
+                });
+            });
+        });
+        var btn = cut.Find("button");
+        await cut.InvokeAsync(() => btn.Click());
+        Assert.True(download);
+    }
+
+    [Fact]
+    public async Task DownloadFromStreamAsync_UsesUrlAtConfiguredThreshold()
+    {
+        var downloadService = new TestDownloadService(Microsoft.Extensions.Options.Options.Create(new BootstrapBlazorOptions() { MaxStreamDownloadSize = 2 }));
+        using var stream = new MemoryStream([0x01, 0x02]);
+
+        await downloadService.DownloadFromStreamAsync(new DownloadOption() { FileStream = stream, Url = "/download" });
+
+        Assert.True(downloadService.UrlCalled);
+        Assert.False(downloadService.StreamCalled);
+    }
+
+    [Fact]
+    public async Task DownloadFromStreamAsync_WithUrl_UsesUrlAtConfiguredThreshold()
+    {
+        var downloadService = new TestDownloadService(Microsoft.Extensions.Options.Options.Create(new BootstrapBlazorOptions() { MaxStreamDownloadSize = 2 }));
+        using var stream = new MemoryStream([0x01, 0x02]);
+
+        await downloadService.DownloadFromStreamAsync("test.txt", stream, "/download");
+
+        Assert.True(downloadService.UrlCalled);
+        Assert.Equal("/download", downloadService.LastUrl);
+        Assert.False(downloadService.StreamCalled);
+    }
+
+    [Fact]
+    public async Task DownloadFromStreamAsync_UsesStreamBelowConfiguredThreshold()
+    {
+        var downloadService = new TestDownloadService(Microsoft.Extensions.Options.Options.Create(new BootstrapBlazorOptions() { MaxStreamDownloadSize = 3 }));
+        using var stream = new MemoryStream([0x01, 0x02]);
+
+        await downloadService.DownloadFromStreamAsync(new DownloadOption() { FileStream = stream, Url = "/download" });
+
+        Assert.True(downloadService.StreamCalled);
+        Assert.False(downloadService.UrlCalled);
+    }
+
+    [Fact]
+    public async Task DownloadFromStreamAsync_RequiresUrlAtConfiguredThreshold()
+    {
+        var downloadService = new TestDownloadService(Microsoft.Extensions.Options.Options.Create(new BootstrapBlazorOptions() { MaxStreamDownloadSize = 2 }));
+        using var stream = new MemoryStream([0x01, 0x02]);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => downloadService.DownloadFromStreamAsync(new DownloadOption() { FileStream = stream }));
+    }
+
+    [Fact]
+    public async Task DownloadFromStreamAsync_UsesUrlForUnknownLength()
+    {
+        var downloadService = new TestDownloadService(Microsoft.Extensions.Options.Options.Create(new BootstrapBlazorOptions() { MaxStreamDownloadSize = 3 }));
+        using var stream = new NonSeekableStream([0x01, 0x02]);
+
+        await downloadService.DownloadFromStreamAsync(new DownloadOption() { FileStream = stream, Url = "/download" });
+
+        Assert.True(downloadService.UrlCalled);
+        Assert.False(downloadService.StreamCalled);
+    }
+
+    [Fact]
+    public async Task DownloadFromStreamAsync_Null()
+    {
+        var downloadService = Context.Services.GetRequiredService<DownloadService>();
+        var cut = Context.Render<BootstrapBlazorRoot>(pb =>
+        {
+            pb.Add(a => a.EnableErrorLogger, false);
+            pb.AddChildContent<Button>(pb =>
+            {
+                pb.Add(a => a.OnClick, async () =>
+                {
+                    Stream? stream = null;
+                    await downloadService.DownloadFromStreamAsync("test.txt", stream!);
+                });
+            });
+        });
+        var btn = cut.Find("button");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => cut.InvokeAsync(() => btn.Click()));
+
+        var trigger = cut.FindComponent<Button>();
+        trigger.Render(pb =>
         {
             pb.Add(a => a.OnClick, async () =>
             {
-                await downloadService.CreateUrlAsync("test.txt", new byte[] { 0x01, 0x02 });
-                fileName = "test.text";
+                var stream = new MemoryStream();
+                await downloadService.DownloadFromStreamAsync("", stream);
             });
         });
-        var btn = cut.Find("button");
-        await cut.InvokeAsync(() => btn.Click());
-        Assert.Equal("test.text", fileName);
-    }
-
-    [Fact]
-    public async Task CreateUrlAsync_Ok()
-    {
-        var fileName = "";
-        var downloadService = Context.Services.GetRequiredService<DownloadService>();
-        var cut = Context.RenderComponent<BootstrapBlazorRoot>(pb =>
-        {
-            pb.AddChildContent<Button>(pb =>
-            {
-                pb.Add(a => a.OnClick, async () =>
-                {
-                    await downloadService.CreateUrlAsync("test.txt", new byte[] { 0x01, 0x02 });
-                    fileName = "test.text";
-                });
-            });
-        });
-        var btn = cut.Find("button");
-        await cut.InvokeAsync(() => btn.Click());
-        Assert.Equal("test.text", fileName);
-    }
-
-    [Fact]
-    public async Task CreateUrlAsync_Steam_Ok()
-    {
-        var fileName = "";
-        var downloadService = Context.Services.GetRequiredService<DownloadService>();
-        var cut = Context.RenderComponent<BootstrapBlazorRoot>(pb =>
-        {
-            pb.AddChildContent<Button>(pb =>
-            {
-                pb.Add(a => a.OnClick, async () =>
-                {
-                    using var stream = new MemoryStream();
-                    await downloadService.CreateUrlAsync("test.txt", stream);
-                    fileName = "test.text";
-                    stream.Close();
-                });
-            });
-        });
-        var btn = cut.Find("button");
-        await cut.InvokeAsync(() => btn.Click());
-        Assert.Equal("test.text", fileName);
-    }
-
-    [Fact]
-    public async Task DownloadFile_Ok()
-    {
-        var download = false;
-        var downloadService = Context.Services.GetRequiredService<DownloadService>();
-        var cut = Context.RenderComponent<BootstrapBlazorRoot>(pb =>
-        {
-            pb.AddChildContent<Button>(pb =>
-            {
-                pb.Add(a => a.OnClick, async () =>
-                {
-                    await downloadService.DownloadAsync("test.txt", new byte[] { 0x01, 0x02 });
-                    download = true;
-                });
-            });
-        });
-        var btn = cut.Find("button");
-        await cut.InvokeAsync(() => btn.Click());
-        Assert.True(download);
-    }
-
-    [Fact]
-    public async Task DownloadFile_Stream_Ok()
-    {
-        var download = false;
-        var downloadService = Context.Services.GetRequiredService<DownloadService>();
-        var cut = Context.RenderComponent<BootstrapBlazorRoot>(pb =>
-        {
-            pb.AddChildContent<Button>(pb =>
-            {
-                pb.Add(a => a.OnClick, async () =>
-                {
-                    using var stream = new MemoryStream();
-                    await downloadService.DownloadAsync("test.txt", stream);
-                    stream.Close();
-                    download = true;
-                });
-            });
-        });
-        var btn = cut.Find("button");
-        await cut.InvokeAsync(() => btn.Click());
-        Assert.True(download);
-    }
-
-    [Fact]
-    public async Task DownloadFilePath_Ok()
-    {
-        var filePath = Path.Combine(Directory.GetCurrentDirectory(), "Test.log");
-        if (File.Exists(filePath))
-        {
-            File.Delete(filePath);
-        }
-        var downloadService = Context.Services.GetRequiredService<DownloadService>();
-        var cut = Context.RenderComponent<BootstrapBlazorRoot>(pb =>
-        {
-            pb.AddChildContent<Button>(pb =>
-            {
-                pb.Add(a => a.OnClick, async () =>
-                {
-                    await downloadService.DownloadAsync("test.log", filePath);
-                });
-            });
-        });
-        var btn = cut.Find("button");
-        await Assert.ThrowsAsync<FileNotFoundException>(() => cut.InvokeAsync(() => btn.Click()));
-
-        using var fs = File.Create(filePath);
-        fs.Close();
         btn = cut.Find("button");
-        await cut.InvokeAsync(() => btn.Click());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => cut.InvokeAsync(() => btn.Click()));
     }
 
     [Fact]
-    public async Task DownloadFolder_Ok()
+    public async Task DownloadFolderAsync_Ok()
     {
         var folder = Path.Combine(Directory.GetCurrentDirectory(), "Test");
         if (Directory.Exists(folder))
@@ -154,8 +178,9 @@ public class DownloadTest : BootstrapBlazorTestBase
         }
         var fileName = Path.Combine(folder, "test.txt");
         var downloadService = Context.Services.GetRequiredService<DownloadService>();
-        var cut = Context.RenderComponent<BootstrapBlazorRoot>(pb =>
+        var cut = Context.Render<BootstrapBlazorRoot>(pb =>
         {
+            pb.Add(a => a.EnableErrorLogger, false);
             pb.AddChildContent<Button>(pb =>
             {
                 pb.Add(a => a.OnClick, async () =>
@@ -176,45 +201,24 @@ public class DownloadTest : BootstrapBlazorTestBase
         {
             File.Delete(zipFile);
         }
-        using var fs = File.Create(fileName);
+        await using var fs = File.Create(fileName);
         fs.Close();
         btn = cut.Find("button");
         await cut.InvokeAsync(() => btn.Click());
     }
 
     [Fact]
-    public async Task Mock_CreateUrlAsync_Ok()
-    {
-        var fileName = "";
-        var downloadService = Context.Services.GetRequiredService<DownloadService>();
-        var cut = Context.RenderComponent<MockDownload>(pb =>
-        {
-            pb.AddChildContent<Button>(pb =>
-            {
-                pb.Add(a => a.OnClick, async () =>
-                {
-                    await downloadService.CreateUrlAsync("test.txt", new byte[] { 0x01, 0x02 });
-                    fileName = "test.text";
-                });
-            });
-        });
-        var btn = cut.Find("button");
-        await cut.InvokeAsync(() => btn.Click());
-        Assert.Equal("test.text", fileName);
-    }
-
-    [Fact]
-    public async Task Mock_DownloadFile_Ok()
+    public async Task DownloadFromUrlAsync_Ok()
     {
         var download = false;
         var downloadService = Context.Services.GetRequiredService<DownloadService>();
-        var cut = Context.RenderComponent<MockDownload>(pb =>
+        var cut = Context.Render<BootstrapBlazorRoot>(pb =>
         {
             pb.AddChildContent<Button>(pb =>
             {
                 pb.Add(a => a.OnClick, async () =>
                 {
-                    await downloadService.DownloadAsync("test.txt", new byte[] { 0x01, 0x02 });
+                    await downloadService.DownloadFromUrlAsync("test.txt", "./favicon.png");
                     download = true;
                 });
             });
@@ -224,27 +228,63 @@ public class DownloadTest : BootstrapBlazorTestBase
         Assert.True(download);
     }
 
-    class MockDownload : Download
+    [Fact]
+    public async Task DownloadFromUrlAsync_Null()
     {
-        [Parameter]
-        public RenderFragment? ChildContent { get; set; }
-
-        protected override void OnInitialized()
+        var downloadService = Context.Services.GetRequiredService<DownloadService>();
+        var cut = Context.Render<BootstrapBlazorRoot>(pb =>
         {
-            base.OnInitialized();
-            JSRuntime = new MockJSRuntime();
+            pb.Add(a => a.EnableErrorLogger, false);
+            pb.AddChildContent<Button>(pb =>
+            {
+                pb.Add(a => a.OnClick, async () =>
+                {
+                    await downloadService.DownloadFromUrlAsync("test.txt", "");
+                });
+            });
+        });
+        var btn = cut.Find("button");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => cut.InvokeAsync(() => btn.Click()));
+
+        var trigger = cut.FindComponent<Button>();
+        trigger.Render(pb =>
+        {
+            pb.Add(a => a.OnClick, async () =>
+            {
+                await downloadService.DownloadFromUrlAsync("", "./favicon.png");
+            });
+        });
+        btn = cut.Find("button");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => cut.InvokeAsync(() => btn.Click()));
+    }
+
+    private sealed class TestDownloadService : DownloadService
+    {
+        public TestDownloadService(IOptions<BootstrapBlazorOptions> options) : base(options)
+        {
+            RegisterStream(null!, _ =>
+            {
+                StreamCalled = true;
+                return Task.CompletedTask;
+            });
         }
 
-        protected override void BuildRenderTree(RenderTreeBuilder builder)
-        {
-            builder.AddContent(0, ChildContent);
-        }
+        public bool StreamCalled { get; private set; }
 
-        class MockJSRuntime : IJSRuntime
-        {
-            public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => ValueTask.FromResult<TValue>(default!);
+        public bool UrlCalled { get; private set; }
 
-            public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) => ValueTask.FromResult<TValue>(default!);
+        public string? LastUrl { get; private set; }
+
+        public override Task DownloadFromUrlAsync(DownloadOption option)
+        {
+            UrlCalled = true;
+            LastUrl = option.Url;
+            return Task.CompletedTask;
         }
+    }
+
+    private sealed class NonSeekableStream(byte[] content) : MemoryStream(content)
+    {
+        public override bool CanSeek => false;
     }
 }

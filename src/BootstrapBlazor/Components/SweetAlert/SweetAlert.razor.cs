@@ -1,22 +1,26 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// SweetAlert 组件
+/// <para lang="zh">SweetAlert component</para>
+/// <para lang="en">SweetAlert component</para>
 /// </summary>
-public partial class SweetAlert : IDisposable
+public partial class SweetAlert : IAsyncDisposable
 {
     /// <summary>
-    /// 获得/设置 Modal 容器组件实例
+    /// <para lang="zh">获得/设置 the Modal container component 实例</para>
+    /// <para lang="en">Gets or sets the Modal container component instance</para>
     /// </summary>
     [NotNull]
     private Modal? ModalContainer { get; set; }
 
     /// <summary>
-    /// DialogServices 服务实例
+    /// <para lang="zh">获得/设置 the DialogServices service 实例</para>
+    /// <para lang="en">Gets or sets the DialogServices service instance</para>
     /// </summary>
     [Inject]
     [NotNull]
@@ -28,80 +32,110 @@ public partial class SweetAlert : IDisposable
 
     private int Delay { get; set; }
 
-    private CancellationTokenSource? DelayToken { get; set; }
+    private CancellationTokenSource DelayToken { get; set; } = new();
 
     [NotNull]
-    private Dictionary<string, object?>? DialogParameter { get; set; }
+    private Dictionary<string, object>? DialogParameter { get; set; }
+
+    [NotNull]
+    private Func<Task>? OnCloseAsync { get; set; }
+
+    private SweetContext _context = default!;
 
     /// <summary>
-    /// OnInitialized 方法
+    /// <inheritdoc/>
     /// </summary>
     protected override void OnInitialized()
     {
         base.OnInitialized();
 
-        // 注册 Swal 弹窗事件
+        // Register Swal popup event
         SwalService.Register(this, Show);
+
+        // Set OnCloseAsync callback method
+        OnCloseAsync = () =>
+        {
+            IsShowDialog = false;
+            DialogParameter = null;
+            if (AutoHideCheck())
+            {
+                DelayToken.Cancel();
+            }
+            if (_context != null)
+            {
+                _context.ConfirmTask.TrySetResult(_context.Value);
+            }
+            StateHasChanged();
+            return Task.CompletedTask;
+        };
     }
 
     /// <summary>
-    /// OnAfterRenderAsync 方法
+    /// <inheritdoc/>
     /// </summary>
     /// <param name="firstRender"></param>
-    /// <returns></returns>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
 
         if (IsShowDialog)
         {
-            IsShowDialog = false;
+            // Open popup
             await ModalContainer.Show();
 
-            if (IsAutoHide && Delay > 0)
+            // Auto close handling logic
+            if (AutoHideCheck())
             {
-                if (DelayToken == null)
+                try
                 {
-                    DelayToken = new CancellationTokenSource();
-                }
-
-                await Task.Delay(Delay, DelayToken.Token);
-
-                if (!DelayToken.IsCancellationRequested)
-                {
-                    // 自动关闭弹窗
+                    if (DelayToken.IsCancellationRequested)
+                    {
+                        DelayToken.Dispose();
+                        DelayToken = new();
+                    }
+                    await Task.Delay(Delay, DelayToken.Token);
                     await ModalContainer.Close();
+
+                    if (OnCloseCallbackAsync != null)
+                    {
+                        await OnCloseCallbackAsync();
+                    }
                 }
+                catch (TaskCanceledException) { }
             }
         }
     }
 
-    private Task Show(SwalOption option)
+    private bool AutoHideCheck() => IsAutoHide && Delay > 0;
+
+    private Func<Task>? OnCloseCallbackAsync = null;
+
+    private async Task Show(SwalOption option)
     {
-        IsAutoHide = option.IsAutoHide;
-        Delay = option.Delay;
-
-        option.Dialog = ModalContainer;
-        var parameters = option.ToAttributes();
-
-        parameters.Add(nameof(ModalDialog.OnClose), new Func<Task>(async () =>
+        if (!IsShowDialog)
         {
-            if (IsAutoHide && DelayToken != null)
+            // Ensure only one popup is opened
+            IsShowDialog = true;
+
+            IsAutoHide = option.IsAutoHide;
+            Delay = option.Delay;
+
+            option.Modal = ModalContainer;
+            if (option.IsConfirm)
             {
-                DelayToken.Cancel();
-                DelayToken = null;
+                _context = new() { ConfirmTask = new() };
+                option.ConfirmContext = _context;
             }
-            DialogParameter = null;
-            await ModalContainer.CloseOrPopDialog();
-            StateHasChanged();
-        }));
+            var parameters = option.ToAttributes();
+            parameters.Add(nameof(ModalDialog.BodyTemplate), BootstrapDynamicComponent.CreateComponent<SweetAlertBody>(option.Parse()).Render());
 
-        parameters.Add(nameof(ModalDialog.BodyTemplate), BootstrapDynamicComponent.CreateComponent<SweetAlertBody>(SweetAlertBody.Parse(option)).Render());
+            DialogParameter = parameters;
 
-        DialogParameter = parameters;
-        IsShowDialog = true;
-        StateHasChanged();
-        return Task.CompletedTask;
+            OnCloseCallbackAsync = AutoHideCheck() ? option.OnCloseAsync : null;
+
+            // Render UI to prepare popup Dialog
+            await InvokeAsync(StateHasChanged);
+        }
     }
 
     private RenderFragment RenderDialog() => builder =>
@@ -110,38 +144,47 @@ public partial class SweetAlert : IDisposable
         {
             var index = 0;
             builder.OpenComponent<ModalDialog>(index++);
-            foreach (var p in DialogParameter)
-            {
-                builder.AddAttribute(index++, p.Key, p.Value);
-            }
+            builder.SetKey(DialogParameter);
+            builder.AddMultipleAttributes(index++, DialogParameter);
             builder.CloseComponent();
         }
     };
 
+    private bool disposed;
+
     /// <summary>
-    /// 
+    /// <para lang="zh">Dispose method</para>
+    /// <para lang="en">Dispose method</para>
     /// </summary>
     /// <param name="disposing"></param>
-    protected virtual void Dispose(bool disposing)
+    protected virtual async ValueTask DisposeAsync(bool disposing)
     {
-        if (disposing)
+        if (!disposed && disposing)
         {
-            if (DelayToken != null)
+            disposed = true;
+
+            if (IsShowDialog)
             {
+                // Close popup
                 DelayToken.Cancel();
-                DelayToken.Dispose();
-                DelayToken = null;
+                await ModalContainer.Close();
+                IsShowDialog = false;
             }
+
+            // Release Token
+            DelayToken.Dispose();
+
+            // Unregister service
             SwalService.UnRegister(this);
         }
     }
 
     /// <summary>
-    /// Dispose 方法
+    /// <inheritdoc/>
     /// </summary>
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
-        Dispose(disposing: true);
+        await DisposeAsync(true);
         GC.SuppressFinalize(this);
     }
 }

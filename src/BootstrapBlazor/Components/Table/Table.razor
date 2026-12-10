@@ -1,890 +1,1167 @@
-﻿@namespace BootstrapBlazor.Components
+@namespace BootstrapBlazor.Components
 @typeparam TItem
-@inherits BootstrapComponentBase
+@inherits BootstrapModuleComponentBase
+@attribute [BootstrapModuleAutoLoader(JSObjectReference = true)]
 
-<div @attributes="@AdditionalAttributes" class="@ClassName" style="@StyleString" @ref="TableElement">
-    <CascadingValue Value="this" IsFixed="true">
-        @TableColumns?.Invoke(new TItem())
+<div @attributes="@AdditionalAttributes" class="@ClassName" style="@StyleString" id="@Id">
+    <CascadingValue Value="@_columns" IsFixed="true">
+        @TableColumns?.Invoke(CreateTItem())
     </CascadingValue>
-    @if (FirstRender)
+    @if (_firstRender)
     {
         if (ShowSkeleton)
         {
             <SkeletonTable ShowToolbar="@ShowToolbar"></SkeletonTable>
         }
-        else if(ShowLoadingInFirstRender)
+        else if (ShowLoadingInFirstRender)
         {
-            <div class="table-loading">
-                <Spinner Color="Color.Primary" />
-            </div>
+            @RenderLoader("table-loading")
         }
     }
     else
     {
-        @if (ShowSearch && SearchMode == SearchMode.Top)
-        {
-            <div class="table-search">
-                @RenderSearch
-            </div>
-        }
-        <div class="table-toolbar">
-            @if (IsExcel || ShowToolbar)
-            {
-                <TableToolbar OnGetSelectedRows="@GetSelectedRows" IsAutoCollapsedToolbarButton="IsAutoCollapsedToolbarButton">
-                    @if (IsExcel || ShowDefaultButtons)
+        <RenderTemplate>
+            <RenderTemplate OnBeforeRenderAsync="BuildTableColumnsAsync" OnRenderAsync="OnTableRenderAsync">
+                @if (ShowSearch && SearchMode == SearchMode.Top)
+                {
+                    @RenderSearch
+                }
+
+                @if (ShowToolbar)
+                {
+                    @RenderToolbar
+                }
+
+                @if (ShowTopPagination && IsPagination)
+                {
+                    @RenderPagination
+                }
+
+                <div class="@WrapperClassName" style="@GetScrollStyleString(!IsFixedHeader)">
+                    @if (ActiveRenderMode == TableRenderMode.Table)
                     {
-                        @if (ShowAddButton)
+                        if (IsFixedHeader)
                         {
-                            <TableToolbarButton TItem="TItem" Color="Color.Success" OnClick="AddAsync" Icon="fa fa-plus" Text="@AddButtonText" />
+                            @RenderFixTableHeader
+                            @RenderFixTableBody
                         }
-                        @if (!IsExcel && ShowEditButton)
+                        else
                         {
-                            <TableToolbarButton TItem="TItem" IsDisabled="GetEditButtonStatus()" Color="Color.Primary" OnClick="EditAsync" Icon="fa fa-pencil" Text="@EditButtonText" />
+                            @RenderTable(true)
                         }
-                        @if (ShowDeleteButton)
+                    }
+                    else
+                    {
+                        foreach (var item in Rows)
                         {
-                            <TableToolbarPopconfirmButton TItem="TItem" Color="Color.Danger"
-                                                          Icon="fa fa-remove" Text="@DeleteButtonText" IsDisabled="GetDeleteButtonStatus()"
-                                                          OnBeforeClick="ConfirmDelete" OnConfirm="DeleteAsync"
-                                                          CloseButtonText="@CancelDeleteButtonText" Content="@ConfirmDeleteContentText"
-                                                          ConfirmButtonText="@ConfirmDeleteButtonText" ConfirmButtonColor="Color.Danger" />
+                            OnBeforeRenderRow?.Invoke(item);
+                            if (RowTemplate != null)
+                            {
+                                var columns = GetVisibleColumns();
+                                @RowTemplate(new(item, columns, ActiveRenderMode))
+                            }
+                            else
+                            {
+                                @RenderCardViewRow(item)
+                            }
                         }
-                    }
-                    @TableToolbarTemplate
-                </TableToolbar>
-                <div class="float-end table-toolbar-button btn-group table-column-right">
-                    @if (ShowRefresh)
-                    {
-                        <Button Icon="fa fa-refresh" Text="@RefreshButtonText" Color="@Color.Secondary" OnClickWithoutRender="@OnClickRefreshAsync" />
-                    }
-                    @if (!IsExcel && ShowCardView)
-                    {
-                        <Button Icon="fa fa-bars" Text="@CardViewButtonText" Color="@Color.Secondary" OnClick="@OnClickCardView" />
-                    }
-                    @if (ShowColumnList)
-                    {
-                        <div class="btn-group btn-col" role="group">
-                            <button class="btn btn-secondary dropdown-toggle" data-bs-auto-close="false" data-bs-toggle="dropdown" type="button" title="@ColumnButtonTitleText">
-                                <i class="fa fa-th-list"></i>
-                                <span class="d-none d-sm-inline-block">@ColumnButtonText</span>
-                                <span class="caret"></span>
-                            </button>
-                            <div class="dropdown-menu dropdown-menu-right shadow scroll">
-                                @foreach (var item in Columns)
-                                {
-                                    var poco = ColumnVisibles.FirstOrDefault(i => i.FieldName == item.GetFieldName());
-                                    if (poco != null)
-                                    {
-                                        <div class="dropdown-item">
-                                            <Checkbox ShowAfterLabel="true" IsDisabled="@GetColumnsListState(item)"
-                                                  DisplayText="@item.GetDisplayName()" @bind-Value="@poco.Visible" OnValueChanged="visible => OnToggleColumnVisible(poco.FieldName, visible)">
-                                            </Checkbox>
-                                        </div>
-                                    }
-                                }
-                            </div>
-                        </div>
-                    }
-                    @if (ShowExportButton)
-                    {
-                        <div class="btn-group" role="group">
-                            <button class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" type="button" title="@ExportButtonText">
-                                <i class="fa fa-download"></i>
-                                <span class="d-none d-sm-inline-block">@ExportButtonText</span>
-                                <span class="caret"></span>
-                            </button>
-                            <div class="dropdown-menu dropdown-menu-right shadow">
-                                @if(ExportButtonDropdownTemplate != null)
-                                {
-                                    @ExportButtonDropdownTemplate
-                                }
-                                else
-                                {
-                                    <div class="dropdown-item" @onclick="@ExportAsync">
-                                        <i class="fa fa-file-excel-o"></i>
-                                        <span>@ExportExcelDropdownItemText</span>
-                                    </div>
-                                }
-                            </div>
-                        </div>
+                        @if (IsShowFooter)
+                        {
+                            @RenderCardViewFooter
+                        }
                     }
                 </div>
-            }
-            @if (ShowSearch && SearchMode == SearchMode.Popup)
-            {
-                <div class="float-end table-toolbar-button btn-group">
-                    @if (ShowSearchText)
-                    {
-                        <div class="input-group">
-                            <BootstrapInput class="table-toolbar-search" placeholder="@SearchPlaceholderText" @bind-Value="@SearchText" ShowLabel="false">
-                                @if (ShowSearchTextTooltip)
-                                {
-                                    <Tooltip Placement="Placement.Top" Title="@SearchTooltip" IsHtml="true" />
-                                }
-                            </BootstrapInput>
-                            <Button Color="@Color.Secondary" Icon="fa fa-search" OnClickWithoutRender="@SearchClick">
-                                <span class="d-none d-sm-inline-block">@SearchButtonText</span>
-                            </Button>
-                            @if (ShowResetButton)
-                            {
-                                <Button Color="@Color.Secondary" Icon="fa fa-trash" OnClickWithoutRender="@ClearSearchClick">
-                                    <span class="d-none d-sm-inline-block">@ResetSearchButtonText</span>
-                                </Button>
-                            }
-                            @if (ShowAdvancedSearch)
-                            {
-                                @RenderAdvanceSearchButton
-                            }
-                        </div>
-                    }
-                    else if (ShowAdvancedSearch)
-                    {
-                        @RenderAdvanceSearchButton
-                    }
-                </div>
-            }
-        </div>
+            </RenderTemplate>
+        </RenderTemplate>
 
-        @if (ShowTopPagination && TotalCount > 0 && IsPagination)
+        @if (!ShowTopPagination && IsPagination)
         {
-            <div class="table-pagination is-top">
-                <Pagination PageItemsSource="@PageItemsSource" PageItems="@PageItems" TotalCount="@TotalCount" PageIndex="@PageIndex" OnPageClick="@OnPageClick" OnPageItemsChanged="@OnPageItemsChanged"></Pagination>
-            </div>
-        }
-        <div class="@WrapperClassName">
-            @if (ActiveRenderMode == TableRenderMode.Table)
-            {
-                if (IsFixedHeader)
-                {
-                    <div class="table-fixed-header">
-                        <table class="@TableClassName">
-                            @RenderColgroup.Invoke(true)
-                            @RenderHeader.Invoke(true)
-                        </table>
-                    </div>
-                    <div class="table-fixed-body scroll">
-                        @RenderTable.Invoke(false)
-                    </div>
-                }
-                else if (FixedExtendButtonsColumn || Columns.Any(col => col.Fixed))
-                {
-                    <div class="overflow-auto">
-                        @RenderTable.Invoke(true)
-                    </div>
-                }
-                else
-                {
-                    @RenderTable.Invoke(true)
-                }
-            }
-            else
-            {
-                foreach (var item in Rows)
-                {
-                    <DynamicElement class="@GetRowClassString(item, "table-row")"
-                                    TriggerClick="@(ClickToSelect || OnClickRowCallback != null)" OnClick="() => ClickRow(item)">
-                        @if (IsMultipleSelect)
-                        {
-                            <div class="table-cell">
-                                <label>@CheckboxDisplayText</label>
-                                <Checkbox TValue="TItem" Value="@item" State="@RowCheckState(item)" OnStateChanged="OnCheck" @onclick:stopPropagation></Checkbox>
-                            </div>
-                        }
-                        @if (ShowLineNo)
-                        {
-                            <div class="table-cell">
-                                <label>@LineNoText</label>
-                                <span>@(Rows.IndexOf(item) + 1 + (PageIndex -1) * PageItems)</span>
-                            </div>
-                        }
-                        @if (!IsExcel && ShowExtendButtons && IsExtendButtonsInRowHeader)
-                        {
-                            @RenderExtendButtons(item)
-                        }
-                        @foreach (var col in GetColumns())
-                        {
-                            var cellClass = "";
-                            string? value = null;
-                            <div class="table-cell">
-                                <label>
-                                    @col.GetDisplayName()
-                                </label>
-                                @if (col.OnCellRender != null)
-                                {
-                                    var args = new TableCellArgs { Row = item, ColumnName = col.GetFieldName() };
-                                    col.OnCellRender(args);
-                                    cellClass = args.Class;
-                                    value = args.Value;
-                                }
-                                @if(value == null)
-                                {
-                                    <span>
-                                        @GetValue(col, item)
-                                    </span>
-                                }
-                                else
-                                {
-                                    <span class="@cellClass">
-                                        @value
-                                    </span>
-                                }
-                            </div>
-                        }
-                        @if (!IsExcel && ShowExtendButtons && !IsExtendButtonsInRowHeader)
-                        {
-                            @RenderExtendButtons(item)
-                        }
-                    </DynamicElement>
-                }
-                @if (ShowFooter && !IsHideFooterWhenNoData)
-                {
-                    <div class="table-row table-footer">
-                        <CascadingValue Value="true" Name="IsMobileMode" IsFixed="true">
-                            <CascadingValue Value="@Rows" Name="TableFooterContext" IsFixed="true">
-                                @TableFooter?.Invoke(Rows)
-                            </CascadingValue>
-                        </CascadingValue>
-                    </div>
-                }
-            }
-        </div>
-
-        @if (ActiveRenderMode == TableRenderMode.Table && !ShowFilterHeader)
-        {
-            if (FilterColumns == null) FilterColumns = Columns.Where(i => i.Filterable);
-            if (FilterColumns.Any())
-            {
-                <CascadingValue Value="this" IsFixed="true">
-                    <div class="table-filter">
-                        @foreach (var col in FilterColumns)
-                        {
-                            <TableFilter Column="col" />
-                        }
-                    </div>
-                </CascadingValue>
-            }
+            @RenderPagination
         }
 
-        @if (!ShowTopPagination && TotalCount > 0 && IsPagination)
-        {
-            <div class="table-pagination">
-                <Pagination PageItemsSource="@PageItemsSource" PageItems="@PageItems" TotalCount="@TotalCount" PageIndex="@PageIndex" OnPageClick="@OnPageClick" OnPageItemsChanged="@OnPageItemsChanged"></Pagination>
-            </div>
-        }
-        <div class="table-loader">
-            <Spinner Color="Color.Primary" />
-        </div>
+        @RenderLoader("table-loader")
+
+        <Responsive OnBreakPointChanged="OnBreakPointChanged" />
     }
 </div>
 
 @code {
+    RenderFragment RenderFixTableHeader =>
+        @<div class="table-fixed-header">
+            <table class="@TableClassName" style="@GetTableStyleString(true)">
+                @RenderColGroup(true)
+                @RenderHeader(true)
+            </table>
+        </div>;
+
+    RenderFragment RenderFixTableBody =>
+        @<div class="table-fixed-body scroll" style="@GetScrollStyleString(true)">
+            @RenderTable(false)
+        </div>;
+
     RenderFragment<bool> RenderTable => hasHeader =>
-    @<table class="@TableClassName">
-        @RenderColgroup.Invoke(false)
-        @if (hasHeader)
-        {
-            @RenderHeader.Invoke(false)
-        }
-        <tbody>
-            @if (InsertRowMode == InsertRowMode.First)
+        @<table class="@TableClassName" style="@GetTableStyleString(hasHeader)">
+            @RenderColGroup(false)
+            @if (hasHeader)
             {
-                if (!IsExcel && EditMode == EditMode.EditForm && ShowAddForm)
-                {
-                    @RenderEditForm.Invoke((EditModel, ItemChangedType.Add))
-                }
-                if (AddInCell)
-                {
-                    @RenderRow(EditModel)
-                }
+                @RenderHeader(false)
             }
-            @if(ScrollMode == ScrollMode.Virtual)
-            {
-                @if(Items != null)
+            <tbody>
+                @if (ScrollMode == ScrollMode.Virtual)
                 {
-                    <Microsoft.AspNetCore.Components.Web.Virtualization.Virtualize @ref="VirtualizeElement"
-                        ItemSize="RowHeight" OverscanCount="10" Items="@Items.ToList()" ChildContent="RenderRow" />
-                }
-                else
-                {
-                    <Microsoft.AspNetCore.Components.Web.Virtualization.Virtualize @ref="VirtualizeElement"
-                        ItemSize="RowHeight" OverscanCount="10"
-                        ItemsProvider="LoadItems" ItemContent="RenderRow">
-                        <Placeholder>
-                            @RenderPlaceHolderRow
-                        </Placeholder>
-                    </Microsoft.AspNetCore.Components.Web.Virtualization.Virtualize>
-                }
-            }
-            else
-            {
-                @foreach (var item in Rows)
-                {
-                    @RenderRow(item)
-                    if (ShowDetails())
+                    @if (OnQueryAsync != null)
                     {
-                        <tr class="@GetDetailRowClassString(item)">
-                            <td>&nbsp;</td>
-                            <td colspan="@GetColumnCount()">
-                                <div class="table-cell is-wrap">
-                                    @if (DetailRows.Contains(item))
-                                    {
-                                        @DetailRowTemplate!(item)
-                                    }
-                                    else
-                                    {
-                                        <div class="table-loading">
-                                            <Spinner Color="Color.Primary" />
-                                        </div>
-                                    }
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                    if (!IsExcel && EditMode == EditMode.EditForm && ShowEditForm && SelectedRows.LastOrDefault() == item)
-                    {
-                        @RenderEditForm((EditModel, ItemChangedType.Update))
-                    }
-                }
-                @if(IsShowEmpty)
-                {
-                    <tr>
-                        <td colspan="@GetColumnCount()">
-                            <Empty Text="@EmptyText" Image="@EmptyImage" Template="EmptyTemplate!">
-                            </Empty>
-                        </td>
-                    </tr>
-                }
-            }
-            @if (InsertRowMode == InsertRowMode.Last)
-            {
-                if (!IsExcel && EditMode == EditMode.EditForm && ShowAddForm)
-                {
-                    @RenderEditForm.Invoke((EditModel, ItemChangedType.Add))
-                }
-                if (AddInCell)
-                {
-                    @RenderRow(EditModel)
-                }
-            }
-        </tbody>
-        @if (ShowFooter && !IsHideFooterWhenNoData)
-        {
-            <tfoot>
-                <CascadingValue Value="false" Name="IsMobileMode" IsFixed="true">
-                    <CascadingValue Value="@Rows" Name="TableFooterContext" IsFixed="true">
-                        @if (FooterTemplate != null)
-                        {
-                            @FooterTemplate(Rows)
-                        }
-                        else
-                        {
-                            <tr>
-                                @TableFooter?.Invoke(Rows)
-                            </tr>
-                        }
-                    </CascadingValue>
-                </CascadingValue>
-            </tfoot>
-        }
-    </table>;
-
-RenderFragment<bool> RenderColgroup => hasScroll =>
-@<colgroup>
-    @if (ShowDetails())
-    {
-        <col width="@DetailColumnWidth" />
-    }
-    @if (IsMultipleSelect)
-    {
-        @if (ShowCheckboxText)
-        {
-            <col width="@ShowCheckboxTextColumnWidth" />
-        }
-        else
-        {
-            <col width="@CheckboxColumnWidth" />
-        }
-    }
-    @if (ShowLineNo)
-    {
-        <col width="@LineNoColumnWidth" />
-    }
-    @if(!IsExcel && ShowExtendButtons && IsExtendButtonsInRowHeader)
-    {
-        <col width="@ExtendButtonColumnWidth" />
-    }
-    @foreach (var col in GetColumns())
-    {
-        @if (CheckShownWithBreakpoint(col))
-        {
-            <col width="@col.Width" />
-        }
-    }
-    @if (!IsExcel && ShowExtendButtons && !IsExtendButtonsInRowHeader)
-    {
-        <col width="@ExtendButtonColumnWidth" />
-    }
-    @if (hasScroll)
-    {
-        <col width="7" />
-    }
-</colgroup>;
-
-RenderFragment<bool> RenderHeader => hasScroll =>
-@<thead class="@HeaderClass">
-    @if (MultiHeaderTemplate != null)
-    {
-        @MultiHeaderTemplate
-    }
-    @if (GetShowHeader())
-    {
-        <tr>
-            @if (ShowDetails())
-            {
-                <th>
-                    <div class="table-cell">&nbsp;</div>
-                </th>
-            }
-            @if (IsMultipleSelect)
-            {
-                <th>
-                    <div class="table-cell">
-                        <Checkbox TValue="TItem" DisplayText="@CheckboxDisplayTextString" ShowAfterLabel="@ShowCheckboxText"
-                                  State="@HeaderCheckState()" OnStateChanged="OnHeaderCheck"></Checkbox>
-                    </div>
-                </th>
-            }
-            @if (ShowLineNo)
-            {
-                <th>
-                    <div class="table-cell">@LineNoText</div>
-                </th>
-            }
-            @if (!IsExcel && ShowExtendButtons && IsExtendButtonsInRowHeader)
-            {
-                @RenderExtendButtonsHeader
-            }
-            @foreach (var col in GetColumns())
-            {
-                @if (CheckShownWithBreakpoint(col))
-                {
-                    var fieldName = col.GetFieldName();
-                    var displayName = col.GetDisplayName();
-                    <DynamicElement TagName="th" class="@GetHeaderClassString(col)" style="@GetFixedCellStyleString(col, 6)"
-                                    TriggerClick="col.Sortable" OnClick="@OnClickHeader(col)">
-                        <div class="@GetHeaderWrapperClassString(col)">
-                            @if(col.HeaderTemplate != null)
-                            {
-                                @col.HeaderTemplate(col)
-                            }
-                            else
-                            {
-                                <span class="@GetHeaderTextClassString(col)">@displayName</span>
-                            }
-                            @if (col.Filterable && !ShowFilterHeader)
-                            {
-                                <i class="@GetFilterClassString(fieldName)" data-field="@fieldName" @onclick:stopPropagation @onclick="() => OnFilterClick(col)"></i>
-                            }
-                            @if (col.Sortable)
-                            {
-                                <i class="@GetIconClassString(fieldName)"></i>
-                            }
-                        </div>
-                        @if (AllowResizing)
-                        {
-                            <span class="col-resizer"></span>
-                        }
-                    </DynamicElement>
-                }
-            }
-            @if (!IsExcel && ShowExtendButtons && !IsExtendButtonsInRowHeader)
-            {
-                @RenderExtendButtonsHeader
-            }
-            @if (hasScroll)
-            {
-                <th class="fixed-scroll"><div class="table-cell"><span>&nbsp;</span></div></th>
-            }
-        </tr>
-    }
-    @if (ShowFilterHeader)
-    {
-        <tr>
-            @if (ShowDetails())
-            {
-                <th>
-                    <div class="table-cell">&nbsp;</div>
-                </th>
-            }
-            @if (IsMultipleSelect)
-            {
-                <th>
-                    <div class="table-cell">&nbsp;</div>
-                </th>
-            }
-            @if (ShowLineNo)
-            {
-                <th>
-                    <div class="table-cell">&nbsp;</div>
-                </th>
-            }
-            @if (!IsExcel && ShowExtendButtons && IsExtendButtonsInRowHeader)
-            {
-                <th class="@ExtendButtonsColumnClass" style="@GetFixedExtendButtonsColumnStyleString(CalcMargin(0))">
-                    <div class="table-cell">&nbsp;</div>
-                </th>
-            }
-            <CascadingValue Value="this" IsFixed="true">
-                @foreach (var col in GetColumns())
-                {
-                    @if (CheckShownWithBreakpoint(col))
-                    {
-                        var fieldName = col.GetFieldName();
-                        var displayName = col.GetDisplayName();
-                        <th class="@GetHeaderClassString(col, true)" style="@GetFixedCellStyleString(col, 6)">
-                            <div class="tabel-cell">
-                                @if(col.Filterable)
-                                {
-                                    <TableFilter Column="col" IsHeaderRow="true" />
-                                }                             
-                            </div>
-                        </th>
-                    }
-                }
-            </CascadingValue>
-            @if (!IsExcel && ShowExtendButtons && !IsExtendButtonsInRowHeader)
-            {
-                <th class="@ExtendButtonsColumnClass" style="@GetFixedExtendButtonsColumnStyleString(6)">
-                    <div class="table-cell">&nbsp;</div>
-                </th>
-            }
-            @if (hasScroll)
-            {
-                <th class="fixed-scroll"><div class="table-cell"><span>&nbsp;</span></div></th>
-            }
-        </tr>
-    }
-</thead>;
-
-RenderFragment<TItem> RenderRow => item =>
-@<DynamicElement TagName="tr" class="@GetRowClassString(item)"
-                 TriggerClick="@(ClickToSelect || OnClickRowCallback != null)" OnClick="() => ClickRow(item)"
-                 TriggerDoubleClick="@(DoubleClickToEdit || OnDoubleClickRowCallback != null)" OnDoubleClick="() => DoubleClickRow(item)">
-    @if (ShowDetails())
-    {
-        <td>
-            <div class="@GetDetailBarClassString(item)">
-                @if (ShowDetailRow == null ? true : ShowDetailRow.Invoke(item))
-                {
-                    <i class="@GetDetailCaretClassString(item)" @onclick:stopPropagation @onclick="() => ExpandDetailRow(item)"></i>
-                }
-            </div>
-        </td>
-    }
-    @if (IsMultipleSelect)
-    {
-        <td>
-            <div class="table-cell">
-                <Checkbox TValue="TItem" Value="@item" State="RowCheckState(item)" OnStateChanged="OnCheck" @onclick:stopPropagation></Checkbox>
-            </div>
-        </td>
-    }
-    @if (ShowLineNo)
-    {
-        <td>
-            <div class="table-cell">@(Rows.IndexOf(item) + 1 + (PageIndex -1) * PageItems)</div>
-        </td>
-    }
-    @{
-        var index = 0;
-        var prevColspan = 0;
-        var isInCell = EditInCell && SelectedRows.FirstOrDefault() == item;
-    }
-    @if (!IsExcel && ShowExtendButtons && IsExtendButtonsInRowHeader)
-    {
-        @RenderRowExtendButtons(item)
-    }
-    @foreach (var col in GetColumns())
-    {
-        @if (CheckShownWithBreakpoint(col))
-        {
-            @if (prevColspan > 1)
-            {
-                prevColspan--;
-                continue;
-            }
-            var cellClass = "";
-            int colspan = 0;
-            string? value = null;
-            @if (col.OnCellRender != null)
-            {
-                var args = new TableCellArgs { Row = item, ColumnName = col.GetFieldName() };
-                col.OnCellRender(args);
-                cellClass = args.Class;
-                colspan = args.Colspan;
-                value = args.Value;
-                prevColspan = colspan;
-            }
-            <td colspan="@GetColspan(colspan)" class="@GetFixedCellClassString(col, cellClass)" style="@GetFixedCellStyleString(col)">
-                @{
-                    var isFirstColOfTree = IsTree && index++ == 0;
-                    int degree = 0;
-                    bool isExpend = false;
-                    bool hasChildren = false;
-                    if (isFirstColOfTree)
-                    {
-                        var treeItem = treeNodeCache.Find(TreeRows, item, out degree);
-                        if(treeItem != null)
-                        {
-                            isExpend = treeItem.IsExpand;
-                            hasChildren = treeItem.HasChildren;
-                        }
-                    }
-                    bool hesTreeChildren = isFirstColOfTree && hasChildren;
-                }
-                <DynamicElement TagName="div" TriggerClick="@hesTreeChildren"
-                                OnClick="@ToggleTreeRow(item)" StopPropagation="hesTreeChildren"
-                                class="@GetCellClassString(col, hesTreeChildren, isInCell)" style="@GetCellStyleString(col)">
-                    @if (isFirstColOfTree)
-                    {
-                        <div class="is-node" style="@GetTreeStyleString(degree)">
-                        @if (hesTreeChildren)
-                        {
-                            <i class="@GetTreeClassString(isExpend)"></i>
-                        }
-                        </div>
-                    }
-                    @if (IsExcel)
-                    {
-                        @RenderExcelCell(col, item, ItemChangedType.Update)
-                    }
-                    else if(isInCell)
-                    {
-                        @RenderCell(col, EditModel, ItemChangedType.Update)
+                        @RenderVirtualizeByProvider()
                     }
                     else
                     {
-                        var triggerDoubleClick = OnDoubleClickCellCallback != null;
-                        <DynamicElement TagName="div" TriggerDoubleClick="triggerDoubleClick" GenerateElement="false"
-                                        OnDoubleClick="TriggerDoubleClickCell(col, item)" StopPropagation="true"
-                                        class="@GetDoubleClickCellClassString(triggerDoubleClick)">
-                            @if (value == null)
-                            {
-                                @GetValue(col, item)
-                            }
-                            else
-                            {
-                                @value
-                            }
-                        </DynamicElement>
+                        @RenderVirtualizeByItems()
                     }
-                </DynamicElement>
-            </td>
-        }
-    }
-    @if (!IsExcel && ShowExtendButtons && !IsExtendButtonsInRowHeader)
-    {
-        @RenderRowExtendButtons(item)
-    }
-</DynamicElement>;
-
-RenderFragment RenderPlaceHolderRow =>
-@<tr>
-    @if (IsMultipleSelect)
-    {
-        <td>
-            <div class="table-cell">
-                <Checkbox TValue="TItem" State="CheckboxState.UnChecked"></Checkbox>
-            </div>
-        </td>
-    }
-    @if (!IsExcel && ShowExtendButtons && IsExtendButtonsInRowHeader)
-    {
-        <td><div class="table-cell is-ph"></div></td>
-    }
-    @foreach (var col in GetColumns())
-    {
-        <td><div class="table-cell is-ph"></div></td>
-    }
-    @if (!IsExcel && ShowExtendButtons && !IsExtendButtonsInRowHeader)
-    {
-        <td><div class="table-cell is-ph"></div></td>
-    }
-</tr>;
-
-RenderFragment<(TItem Item, ItemChangedType ChangedType)> RenderEditForm => item =>
-@<tr class="is-editform">
-    @{
-        var colspanCount = GetColumnCount();
-        if (IsMultipleSelect) colspanCount++;
-        if (ShowLineNo) colspanCount++;
-        if (ShowDetails()) colspanCount++;
-        if (ShowExtendButtons) colspanCount++;
-    }
-    <td colspan="@colspanCount">
-        <div class="table-cell">
-            @if (EditTemplate != null)
-            {
-                @EditTemplate.Invoke(item.Item)
-            }
-            else
-            {
-                <ValidateForm Model="@item.Item" OnValidSubmit="context => SaveAsync(context, item.ChangedType)">
-                    <EditorForm TModel="TItem" Items="Columns.Where(c => c.Editable)" ItemsPerRow="EditDialogItemsPerRow" RowType="EditDialogRowType" LabelAlign="EditDialogLabelAlign">
-                        <Buttons>
-                            <div class="text-end">
-                                <Button Color="Color.Secondary" Icon="fa fa-times" Text="@CancelDeleteButtonText" OnClick="CancelSave" />
-                                <Button Color="Color.Primary" ButtonType="ButtonType.Submit" Icon="fa fa-save" Text="@SaveButtonText" />
-                            </div>
-                        </Buttons>
-                    </EditorForm>
-                </ValidateForm>
-            }
-        </div>
-    </td>
-</tr>;
-
-RenderFragment RenderAdvanceSearchButton =>
-@<Button class="@AdvanceSearchClass" Icon="fa fa-search-plus" OnClickWithoutRender="ShowSearchDialog">
-    <span class="d-none d-sm-inline-block">@AdvanceButtonText</span>
-</Button>;
-
-RenderFragment RenderExtendButtonsHeader =>
-@<th class="@ExtendButtonsColumnClass" style="@GetFixedExtendButtonsColumnStyleString(6)">
-    <div class="table-cell is-button-column">
-        @ColumnButtonTemplateHeaderText
-    </div>
-</th>;
-
-RenderFragment<TItem> RenderExtendButtons => item =>
-@<div class="table-cell">
-    <label>@ColumnButtonTemplateHeaderText</label>
-    <span class="btn-group">
-        @if (GetShowEditButton(item))
-        {
-            <Button Size="Size.ExtraSmall" OnClick="() => ClickEditButton(item)" Icon="fa fa-edit" Text="@EditButtonText" />
-        }
-        @if (GetShowDeleteButton(item))
-        {
-            <PopConfirmButton Placement="Placement.Left" Size="Size.ExtraSmall"
-                              Color="Color.Danger" Icon="fa fa-remove" Text="@DeleteButtonText"
-                              CloseButtonText="@CancelDeleteButtonText"
-                              Content="@ConfirmDeleteContentText"
-                              ConfirmButtonColor="Color.Danger"
-                              ConfirmButtonText="@ConfirmDeleteButtonText"
-                              OnBeforeClick="@ClickBeforeDelete(item)"
-                              OnConfirm="DeleteAsync" />
-        }
-        <TableExtensionButton OnClickButton="args => OnClickExtensionButton(item, args)">
-            @RowButtonTemplate?.Invoke(item)
-        </TableExtensionButton>
-    </span>
-</div>;
-
-RenderFragment<TItem> RenderRowExtendButtons => item =>
-@<td class="@FixedExtendButtonsColumnClassString" style="@GetFixedExtendButtonsColumnStyleString()">
-    <div class="table-cell">
-        <div class="btn-group" @onclick:stopPropagation="true">
-            @{
-                var isInCell = EditInCell && SelectedRows.FirstOrDefault() == item;
-            }
-            @if (!isInCell)
-            {
-                <TableExtensionButton OnClickButton="args => OnClickExtensionButton(item, args)">
-                    @BeforeRowButtonTemplate?.Invoke(item)
-                </TableExtensionButton>
-            }
-            @if (GetShowEditButton(item))
-            {
-                @if (isInCell)
-                {
-                    <Button Size="Size.ExtraSmall" OnClick="ClickUpdateButtonCallback" Color="Color.Success" Icon="fa fa-edit" Text="@UpdateButtonText" />
-                    <Button Size="Size.ExtraSmall" OnClick="@CancelSave" Color="Color.Warning" Icon="fa fa-times" Text="@CancelButtonText" />
                 }
                 else
                 {
-                    <Button Size="Size.ExtraSmall" OnClick="() => ClickEditButton(item)" Icon="fa fa-edit" Text="@EditButtonText" />
+                    if (InsertRowMode == InsertRowMode.First)
+                    {
+                        if (!IsExcel && EditMode == EditMode.EditForm && ShowAddForm)
+                        {
+                            @RenderEditForm.Invoke((EditModel, ItemChangedType.Add))
+                        }
+
+                        if (AddInCell)
+                        {
+                            @RenderRow(EditModel)
+                        }
+                    }
+
+                    foreach (var item in Rows)
+                    {
+                        OnBeforeRenderRow?.Invoke(item);
+                        if (RowTemplate != null)
+                        {
+                            var columns = GetVisibleColumns();
+                            @RowTemplate(new (item, columns, ActiveRenderMode))
+                        }
+                        else
+                        {
+                            @RenderRow(item)
+                            if (ShowDetails())
+                            {
+                                <tr class="@GetDetailRowClassString(item)">
+                                    <td>&nbsp;</td>
+                                    <td colspan="@GetColumnCount()">
+                                        <div class="table-cell is-wrap">
+                                            @if (DetailRows.Contains(item))
+                                            {
+                                                @DetailRowTemplate!(item)
+                                            }
+                                            else
+                                            {
+                                                <div class="table-loading">
+                                                    @if (LoadingTemplate is not null)
+                                                    {
+                                                        @LoadingTemplate
+                                                    }
+                                                    else
+                                                    {
+                                                        <Spinner Color="Color.Primary"></Spinner>
+                                                    }
+                                                </div>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+
+                        if (!IsExcel && EditMode == EditMode.EditForm && ShowEditForm && SelectedRows.LastOrDefault() == item)
+                        {
+                            @RenderEditForm((EditModel, ItemChangedType.Update))
+                        }
+                    }
+
+                    if (InsertRowMode == InsertRowMode.Last)
+                    {
+                        if (!IsExcel && EditMode == EditMode.EditForm && ShowAddForm)
+                        {
+                            @RenderEditForm.Invoke((EditModel, ItemChangedType.Add))
+                        }
+
+                        if (AddInCell)
+                        {
+                            @RenderRow(EditModel)
+                        }
+                    }
+
+                    if (IsShowEmpty)
+                    {
+                        <tr class="is-empty">
+                            <td colspan="@GetEmptyColumnCount()">
+                                <Empty Text="@EmptyText" Image="@EmptyImage" Template="EmptyTemplate!">
+                                </Empty>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+            @if (IsShowFooter)
+            {
+                <tfoot @key="Rows" class="@FooterClassString">
+                    <CascadingValue Value="false" Name="IsMobileMode" IsFixed="true">
+                        <CascadingValue Value="@Rows" Name="TableFooterContext">
+                            <CascadingValue Value="@_screenSize" Name="TableBreakPoint">
+                                @if (FooterTemplate != null)
+                                {
+                                    @FooterTemplate(Rows)
+                                }
+                                else
+                                {
+                                    <tr>
+                                        @TableFooter?.Invoke(Rows)
+                                    </tr>
+                                }
+                            </CascadingValue>
+                        </CascadingValue>
+                    </CascadingValue>
+                </tfoot>
+            }
+        </table>;
+
+    RenderFragment<bool> RenderColGroup => hasScroll =>
+        @<colgroup>
+            @if (ShowDetails())
+            {
+                <col style="@GetColWidthString(DetailColumnWidth)" />
+            }
+            @if (IsMultipleSelect)
+            {
+                <col style="@GetColWidthString(MultiColumnWidth)" />
+            }
+            @if (ShowLineNo)
+            {
+                <col style="@GetColWidthString(LineNoColumnWidth)" />
+            }
+            @if (ShowExtendButtons && IsExtendButtonsInRowHeader)
+            {
+                <col style="@GetColWidthString(ExtendButtonColumnWidth)" />
+            }
+            @foreach (var col in _tableColumnStates)
+            {
+                if (col.Visible)
+                {
+                    <col style="@GetColWidthString(col.Width)" />
                 }
             }
-            @if (!isInCell && GetShowDeleteButton(item))
+            @if (ShowExtendButtons && !IsExtendButtonsInRowHeader)
             {
-                <PopConfirmButton Placement="Placement.Left" Size="Size.ExtraSmall"
-                                  Color="Color.Danger" Icon="fa fa-remove" Text="@DeleteButtonText"
-                                  CloseButtonText="@CancelDeleteButtonText" Content="@ConfirmDeleteContentText"
-                                  ConfirmButtonColor="Color.Danger" ConfirmButtonText="@ConfirmDeleteButtonText"
-                                  OnBeforeClick="@ClickBeforeDelete(item)"
-                                  OnConfirm="DeleteAsync" />
+                <col style="@GetColWidthString(ExtendButtonColumnWidth)" />
             }
-            @if (!isInCell)
+            @if (hasScroll)
             {
-                <TableExtensionButton OnClickButton="args => OnClickExtensionButton(item, args)">
-                    @RowButtonTemplate?.Invoke(item)
-                </TableExtensionButton>
+                <col style="@ScrollWidthString" />
             }
-        </div>
-    </div>
-</td>;
+        </colgroup>;
 
-RenderFragment RenderSearch =>
-@<div class="@TopSearchClassString">
-    <div class="card-header">
-        <div class="d-flex">
-            <div class="@TopSearchHeaderClassString">
-                <i class="table-search-collapse-arrow fa fa-chevron-circle-right"></i>
-                <div class="table-search-collapse-title">@SearchModalTitle</div>
-            </div>
-            @if (ShowSearchText)
+    RenderFragment<bool> RenderHeader => hasScroll =>
+        @<thead class="@HeaderClass">
+            @if (MultiHeaderTemplate != null)
             {
-                <div class="input-group">
-                    <BootstrapInput class="table-toolbar-search" placeholder="@SearchPlaceholderText" @bind-Value="@SearchText">
-                        @if (ShowSearchTextTooltip)
-                        {
-                            <Tooltip Placement="Placement.Top" Title="@SearchTooltip" IsHtml="true" />
-                        }
-                    </BootstrapInput>
-                    @if (ShowResetButton)
+                @MultiHeaderTemplate
+            }
+            @if (GetShowHeader())
+            {
+                <tr>
+                    @if (ShowDetails())
                     {
-                        <Button Color="Color.Secondary" Icon="fa fa-trash" OnClickWithoutRender="ClearSearchClick">
-                            <span class="d-none d-sm-inline-block">@ResetSearchButtonText</span>
-                        </Button>
+                        <th class="@DetailColumnClassString" style="@DetailColumnStyleString">
+                            <div class="table-cell">&nbsp;</div>
+                        </th>
                     }
-                    <Button Color="Color.Secondary" Icon="fa fa-search" OnClickWithoutRender="SearchClick">
-                        <span class="d-none d-sm-inline-block">@SearchButtonText</span>
+                    @if (IsMultipleSelect)
+                    {
+                        <th class="@MultiColumnClassString" style="@MultiColumnStyleString">
+                            <div class="table-cell">
+                                <Checkbox TValue="TItem" DisplayText="@CheckboxDisplayTextString" ShowLabel="false"
+                                          ShowAfterLabel="@ShowCheckboxText"
+                                          State="@HeaderCheckState()" OnStateChanged="OnHeaderCheck">
+                                </Checkbox>
+                            </div>
+                        </th>
+                    }
+                    @if (ShowLineNo)
+                    {
+                        <th class="@LineNoColumnClassString" style="@LineNoColumnStyleString">
+                            <div class="@LineCellClassString">@LineNoText</div>
+                        </th>
+                    }
+                    @if (ShowExtendButtons && IsExtendButtonsInRowHeader)
+                    {
+                        @RenderExtendButtonsHeader
+                    }
+                    @foreach (var col in GetVisibleColumns())
+                    {
+                        var fieldName = col.GetFieldName();
+                        var displayName = col.GetDisplayName();
+                        <DynamicElement TagName="th" class="@GetHeaderClassString(col)"
+                                        style="@GetHeaderStyleString(col, ActualScrollWidth)"
+                                        data-bb-field="@fieldName"
+                                        TriggerClick="col.GetSortable()" OnClick="@OnClickHeader(col)"
+                                        TriggerContextMenu="@CanTriggerHeaderContextMenu" OnContextMenu="e => OnContextHeaderMenu(e, col)"
+                                        draggable="@GetDraggableString(col)">
+                            <div class="@GetHeaderWrapperClassString(col)">
+                                @if (col.GetShowCopyColumn())
+                                {
+                                    if (ShowCopyColumnTooltip)
+                                    {
+                                        <Tooltip Placement="Placement.Top" Trigger="hover" Title="@CopyColumnTooltipText"
+                                                 data-bb-title="@CopyColumnCopiedTooltipText">
+                                            <i class="@CopyColumnButtonIconString"></i>
+                                        </Tooltip>
+                                    }
+                                    else
+                                    {
+                                        <i class="@CopyColumnButtonIconString"></i>
+                                    }
+                                }
+                                @if (col.HeaderTemplate != null)
+                                {
+                                    @col.HeaderTemplate(col)
+                                }
+                                else if (col.ShowHeaderTooltip)
+                                {
+                                    <Tooltip class="@GetHeaderCellClassString(col)"
+                                             Title="@GetHeaderTooltipText(col.HeaderTextTooltip, displayName)" Trigger="hover">
+                                        <span>@displayName</span>
+                                    </Tooltip>
+                                }
+                                else if (col.GetSortable())
+                                {
+                                    <Tooltip class="@GetHeaderCellClassString(col)" Title="@GetSortTooltip(col)" Trigger="hover">
+                                        <span>@displayName</span>
+                                    </Tooltip>
+                                }
+                                else
+                                {
+                                    <span class="@GetHeaderCellClassString(col)">@displayName</span>
+                                }
+                                @if (col.GetFilterable() && !ShowFilterHeader)
+                                {
+                                    <TableColumnFilter Icon="@FilterIcon" Column="col" Table="this"
+                                                       IsActive="@Filters.ContainsKey(fieldName)"
+                                                       NotSupportedColumnFilterMessage="@NotSupportedColumnFilterMessage"
+                                                       @onclick:stopPropagation>
+                                    </TableColumnFilter>
+                                }
+                                @if (col.GetSortable())
+                                {
+                                    <i class="@GetIconClassString(fieldName)"></i>
+                                }
+                                @if (col.ToolboxTemplate != null)
+                                {
+                                    <Popover Title="@Localizer["ColumnToolboxTitle"]" Trigger="click" Placement="Placement.Top"
+                                             FallbackPlacements="@(["bottom", "auto"])" CustomClass="popover-table-column-toolbox"
+                                             class="toolbox-icon" @onclick:stopPropagation>
+                                        <ChildContent>
+                                            <i class="@GetColumnToolboxIconClassString()" data-bb-field="@fieldName"></i>
+                                        </ChildContent>
+                                        <Template>
+                                            @col.ToolboxTemplate(col)
+                                        </Template>
+                                    </Popover>
+                                }
+                            </div>
+                            @if (AllowResizing)
+                            {
+                                <span class="col-resizer"></span>
+                            }
+                        </DynamicElement>
+                    }
+                    @if (ShowExtendButtons && !IsExtendButtonsInRowHeader)
+                    {
+                        @RenderExtendButtonsHeader
+                    }
+                    @if (hasScroll)
+                    {
+                        <th class="fixed-scroll">
+                            <div class="table-cell"><span>&nbsp;</span></div>
+                        </th>
+                    }
+                </tr>
+            }
+            @if (ShowFilterHeader)
+            {
+                <tr class="filter-header">
+                    @if (ShowDetails())
+                    {
+                        <th>
+                            <div class="table-cell">&nbsp;</div>
+                        </th>
+                    }
+                    @if (IsMultipleSelect)
+                    {
+                        <th>
+                            <div class="table-cell">&nbsp;</div>
+                        </th>
+                    }
+                    @if (ShowLineNo)
+                    {
+                        <th>
+                            <div class="table-cell">&nbsp;</div>
+                        </th>
+                    }
+                    @if (ShowExtendButtons && IsExtendButtonsInRowHeader)
+                    {
+                        <th class="@ExtendButtonsColumnClass" style="@GetFixedExtendButtonsColumnStyleString(CalcMargin())">
+                            <div class="table-cell">&nbsp;</div>
+                        </th>
+                    }
+                    @foreach (var col in GetVisibleColumns())
+                    {
+                        <th @key="col" class="@GetHeaderClassString(col, true)"
+                            style="@GetHeaderStyleString(col, ActualScrollWidth)">
+                            <div class="table-cell">
+                                @if (col.GetFilterable())
+                                {
+                                    <TableColumnFilter Icon="@FilterIcon" Column="col" Table="this" IsHeaderRow="true"
+                                                       NotSupportedColumnFilterMessage="@NotSupportedColumnFilterMessage">
+                                    </TableColumnFilter>
+                                }
+                            </div>
+                        </th>
+                    }
+                    @if (ShowExtendButtons && !IsExtendButtonsInRowHeader)
+                    {
+                        <th class="@ExtendButtonsColumnClass" style="@GetFixedExtendButtonsColumnStyleString(ActualScrollWidth)">
+                            <div class="table-cell">&nbsp;</div>
+                        </th>
+                    }
+                    @if (hasScroll)
+                    {
+                        <th class="fixed-scroll">
+                            <div class="table-cell"><span>&nbsp;</span></div>
+                        </th>
+                    }
+                </tr>
+            }
+        </thead>;
+
+    RenderFragment<TItem> RenderRow => item =>
+        @<DynamicElement @key="item" TagName="tr"
+                         class="@GetRowClassString(item)" style="@GetRowStyleString(item)"
+                         TriggerContextMenu="@CanTriggerContextMenu" OnContextMenu="e => OnContextMenu(e, item)"
+                         TriggerTouchStart="true" OnTouchStart="e => OnTouchStart(e, item)"
+                         TriggerTouchEnd="true" OnTouchEnd="OnTouchEnd"
+                         TriggerClick="@(ClickToSelect || OnClickRowCallback != null)" OnClick="() => ClickRow(item)"
+                         TriggerDoubleClick="@(DoubleClickToEdit || OnDoubleClickRowCallback != null)"
+                         OnDoubleClick="() => DoubleClickRow(item)">
+            @if (ShowDetails())
+            {
+                <td class="@DetailColumnClassString" style="@DetailColumnStyleString">
+                    <div class="@GetDetailBarClassString(item)">
+                        @if (ShowDetailRow == null || ShowDetailRow(item))
+                        {
+                            <i class="@GetDetailCaretClassString(item)" @onclick:stopPropagation
+                               @onclick="() => ExpandDetailRow(item)"></i>
+                        }
+                    </div>
+                </td>
+            }
+            @if (IsMultipleSelect)
+            {
+                <td class="@MultiColumnClassString" style="@MultiColumnStyleString">
+                    <div class="table-cell">
+                        @if (GetShowRowCheckbox(item))
+                        {
+                            <Checkbox TValue="TItem" Value="@item" ShowLabel="false" State="RowCheckState(item)"
+                                      OnStateChanged="OnCheck" @onclick:stopPropagation>
+                            </Checkbox>
+                        }
+                    </div>
+                </td>
+            }
+            @if (ShowLineNo)
+            {
+                <td class="@LineNoColumnClassString" style="@LineNoColumnStyleString">
+                    <div class="@LineCellClassString">@GetLineNo(item)</div>
+                </td>
+            }
+            @if (ShowExtendButtons && IsExtendButtonsInRowHeader)
+            {
+                @RenderRowExtendButtons(item)
+            }
+            @RenderRowCell(item)
+        </DynamicElement>;
+
+    RenderFragment<TableContentCellContext<TItem>> RenderContentCell => context =>
+        @<td colspan="@GetColSpan(context.Colspan)" class="@GetFixedCellClassString(context.Col, context.CellClass)"
+             style="@GetFixedCellStyleString(context.Col)">
+            <DynamicElement TagName="div" TriggerClick="@context.HasTreeChildren"
+                            OnClick="@ToggleTreeRow(context.Item)" StopPropagation="context.HasTreeChildren"
+                            class="@GetCellClassString(context.Col, context.HasTreeChildren, context.IsInCell)"
+                            style="@GetCellStyleString(context.Col)">
+                @if (context.IsFirstColOfTree)
+                {
+                    <div class="is-node" style="@GetTreeStyleString(context.Degree)">
+                        @if (context.HasTreeChildren)
+                        {
+                            <i class="@GetTreeClassString(context.IsExpand)"></i>
+                        }
+                    </div>
+                }
+                @if (IsExcel)
+                {
+                    @RenderExcelCell(context.Col, context.Item, ItemChangedType.Update)
+                }
+                else if (context.IsInCell)
+                {
+                    @RenderCell(context.Col, EditModel, AddInCell ? ItemChangedType.Add : ItemChangedType.Update)
+                }
+                else
+                {
+                    var triggerDoubleClick = OnDoubleClickCellCallback != null;
+                    <DynamicElement TagName="div" TriggerDoubleClick="triggerDoubleClick" GenerateElement="false"
+                                    OnDoubleClick="TriggerDoubleClickCell(context.Col, context.Item)" StopPropagation="true"
+                                    class="@GetDoubleClickCellClassString(triggerDoubleClick)">
+                        @if (context.ValueTemplate != null)
+                        {
+                            @context.ValueTemplate
+                        }
+                        else if (context.Value != null)
+                        {
+                            @context.Value
+                        }
+                        else
+                        {
+                            @GetValue(context.Col, context.Item)
+                        }
+                    </DynamicElement>
+                }
+            </DynamicElement>
+        </td>;
+
+    RenderFragment<PlaceholderContext> RenderPlaceholderRow => context =>
+        @<tr>
+            @if (IsMultipleSelect)
+            {
+                <td>
+                    <div class="table-cell">
+                        <Checkbox TValue="TItem" ShowLabel="false" State="CheckboxState.UnChecked"></Checkbox>
+                    </div>
+                </td>
+            }
+            @if (ShowLineNo)
+            {
+                <td>
+                    <div class="table-cell is-ph"></div>
+                </td>
+            }
+            @if (ShowExtendButtons && IsExtendButtonsInRowHeader)
+            {
+                <td>
+                    <div class="table-cell is-ph"></div>
+                </td>
+            }
+            @foreach (var col in GetVisibleColumns())
+            {
+                <td>
+                    <div class="table-cell is-ph"></div>
+                </td>
+            }
+            @if (ShowExtendButtons && !IsExtendButtonsInRowHeader)
+            {
+                <td>
+                    <div class="table-cell is-ph"></div>
+                </td>
+            }
+        </tr>;
+
+    RenderFragment<(TItem Item, ItemChangedType ChangedType)> RenderEditForm => item =>
+        @<tr class="is-editform">
+            @{
+                var colSpanCount = GetColumnCount();
+                if (IsMultipleSelect) colSpanCount++;
+                if (ShowLineNo) colSpanCount++;
+                if (ShowDetails()) colSpanCount++;
+                if (ShowExtendButtons) colSpanCount++;
+            }
+            <td colspan="@colSpanCount">
+                <div class="table-cell">
+                    @if (EditTemplate != null)
+                    {
+                        <CascadingValue Value="item.ChangedType" IsFixed="true">
+                            @EditTemplate.Invoke(item.Item)
+                        </CascadingValue>
+                    }
+                    else
+                    {
+                        <ValidateForm Model="@item.Item" OnValidSubmit="context => SaveAsync(context, item.ChangedType)">
+                            <EditorForm TModel="TItem" Items="Columns.Where(c => !c.GetIgnore())"
+                                        ItemsPerRow="EditDialogItemsPerRow" RowType="EditDialogRowType"
+                                        LabelAlign="EditDialogLabelAlign" ItemChangedType="item.ChangedType">
+                                <Buttons>
+                                    <div class="text-end">
+                                        @if (!IsTracking)
+                                        {
+                                            <Button Color="Color.Secondary" Icon="@CloseButtonIcon"
+                                                    Text="@CancelDeleteButtonText" OnClick="CancelSave">
+                                            </Button>
+                                        }
+                                        <Button Color="Color.Primary" ButtonType="ButtonType.Submit"
+                                                Icon="@SaveButtonIcon" Text="@SaveButtonText" class="ms-2">
+                                        </Button>
+                                    </div>
+                                </Buttons>
+                            </EditorForm>
+                        </ValidateForm>
+                    }
+                </div>
+            </td>
+        </tr>;
+
+    RenderFragment RenderAdvanceSearchButton =>
+        @<Button class="@AdvanceSearchClass" Icon="@AdvanceButtonIcon" OnClickWithoutRender="ShowSearchDialog">
+            <span class="d-none d-sm-inline-block">@AdvanceButtonText</span>
+        </Button>;
+
+    RenderFragment RenderExtendButtonsHeader =>
+        @<th class="@ExtendButtonsColumnClass" style="@GetFixedExtendButtonsColumnStyleString(ActualScrollWidth)">
+            <div class="@ExtendButtonsCellClassString">
+                @ColumnButtonTemplateHeaderText
+            </div>
+        </th>;
+
+    RenderFragment<TItem> RenderExtendButtons => item =>
+        @<div class="table-cell">
+            <label>@ColumnButtonTemplateHeaderText</label>
+            <div class="@ExtendButtonGroupClassString">
+                @if (BeforeRowButtonTemplate != null)
+                {
+                    <TableExtensionButton OnClickButton="cell => OnClickExtensionButton(item, cell)">
+                        @BeforeRowButtonTemplate.Invoke(item)
+                    </TableExtensionButton>
+                }
+                @if (GetShowExtendEditButton(item))
+                {
+                    <Button Size="Size.ExtraSmall" OnClick="() => ClickEditButton(item)"
+                            IsDisabled="GetEditButtonDisabledState(item)" Icon="@EditButtonIcon"
+                            Text="@EditButtonText">
                     </Button>
+                }
+                @if (GetShowExtendDeleteButton(item))
+                {
+                    <PopConfirmButton Placement="Placement.Left" Size="Size.ExtraSmall"
+                                      Color="Color.Danger" Icon="@DeleteButtonIcon" Text="@DeleteButtonText"
+                                      IsDisabled="GetDeleteButtonDisabledState(item)"
+                                      CloseButtonText="@CancelDeleteButtonText"
+                                      Content="@ConfirmDeleteContentText"
+                                      ConfirmButtonColor="Color.Danger"
+                                      ConfirmButtonText="@ConfirmDeleteButtonText"
+                                      OnBeforeClick="@ClickBeforeDelete(item)"
+                                      OnConfirm="DeleteAsync" />
+                }
+                @if (RowButtonTemplate != null)
+                {
+                    <TableExtensionButton OnClickButton="cell => OnClickExtensionButton(item, cell)">
+                        @RowButtonTemplate.Invoke(item)
+                    </TableExtensionButton>
+                }
+                @if (ShowMoreButton)
+                {
+                    @RenderMoreButton(item)
+                }
+            </div>
+        </div>;
+
+    RenderFragment<TItem> RenderRowExtendButtons => item =>
+        @<td class="@FixedExtendButtonsColumnClassString" style="@GetFixedExtendButtonsColumnStyleString()">
+            <div class="@ExtendButtonsCellClassString">
+                <div class="@ExtendButtonGroupClassString" @onclick:stopPropagation="true">
+                    @{
+                        var isInCell = InCellMode && SelectedRows.FirstOrDefault() == item;
+                    }
+                    @if (!isInCell)
+                    {
+                        <TableExtensionButton OnClickButton="cell => OnClickExtensionButton(item, cell)">
+                            @BeforeRowButtonTemplate?.Invoke(item)
+                        </TableExtensionButton>
+                    }
+                    @if (!IsExcel && GetShowExtendEditButton(item))
+                    {
+                        @if (isInCell)
+                        {
+                            <Button Size="Size.ExtraSmall" OnClick="ClickUpdateButtonCallback" Color="Color.Success"
+                                    Icon="@SaveButtonIcon" Text="@SaveButtonText">
+                            </Button>
+                            @if (!IsTracking)
+                            {
+                                <Button Size="Size.ExtraSmall" OnClick="@CancelSave" Color="Color.Warning"
+                                        Icon="@CancelButtonIcon" Text="@CancelButtonText">
+                                </Button>
+                            }
+                        }
+                        else
+                        {
+                            <Button Size="Size.ExtraSmall" OnClick="() => ClickEditButton(item)"
+                                    IsDisabled="GetEditButtonDisabledState(item)" Icon="@EditButtonIcon"
+                                    Text="@EditButtonText">
+                            </Button>
+                        }
+                    }
+                    @if (!isInCell && GetShowExtendDeleteButton(item))
+                    {
+                        <PopConfirmButton Placement="Placement.Left" Size="Size.ExtraSmall"
+                                          Color="Color.Danger" Icon="@DeleteButtonIcon" Text="@DeleteButtonText"
+                                          IsDisabled="GetDeleteButtonDisabledState(item)"
+                                          CloseButtonText="@CancelDeleteButtonText" Content="@ConfirmDeleteContentText"
+                                          ConfirmButtonColor="Color.Danger" ConfirmButtonText="@ConfirmDeleteButtonText"
+                                          OnBeforeClick="@ClickBeforeDelete(item)" OnConfirm="DeleteAsync" />
+                    }
+                    @if (!isInCell)
+                    {
+                        <TableExtensionButton OnClickButton="cell => OnClickExtensionButton(item, cell)">
+                            @RowButtonTemplate?.Invoke(item)
+                        </TableExtensionButton>
+                    }
+                    @if (ShowMoreButton)
+                    {
+                        @RenderMoreButton(item)
+                    }
+                </div>
+            </div>
+        </td>;
+
+    RenderFragment<TItem> RenderMoreButton => item =>
+        @<Dropdown TValue="string" Color="@MoreButtonColor" IsFixedButtonText="true" FixedButtonText="@MoreButtonText"
+                   Size="Size.ExtraSmall" IsPopover="true" Icon="@MoreButtonIcon">
+            <ItemsTemplate>
+                @if (MoreButtonDropdownTemplate != null)
+                {
+                    @MoreButtonDropdownTemplate(item)
+                }
+            </ItemsTemplate>
+        </Dropdown>;
+
+    RenderFragment RenderSearch =>
+        @<div class="table-search">
+            <Card IsCollapsible="true" HeaderText="@SearchModalTitle" Collapsed="CollapsedTopSearch">
+                <HeaderTemplate>
+                    <div class="input-group input-group-xs">
+                        @if (ShowSearchText)
+                        {
+                            @if (ShowSearchTextTooltip)
+                            {
+                                <Tooltip Placement="Placement.Top" Title="@SearchTooltip" Sanitize="false" IsHtml="true">
+                                    <BootstrapInput class="table-toolbar-search" placeholder="@SearchPlaceholderText"
+                                                    @bind-Value="@SearchText"
+                                                    OnEnterAsync="OnEnterAsync" OnEscAsync="OnEscAsync"
+                                                    ShowLabel="false" SkipValidate="true">
+                                    </BootstrapInput>
+                                </Tooltip>
+                            }
+                            else
+                            {
+                                <BootstrapInput class="table-toolbar-search" placeholder="@SearchPlaceholderText"
+                                                @bind-Value="@SearchText"
+                                                OnEnterAsync="OnEnterAsync" OnEscAsync="OnEscAsync"
+                                                ShowLabel="false" SkipValidate="true">
+                                </BootstrapInput>
+                            }
+                        }
+                        @if (ShowResetButton)
+                        {
+                            <Button Color="Color.Secondary" Icon="@ResetSearchButtonIcon" OnClickWithoutRender="ClearSearchClick"
+                                    class="btn-table-reset">
+                                <span class="d-none d-sm-inline-block">@ResetSearchButtonText</span>
+                            </Button>
+                        }
+                        @if (ShowSearchButton)
+                        {
+                            <Button Color="Color.Secondary" Icon="@SearchButtonIcon" OnClickWithoutRender="SearchClick"
+                                    class="btn-table-search">
+                                <span class="d-none d-sm-inline-block">@SearchButtonText</span>
+                            </Button>
+                        }
+                    </div>
+                    <div class="table-search-buttons input-group input-group-xs">
+                        @if (ShowResetButton)
+                        {
+                            <Button Color="Color.Secondary" Icon="@ResetSearchButtonIcon" OnClickWithoutRender="ClearSearchClick">
+                                <span class="d-none d-sm-inline-block">@ResetSearchButtonText</span>
+                            </Button>
+                        }
+                        @if (ShowSearchButton)
+                        {
+                            <Button Color="Color.Secondary" Icon="@SearchButtonIcon" OnClickWithoutRender="SearchClick">
+                                <span class="d-none d-sm-inline-block">@SearchButtonText</span>
+                            </Button>
+                        }
+                    </div>
+                </HeaderTemplate>
+                <BodyTemplate>
+                    @if (UseSearchForm)
+                    {
+                        <SearchForm Items="SearchFormItems" RowType="SearchDialogRowType" ItemsPerRow="SearchDialogItemsPerRow"
+                                    LabelAlign="SearchDialogLabelAlign" ShowLabel="true"
+                                    ShowUnsetGroupItemsOnTop="ShowUnsetGroupItemsOnTop"
+                                    SearchFormLocalizerOptions="SearchFormLocalizerOptions"
+                                    OnChanged="OnSearchFormFilterChanged">
+                        </SearchForm>
+                    }
+                    else if (CustomerSearchModel != null && CustomerSearchTemplate != null)
+                    {
+                        @CustomerSearchTemplate(CustomerSearchModel)
+                    }
+                    else if (SearchTemplate != null)
+                    {
+                        @SearchTemplate(SearchModel)
+                    }
+                    else
+                    {
+                        <CascadingValue Value="true" IsFixed="true" Name="IsSearch">
+                            <EditorForm Model="SearchModel" Items="GetSearchColumns()" ItemsPerRow="SearchDialogItemsPerRow"
+                                        RowType="SearchDialogRowType" LabelAlign="SearchDialogLabelAlign" ShowLabel="true">
+                            </EditorForm>
+                        </CascadingValue>
+                    }
+                </BodyTemplate>
+            </Card>
+        </div>;
+
+    RenderFragment RenderPageInfo =>
+        @<div class="table-page-info">
+            <div class="me-2">@PageInfoLabelString</div>
+            <Select Items="@GetPageItemsSource()" IsPopover="true"
+                    Value="_pageItems" OnValueChanged="@OnPageItemsValueChanged"></Select>
+            @if (PageInfoBodyTemplate != null)
+            {
+                @PageInfoBodyTemplate
+            }
+        </div>;
+
+    RenderFragment RenderPagination =>
+        @<Pagination PageCount="@PageCount" PageIndex="@PageIndex" MaxPageLinkCount="MaxPageLinkCount"
+                     OnPageLinkClick="@OnPageLinkClick"
+                     ShowGotoNavigator="ShowGotoNavigator" GotoTemplate="GotoTemplate!"
+                     GotoNavigatorLabelText="@GotoNavigatorLabelText"
+                     ShowPageInfo="ShowPageInfo" PageInfoTemplate="InternalPageInfoTemplate"></Pagination>;
+
+    RenderFragment<TableColumnState> RenderColumnListItem => item =>
+        @<div class="dropdown-item">
+            <Checkbox ShowAfterLabel="true" DisplayText="@item.DisplayName"
+                      IsDisabled="@GetColumnsListState(item)"
+                      Value="@item.Visible"
+                      OnValueChanged="visible => OnToggleColumnVisible(item, visible)">
+            </Checkbox>
+        </div>;
+
+    RenderFragment<TItem> RenderRowContentWithValidateForm => item =>
+        @<ValidateForm @ref="_inCellValidateForm" Model="EditModel" IsFormless="true" ShowLabel="false">
+            @RenderRowContent(item)
+        </ValidateForm>;
+
+    RenderFragment<string> RenderLoader => cssString =>
+        @<div class="@cssString">
+            @if (LoadingTemplate != null)
+            {
+                @LoadingTemplate
+            }
+            else
+            {
+                <Spinner Color="Color.Primary"></Spinner>
+            }
+        </div>;
+
+    RenderFragment RenderToolbar =>
+        @<div class="table-toolbar">
+            <TableToolbar GearIcon="@GearIcon" OnGetSelectedRows="@GetSelectedRows"
+                          IsAutoCollapsedToolbarButton="IsAutoCollapsedToolbarButton"
+                          ShowColorWhenToolbarButtonsCollapsed="ShowColorWhenToolbarButtonsCollapsed">
+                @if (TableToolbarBeforeTemplate != null)
+                {
+                    @TableToolbarBeforeTemplate
+                }
+                @if (ShowDefaultButtons)
+                {
+                    @if (ShowAddButton)
+                    {
+                        <TableToolbarButton TItem="TItem" Color="Color.Success" OnClick="AddAsync"
+                                            Icon="@AddButtonIcon" Text="@AddButtonText"
+                                            IsDisabled="GetAddButtonStatus()" />
+                    }
+                    @if (!IsExcel && ShowEditButton)
+                    {
+                        <TableToolbarButton TItem="TItem" IsDisabled="GetEditButtonStatus()" Color="Color.Primary"
+                                            OnClick="EditAsync" Icon="@EditButtonIcon" Text="@EditButtonText"
+                                            IsEnableWhenSelectedOneRow="true" />
+                    }
+                    @if (ShowDeleteButton)
+                    {
+                        <TableToolbarPopConfirmButton TItem="TItem" Color="Color.Danger"
+                                                      Icon="@DeleteButtonIcon" Text="@DeleteButtonText"
+                                                      IsDisabled="GetDeleteButtonStatus()"
+                                                      OnBeforeClick="ConfirmDelete" OnConfirm="DeleteAsync"
+                                                      CloseButtonText="@CancelDeleteButtonText"
+                                                      Content="@ConfirmDeleteContentText"
+                                                      ConfirmButtonText="@ConfirmDeleteButtonText"
+                                                      ConfirmButtonColor="Color.Danger">
+                        </TableToolbarPopConfirmButton>
+                    }
+                }
+                @if (TableToolbarTemplate != null)
+                {
+                    @TableToolbarTemplate
+                }
+            </TableToolbar>
+            @if (ToolbarTemplate != null)
+            {
+                <div class="float-start table-toolbar-template">
+                    @ToolbarTemplate
                 </div>
             }
-            <div class="table-search-buttons">
-                @if (ShowResetButton)
+            <div class="float-end table-toolbar-button btn-group table-column-right">
+                @if (TableExtensionToolbarBeforeTemplate != null)
                 {
-                    <Button Color="Color.Secondary" Icon="fa fa-trash" class="btn-xs ms-2" OnClickWithoutRender="ClearSearchClick">
-                        <span class="d-none d-sm-inline-block">@ResetSearchButtonText</span>
+                    @TableExtensionToolbarBeforeTemplate
+                }
+                @if (ShowAdvancedSort)
+                {
+                    <Button class="@AdvancedSortClass" Icon="@AdvancedSortButtonIcon" OnClickWithoutRender="ShowSortDialog">
+                        <span class="d-none d-sm-inline-block">@AdvancedSortButtonText</span>
                     </Button>
                 }
-                @if (ShowSearchButton)
+                @if (ShowRefresh)
                 {
-                    <Button Color="Color.Primary" Icon="fa fa-search" class="btn-xs ms-2" OnClickWithoutRender="SearchClick">
-                        <span class="d-none d-sm-inline-block">@SearchButtonText</span>
+                    <Button Icon="@RefreshButtonIcon" Color="@Color.Secondary" OnClickWithoutRender="@OnClickRefreshAsync">
+                        <span class="d-none d-sm-inline-block">@RefreshButtonText</span>
                     </Button>
                 }
+                @if (!IsExcel && ShowCardView)
+                {
+                    <Button Icon="@CardViewButtonIcon" Color="@Color.Secondary" OnClick="@OnClickCardView">
+                        <span class="d-none d-sm-inline-block">@CardViewButtonText</span>
+                    </Button>
+                }
+                @if (ShowColumnList)
+                {
+                    <div class="dropdown-column btn-group dropdown">
+                        <button class="btn btn-secondary dropdown-toggle" data-bs-auto-close="outside"
+                                data-bs-toggle="@ToggleDropdownString" type="button" title="@ColumnButtonTitleText">
+                            <i class="@ColumnListButtonIcon"></i>
+                            <span class="d-none d-sm-inline-block">@ColumnButtonText</span>
+                            <span class="caret"></span>
+                        </button>
+                        <div class="@DropdownListClassString">
+                            @if (ShowColumnListControls)
+                            {
+                                <div class="column-list-controls">
+                                    <Button Text="@Localizer["ColumnListSelectAllText"]" Size="Size.ExtraSmall"
+                                            OnClick="TriggerSelectAllColumnList"></Button>
+                                    <Button Text="@Localizer["ColumnListSelectInvertText"]" Size="Size.ExtraSmall"
+                                            OnClick="TriggerSelectInvertColumnList" class="ms-2"></Button>
+                                </div>
+                                <Divider />
+                                <div class="column-list-items">
+                                    @RenderColumnList()
+                                </div>
+                            }
+                            else
+                            {
+                                @RenderColumnList()
+                            }
+                        </div>
+                    </div>
+                }
+                @if (ShowExportButton)
+                {
+                    <div class="dropdown-export btn-group dropdown">
+                        <button class="btn btn-secondary dropdown-toggle" data-bs-toggle="@ToggleDropdownString"
+                                type="button" title="@ExportButtonText">
+                            <i class="@ExportButtonIcon"></i>
+                            <span class="d-none d-sm-inline-block">@ExportButtonText</span>
+                            <span class="caret"></span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end shadow">
+                            @if (ExportButtonDropdownTemplate != null)
+                            {
+                                @ExportButtonDropdownTemplate(new TableExportContext<TItem>(this, Rows, () => BuildQueryPageOptions(false), ExportAsync))
+                            }
+                            else
+                            {
+                                if (ShowExportCsvButton)
+                                {
+                                    <div class="dropdown-item" @onclick="@ExportCsvAsync">
+                                        <i class="@CsvExportIcon"></i>
+                                        <span>@ExportCsvDropdownItemText</span>
+                                    </div>
+                                }
+                                if (ShowExportExcelButton)
+                                {
+                                    <div class="dropdown-item" @onclick="@ExportExcelAsync">
+                                        <i class="@ExcelExportIcon"></i>
+                                        <span>@ExportExcelDropdownItemText</span>
+                                    </div>
+                                }
+                                if (ShowExportPdfButton)
+                                {
+                                    <div class="dropdown-item" @onclick="@ExportPdfAsync">
+                                        <i class="@PdfExportIcon"></i>
+                                        <span>@ExportPdfDropdownItemText</span>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    </div>
+                }
+                @TableExtensionToolbarTemplate
             </div>
-        </div>
-    </div>
-    <div class="card-body" style="@TopSearchBodyClassString">
-        @if(CustomerSearchModel != null && CustomerSearchTemplate != null)
-        {
-            @CustomerSearchTemplate(CustomerSearchModel)
-        }
-        else if(SearchTemplate != null)
-        {
-            @SearchTemplate(SearchModel)
-        }
-        else
-        {
-            <CascadingValue Value="true" IsFixed="true" Name="IsSearch">
-                <EditorForm Model="SearchModel" Items="GetSearchColumns()" ItemsPerRow="SearchDialogItemsPerRow" RowType="SearchDialogRowType" LabelAlign="SearchDialogLabelAlign">
-                </EditorForm>
+            @if (ShowSearch && SearchMode == SearchMode.Popup)
+            {
+                <div class="float-end table-toolbar-button btn-group">
+                    <div class="input-group">
+                        @if (ShowSearchText)
+                        {
+                            @if (ShowSearchTextTooltip)
+                            {
+                                <Tooltip Placement="Placement.Top" Title="@SearchTooltip" Sanitize="false" IsHtml="true">
+                                    <BootstrapInput class="table-toolbar-search" placeholder="@SearchPlaceholderText"
+                                                    @bind-Value="@SearchText" SkipValidate="true"
+                                                    OnEnterAsync="OnEnterAsync" OnEscAsync="OnEscAsync"
+                                                    ShowLabel="false">
+                                    </BootstrapInput>
+                                </Tooltip>
+                            }
+                            else
+                            {
+                                <BootstrapInput class="table-toolbar-search" placeholder="@SearchPlaceholderText"
+                                                @bind-Value="@SearchText" SkipValidate="true"
+                                                OnEnterAsync="OnEnterAsync" OnEscAsync="OnEscAsync"
+                                                ShowLabel="false">
+                                </BootstrapInput>
+                            }
+                        }
+                        @if (ShowSearchButton)
+                        {
+                            <Button Color="@Color.Secondary" Icon="@SearchButtonIcon"
+                                    OnClickWithoutRender="@SearchClick">
+                                <span class="d-none d-sm-inline-block">@SearchButtonText</span>
+                            </Button>
+                        }
+                        @if (ShowResetButton)
+                        {
+                            <Button Color="@Color.Secondary" Icon="@ResetSearchButtonIcon"
+                                    OnClickWithoutRender="@ClearSearchClick">
+                                <span class="d-none d-sm-inline-block">@ResetSearchButtonText</span>
+                            </Button>
+                        }
+                        @if (ShowAdvancedSearch)
+                        {
+                            @RenderAdvanceSearchButton
+                        }
+                    </div>
+                </div>
+            }
+        </div>;
+
+    RenderFragment<TItem> RenderCardViewRow => item =>
+        @<DynamicElement @key="item"
+                         class="@GetRowClassString(item, "table-row")" style="@GetRowStyleString(item)"
+                         TriggerContextMenu="@CanTriggerContextMenu"
+                         OnContextMenu="e => OnContextMenu(e, item)"
+                         TriggerTouchStart="true" OnTouchStart="e => OnTouchStart(e, item)"
+                         TriggerTouchEnd="true" OnTouchEnd="OnTouchEnd"
+                         TriggerClick="@(ClickToSelect || OnClickRowCallback != null)"
+                         OnClick="() => ClickRow(item)">
+            @if (IsMultipleSelect)
+            {
+                <div class="table-cell">
+                    <label>@CheckboxDisplayText</label>
+                    @if (GetShowRowCheckbox(item))
+                    {
+                        <Checkbox TValue="TItem" Value="@item" State="@RowCheckState(item)"
+                                  OnStateChanged="OnCheck" StopPropagation="true">
+                        </Checkbox>
+                    }
+                </div>
+            }
+            @if (ShowLineNo)
+            {
+                <div class="table-cell">
+                    <label>@LineNoText</label>
+                    <span>@(Rows.IndexOf(item) + 1 + (PageIndex - 1) * _pageItems)</span>
+                </div>
+            }
+            @if (ShowExtendButtons && IsExtendButtonsInRowHeader)
+            {
+                @RenderExtendButtons(item)
+            }
+            @if (RowContentTemplate != null)
+            {
+                var columns = GetVisibleColumns();
+                @RowContentTemplate(new(item, columns, ActiveRenderMode))
+            }
+            else
+            {
+                @foreach (var col in GetVisibleColumns())
+                {
+                    var cellClass = "";
+                    string? value = null;
+                    RenderFragment? valueTemplate = null;
+                    var colClass = "table-cell";
+                    if (!string.IsNullOrEmpty(col.CssClass))
+                    {
+                        colClass = $"table-cell {col.CssClass}";
+                    }
+                    <div class="@colClass">
+                        <label>
+                            @col.GetDisplayName()
+                        </label>
+                        @if (col.OnCellRender != null)
+                        {
+                            var cell = new TableCellArgs
+                            {
+                                Row = item,
+                                ColumnName = col.GetFieldName()
+                            };
+                            col.OnCellRender(cell);
+                            cellClass = cell.Class;
+                            value = cell.Value;
+                            valueTemplate = cell.ValueTemplate;
+                        }
+                        <span class="@cellClass">
+                            @if (valueTemplate != null)
+                            {
+                                @valueTemplate
+                            }
+                            else if (value != null)
+                            {
+                                @value
+                            }
+                            else
+                            {
+                                @GetValue(col, item)
+                            }
+                        </span>
+                    </div>
+                }
+            }
+            @if (ShowExtendButtons && !IsExtendButtonsInRowHeader)
+            {
+                @RenderExtendButtons(item)
+            }
+        </DynamicElement>;
+
+    RenderFragment RenderCardViewFooter =>
+        @<div class="table-row table-footer">
+            <CascadingValue Value="true" Name="IsMobileMode" IsFixed="true">
+                <CascadingValue Value="@Rows" Name="TableFooterContext">
+                    @if (FooterTemplate != null)
+                    {
+                        @FooterTemplate(Rows)
+                    }
+                    else
+                    {
+                        @TableFooter?.Invoke(Rows)
+                    }
+                </CascadingValue>
             </CascadingValue>
-        }
-    </div>
-</div>;
+        </div>;
 }

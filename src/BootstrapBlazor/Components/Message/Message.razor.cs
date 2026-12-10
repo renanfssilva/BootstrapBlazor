@@ -1,125 +1,172 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 
+/// <para lang="zh">Message 组件</para>
+/// <para lang="en">Message Component</para>
 /// </summary>
-public partial class Message : IDisposable
+public partial class Message
 {
-    /// <summary>
-    /// 获得 组件样式
-    /// </summary>
     private string? ClassString => CssBuilder.Default("message")
         .AddClass("is-bottom", Placement != Placement.Top)
         .Build();
 
-    /// <summary>
-    /// 获得 Toast 组件样式设置
-    /// </summary>
     private string? StyleName => CssBuilder.Default()
         .AddClass("top: 1rem;", Placement != Placement.Bottom)
         .AddClass("bottom: 1rem;", Placement == Placement.Bottom)
         .Build();
 
-    /// <summary>
-    /// 获得 弹出窗集合
-    /// </summary>
-    private List<MessageOption> Messages { get; } = new List<MessageOption>();
+    private readonly List<MessageOption> _messages = [];
+
+    private IEnumerable<MessageOption> MessagesForRender => Placement == Placement.Bottom
+        ? _messages.AsEnumerable().Reverse()
+        : _messages;
 
     /// <summary>
-    /// 获得/设置 显示位置 默认为 Top
+    /// <para lang="zh">获得/设置 显示位置 默认为 Top</para>
+    /// <para lang="en">Gets or sets Display placement. Default Top</para>
     /// </summary>
     [Parameter]
     public Placement Placement { get; set; } = Placement.Top;
 
-    /// <summary>
-    /// ToastServices 服务实例
-    /// </summary>
     [Inject]
     [NotNull]
-    public MessageService? MessageService { get; set; }
+    private MessageService? MessageService { get; set; }
 
     /// <summary>
-    /// OnInitialized 方法
+    /// <inheritdoc/>
     /// </summary>
     protected override void OnInitialized()
     {
         base.OnInitialized();
 
-        // 注册 Toast 弹窗事件
+        // 注册 Message 弹窗事件
         MessageService.Register(this, Show);
     }
 
     /// <summary>
-    /// 设置 Toast 容器位置方法
+    /// <inheritdoc/>
     /// </summary>
-    /// <param name="placement"></param>
+    protected override Task InvokeInitAsync() => InvokeVoidAsync("init", Id, Interop);
+
+    private static string? GetAutoHideString(MessageOption option) => option.IsAutoHide ? "true" : null;
+
+    private static string? GetItemClassString(MessageOption option) => CssBuilder.Default("alert")
+        .AddClass($"alert-{option.Color.ToDescriptionString()}", option.Color != Color.None)
+        .AddClass($"border-{option.Color.ToDescriptionString()}", option.ShowBorder)
+        .AddClass("shadow", option.ShowShadow)
+        .AddClass("alert-bar", option.ShowBar)
+        .AddClass(option.ClassString)
+        .Build();
+
+    private static string? GetItemStyleString(MessageOption option) => CssBuilder.Default(option.StyleString)
+        .Build();
+
+    private string GetItemId(MessageOption option) => $"{Id}_{option.GetHashCode()}";
+
+    private readonly HashSet<MessageOption> _pendingMessages = [];
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    /// <param name="firstRender"></param>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var messages = _pendingMessages.ToArray();
+        _pendingMessages.Clear();
+
+        await base.OnAfterRenderAsync(firstRender);
+
+        foreach (var option in messages)
+        {
+            if (_messages.Contains(option))
+            {
+                await InvokeVoidAsync("show", Id, GetItemId(option));
+            }
+        }
+    }
+
+    /// <summary>
+    /// <para lang="zh">设置 容器位置方法</para>
+    /// <para lang="en">Set Container Placement Method</para>
+    /// </summary>
     public void SetPlacement(Placement placement)
     {
         Placement = placement;
         StateHasChanged();
     }
 
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="option"></param>
-    /// <returns></returns>
-    protected async Task Show(MessageOption option)
+    private async Task Show(MessageOption option)
     {
-        Messages.Add(option);
+        if (option.ShowMode == MessageShowMode.Single)
+        {
+            _messages.Clear();
+            _pendingMessages.Clear();
+        }
+
+        if (!_messages.Contains(option))
+        {
+            _messages.Add(option);
+        }
+        _pendingMessages.Add(option);
         await InvokeAsync(StateHasChanged);
     }
 
     /// <summary>
-    /// 清除 ToastBox 方法
+    /// <para lang="zh">清除 Message 方法 由 JSInvoke 触发</para>
+    /// <para lang="en">Clear Message Method. Triggered by JSInvoke</para>
     /// </summary>
     [JSInvokable]
-    public async Task Clear()
+    public void Clear(string id)
     {
-        Messages.Clear();
-        await InvokeAsync(StateHasChanged);
+        var option = _messages.Find(i => GetItemId(i) == id);
+        if (option != null)
+        {
+            _messages.Remove(option);
+            _pendingMessages.Remove(option);
+        }
+
+        StateHasChanged();
     }
 
-    private static async Task OnDismiss(MessageOption option)
+    /// <summary>
+    /// <para lang="zh">OnDismiss 回调方法 由 JSInvoke 触发</para>
+    /// <para lang="en">OnDismiss Callback Method. Triggered by JSInvoke</para>
+    /// </summary>
+    [JSInvokable]
+    public async ValueTask Dismiss(string id)
     {
+        var option = _messages.Find(i => GetItemId(i) == id);
+        if (option == null)
+        {
+            return;
+        }
+
+        _messages.Remove(option);
+        _pendingMessages.Remove(option);
+        await InvokeAsync(StateHasChanged);
+
         if (option.OnDismiss != null)
         {
             await option.OnDismiss();
         }
     }
 
-    private List<MessageOption> GetMessages()
-    {
-        if (Placement != Placement.Top)
-        {
-            Messages.Reverse();
-        }
-
-        return Messages;
-    }
-
     /// <summary>
-    /// 
+    /// <inheritdoc/>
     /// </summary>
     /// <param name="disposing"></param>
-    protected virtual void Dispose(bool disposing)
+    protected override async ValueTask DisposeAsync(bool disposing)
     {
+        await base.DisposeAsync(disposing);
+
         if (disposing)
         {
             MessageService.UnRegister(this);
         }
-    }
-
-    /// <summary>
-    /// Dispose 方法
-    /// </summary>
-    public void Dispose()
-    {
-        Dispose(disposing: true);
-        GC.SuppressFinalize(this);
     }
 }

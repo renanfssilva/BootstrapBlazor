@@ -1,0 +1,22 @@
+.circle-demo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-flow: column;
+}
+
+    .circle-demo h1 {
+        font-size: 26px;
+        font-weight: 400;
+    }
+
+    .circle-demo i {
+        font-style: normal;
+        color: #3f414d;
+    }
+
+.circle-group {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, 120px);
+    gap: .5rem;
+}

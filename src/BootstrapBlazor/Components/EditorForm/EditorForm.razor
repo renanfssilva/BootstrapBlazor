@@ -1,57 +1,53 @@
-﻿@namespace BootstrapBlazor.Components
+@namespace BootstrapBlazor.Components
 @typeparam TModel
 @inherits BootstrapComponentBase
 
-<CascadingValue Value="@EditorItems" IsFixed="true">
-    @FieldItems?.Invoke(Model)
-</CascadingValue>
+<div @attributes="AdditionalAttributes" class="@ClassString">
+    @if (Model != null)
+    {
+        <CascadingValue Value="@_editorItems" IsFixed="false">
+            @FieldItems?.Invoke(Model)
+        </CascadingValue>
+        <CascadingValue Value="this" Name="EditorForm" IsFixed="true">
+            <div class="form-body">
+                @if (ShowUnsetGroupItemsOnTop)
+                {
+                    if (UnsetGroupItems.Any())
+                    {
+                        @RenderUnsetGroupItems
+                    }
+                    @foreach (var g in GroupItems)
+                    {
+                        @RenderGroupItems(g)
+                    }
+                }
+                else
+                {
+                    @foreach (var g in GroupItems)
+                    {
+                        @RenderGroupItems(g)
+                    }
+                    if (UnsetGroupItems.Any())
+                    {
+                        @RenderUnsetGroupItems
+                    }
+                }
+            </div>
 
-@if (FirstRender)
-{
-    <div class="ef-loading">
-        <Spinner Color="Color.Primary" />
-    </div>
-}
-else
-{
-    <div class="form-body">
-        <CascadingValue Value="this" Name="EidtorForm">
-            @if(ShowUnsetGroupItemsOnTop)
+            @if (Buttons != null)
             {
-                if (UnsetGroupItems.Any())
-                {
-                    @RenderUnsetGroupItems
-                }
-                @foreach (var g in GroupItems)
-                {
-                    @RenderGroupItems(g)
-                }
-            }
-            else
-            {
-                @foreach (var g in GroupItems)
-                {
-                    @RenderGroupItems(g)
-                }
-                if (UnsetGroupItems.Any())
-                {
-                    @RenderUnsetGroupItems
-                }
+                <div class="bb-editor-footer form-footer">
+                    @Buttons
+                </div>
             }
         </CascadingValue>
-    </div>
-    @if (Buttons != null)
-    {
-        <div class="form-footer">
-            @Buttons
-        </div>
     }
-}
+</div>
 
 @code
 {
     RenderFragment RenderUnsetGroupItems =>
-    @<div class="@FormClassString">
+    @<div class="@FormClassString" style="@FormStyleString">
         @foreach (var item in UnsetGroupItems)
         {
             var render = GetRenderTemplate(item);
@@ -70,10 +66,9 @@ else
 
     RenderFragment<KeyValuePair<string, IOrderedEnumerable<IEditorItem>>> RenderGroupItems => g =>
     @<GroupBox Title="@g.Key">
-        <div class="@FormClassString">
+        <div class="@FormClassString" style="@FormStyleString">
             @foreach (var item in g.Value)
             {
-
                 var render = GetRenderTemplate(item);
                 @if (render != null)
                 {

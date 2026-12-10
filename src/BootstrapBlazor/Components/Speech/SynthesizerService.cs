@@ -1,29 +1,21 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 语音合成服务
+/// <para lang="zh">语音合成服务</para>
+/// <para lang="en">Speech Synthesis Service</para>
 /// </summary>
-public class SynthesizerService
+/// <param name="provider"></param>
+public class SynthesizerService(ISynthesizerProvider provider)
 {
-    private ISynthesizerProvider Provider { get; }
-
     /// <summary>
-    /// 构造函数
-    /// </summary>
-    /// <param name="provider"></param>
-    public SynthesizerService(ISynthesizerProvider provider)
-    {
-        Provider = provider;
-    }
-
-    /// <summary>
-    /// 语音合成回调方法
+    /// <para lang="zh">语音合成回调方法</para>
+    /// <para lang="en">Speech Synthesis Callback Method</para>
     /// </summary>
     /// <param name="option"></param>
-    /// <returns></returns>
-    public Task InvokeAsync(SynthesizerOption option) => Provider.InvokeAsync(option);
+    public Task InvokeAsync(SynthesizerOption option) => provider.InvokeAsync(option);
 }

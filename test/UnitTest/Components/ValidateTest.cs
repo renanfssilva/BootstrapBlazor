@@ -1,8 +1,8 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
-using BootstrapBlazor.Shared;
 using Microsoft.AspNetCore.Components.Forms;
 using System.ComponentModel.DataAnnotations;
 
@@ -11,17 +11,6 @@ namespace UnitTest.Components;
 public class ValidateTest : BootstrapBlazorTestBase
 {
     [Fact]
-    public void ChildContent_Ok()
-    {
-        var cut = Context.RenderComponent<BootstrapInput<string>>(builder =>
-        {
-            builder.AddChildContent("ChildContent-Test");
-            builder.Add(a => a.ShowLabelTooltip, true);
-        });
-        Assert.Contains("ChildContent-Test", cut.Markup);
-    }
-
-    [Fact]
     public async Task CascadedEditContext_Ok()
     {
         var model = new Foo() { Name = "Name-Test" };
@@ -29,7 +18,7 @@ public class ValidateTest : BootstrapBlazorTestBase
         {
             builder.Add(a => a.Value, new EditContext(model));
         });
-        var cut = Context.RenderComponent<BootstrapInput<string>>(builder =>
+        var cut = Context.Render<BootstrapInput<string>>(builder =>
         {
             builder.Add(a => a.Value, model.Name);
             builder.Add(a => a.ValueChanged, v => model.Name = v);
@@ -47,7 +36,7 @@ public class ValidateTest : BootstrapBlazorTestBase
     public void EditorForm_Ok(bool? showLabel)
     {
         var model = new Foo() { Name = "Name-Test" };
-        var cut = Context.RenderComponent<EditorForm<Foo>>(builder =>
+        var cut = Context.Render<EditorForm<Foo>>(builder =>
         {
             builder.Add(a => a.Model, model);
             builder.Add(a => a.ShowLabel, showLabel);
@@ -81,7 +70,7 @@ public class ValidateTest : BootstrapBlazorTestBase
     public void ValidateForm_Ok()
     {
         var model = new Foo() { Name = "Name-Test" };
-        var cut = Context.RenderComponent<ValidateForm>(builder =>
+        var cut = Context.Render<ValidateForm>(builder =>
         {
             builder.Add(a => a.Model, model);
             builder.AddChildContent<BootstrapInput<string>>(p =>
@@ -95,11 +84,43 @@ public class ValidateTest : BootstrapBlazorTestBase
         var label = cut.Find("label");
         Assert.Equal("姓名", label.InnerHtml);
 
-        cut.SetParametersAndRender(builder =>
+        cut.Render(builder =>
         {
             builder.Add(a => a.ShowLabel, false);
         });
-        Assert.DoesNotContain("label", cut.Markup);
+        cut.WaitForAssertion(() => cut.DoesNotContain("label"));
+    }
+
+    [Fact]
+    public void ValidateForm_Group_Ok()
+    {
+        var model = new Foo() { Name = "Name-Test" };
+        var cut = Context.Render<ValidateForm>(builder =>
+        {
+            builder.Add(a => a.Model, model);
+            builder.AddChildContent<BootstrapInputGroup>(pb =>
+            {
+                pb.AddChildContent<BootstrapInputGroupLabel>(p =>
+                {
+                    p.Add(a => a.DisplayText, "Name-Test");
+                });
+                pb.AddChildContent<BootstrapInput<string>>(p =>
+                {
+                    p.Add(a => a.Value, model.Name);
+                    p.Add(a => a.ValueExpression, model.GenerateValueExpression());
+                });
+            });
+        });
+
+        // ValidateForm 验证表单中 使用 InputGroup 组件
+        cut.Contains("Name-Test");
+
+        var input = cut.FindComponent<BootstrapInput<string>>();
+        input.Render(pb =>
+        {
+            pb.Add(a => a.ShowLabel, true);
+        });
+        cut.Contains("姓名");
     }
 
     [Fact]
@@ -108,7 +129,7 @@ public class ValidateTest : BootstrapBlazorTestBase
         var model = new Foo() { Name = "Name-Test" };
 
         // 显示设置 IsShowLabel=true 时显示标签
-        var cut = Context.RenderComponent<BootstrapInput<string>>(builder =>
+        var cut = Context.Render<BootstrapInput<string>>(builder =>
         {
             builder.Add(a => a.Value, model.Name);
             builder.Add(a => a.ShowLabel, true);
@@ -118,45 +139,45 @@ public class ValidateTest : BootstrapBlazorTestBase
         Assert.Equal(model.Name, label.InnerHtml);
 
         // 显示设置 IsShowLabel=false 时不显示标签
-        cut.SetParametersAndRender(builder =>
+        cut.Render(builder =>
         {
             builder.Add(a => a.ShowLabel, false);
         });
-        Assert.DoesNotContain("label", cut.Markup);
+        cut.WaitForAssertion(() => cut.DoesNotContain("label"));
 
         // IsShowLabel 为空时 不显示标签
-        cut.SetParametersAndRender(builder =>
+        cut.Render(builder =>
         {
             builder.Add(a => a.ShowLabel, null);
         });
-        Assert.DoesNotContain("label", cut.Markup);
+        cut.WaitForAssertion(() => cut.DoesNotContain("label"));
 
         // 开启双向绑定时 IsShowLabel 为空时 不显示标签
-        cut.SetParametersAndRender(builder =>
+        cut.Render(builder =>
         {
             builder.Add(a => a.ShowLabel, null);
             builder.Add(a => a.Value, model.Name);
             builder.Add(a => a.ValueExpression, model.GenerateValueExpression());
         });
-        Assert.DoesNotContain("label", cut.Markup);
+        cut.WaitForAssertion(() => cut.DoesNotContain("label"));
 
         // 开启双向绑定时 IsShowLabel=false 时 不显示标签
-        cut.SetParametersAndRender(builder =>
+        cut.Render(builder =>
         {
             builder.Add(a => a.ShowLabel, null);
             builder.Add(a => a.Value, model.Name);
             builder.Add(a => a.ValueExpression, model.GenerateValueExpression());
         });
-        Assert.DoesNotContain("label", cut.Markup);
+        cut.WaitForAssertion(() => cut.DoesNotContain("label"));
 
         // 开启双向绑定时 IsShowLabel=true 时 显示标签
-        cut.SetParametersAndRender(builder =>
+        cut.Render(builder =>
         {
             builder.Add(a => a.ShowLabel, true);
             builder.Add(a => a.Value, model.Name);
             builder.Add(a => a.ValueExpression, model.GenerateValueExpression());
         });
-        Assert.Contains("label", cut.Markup);
+        cut.WaitForAssertion(() => cut.Contains("label"));
     }
 
     [Fact]
@@ -164,7 +185,7 @@ public class ValidateTest : BootstrapBlazorTestBase
     {
         var model = new Foo() { Name = "Name-Test" };
         var valid = false;
-        var cut = Context.RenderComponent<ValidateForm>(builder =>
+        var cut = Context.Render<ValidateForm>(builder =>
         {
             builder.Add(v => v.Model, model);
             builder.Add(v => v.OnValidSubmit, context =>
@@ -201,7 +222,7 @@ public class ValidateTest : BootstrapBlazorTestBase
         // 组件绑定非公开模型属性
         Test = "test";
         var model = new Foo() { Name = "Name-Test" };
-        var cut = Context.RenderComponent<ValidateForm>(builder =>
+        var cut = Context.Render<ValidateForm>(builder =>
         {
             builder.Add(a => a.Model, model);
             builder.AddChildContent<BootstrapInput<string>>(p =>
@@ -231,7 +252,7 @@ public class ValidateTest : BootstrapBlazorTestBase
     [Fact]
     public async Task SetDisable_Ok()
     {
-        var cut = Context.RenderComponent<BootstrapInput<string>>(builder =>
+        var cut = Context.Render<BootstrapInput<string>>(builder =>
         {
             builder.Add(a => a.IsDisabled, false);
         });
@@ -243,7 +264,7 @@ public class ValidateTest : BootstrapBlazorTestBase
     [Fact]
     public async Task SetValue_Ok()
     {
-        var cut = Context.RenderComponent<BootstrapInput<string>>(builder =>
+        var cut = Context.Render<BootstrapInput<string>>(builder =>
         {
             builder.Add(a => a.Value, "test");
         });
@@ -255,7 +276,7 @@ public class ValidateTest : BootstrapBlazorTestBase
     [Fact]
     public async Task SetLabel_Ok()
     {
-        var cut = Context.RenderComponent<BootstrapInput<string>>(builder =>
+        var cut = Context.Render<BootstrapInput<string>>(builder =>
         {
             builder.Add(a => a.DisplayText, "test");
             builder.Add(a => a.ShowLabel, true);
@@ -268,7 +289,7 @@ public class ValidateTest : BootstrapBlazorTestBase
     [Fact]
     public void ParsingErrorMessage_Ok()
     {
-        var cut = Context.RenderComponent<BootstrapInput<string>>(builder =>
+        var cut = Context.Render<BootstrapInput<string>>(builder =>
         {
             builder.Add(a => a.ParsingErrorMessage, "test");
         });
@@ -280,7 +301,7 @@ public class ValidateTest : BootstrapBlazorTestBase
     {
         var model = new Foo() { Name = "test" };
         var invalid = false;
-        var cut = Context.RenderComponent<ValidateForm>(builder =>
+        var cut = Context.Render<ValidateForm>(builder =>
         {
             builder.Add(v => v.Model, model);
             builder.Add(v => v.OnInvalidSubmit, context =>
@@ -320,7 +341,7 @@ public class ValidateTest : BootstrapBlazorTestBase
         {
             new FormItemValidator(new EmailAddressAttribute())
         };
-        input.SetParametersAndRender(pb =>
+        input.Render(pb =>
         {
             pb.Add(v => v.ValidateRules, rules);
         });
@@ -339,6 +360,23 @@ public class ValidateTest : BootstrapBlazorTestBase
             form.Submit();
         });
         Assert.True(invalid);
+
+        // 自定义验证规则未设置 member name
+        rules =
+        [
+            new FormItemValidator(new MockValidationAttribute())
+        ];
+        input.Render(pb =>
+        {
+            pb.Add(v => v.ValidateRules, rules);
+        });
+        invalid = false;
+        await cut.InvokeAsync(() =>
+        {
+            c.Change("argo@163.com");
+            form.Submit();
+        });
+        Assert.True(invalid);
     }
 
     [Fact]
@@ -346,7 +384,7 @@ public class ValidateTest : BootstrapBlazorTestBase
     {
         var model = new Foo() { Name = "test" };
         var invalid = false;
-        var cut = Context.RenderComponent<ValidateForm>(builder =>
+        var cut = Context.Render<ValidateForm>(builder =>
         {
             builder.Add(v => v.Model, model);
             builder.Add(v => v.OnInvalidSubmit, context =>
@@ -368,8 +406,8 @@ public class ValidateTest : BootstrapBlazorTestBase
         var form = cut.Find("form");
         var c = cut.Find("input");
         await cut.InvokeAsync(() => c.Change("Test"));
-        await Task.Delay(300);
-        await cut.InvokeAsync(() => form.Submit());
+        await Task.Delay(300, CancellationToken.None);
+        await cut.InvokeAsync(() => form.SubmitAsync());
         Assert.True(invalid);
     }
 
@@ -385,9 +423,9 @@ public class ValidateTest : BootstrapBlazorTestBase
 
     class MockAsyncValidator : ValidatorAsyncBase
     {
-        public override async Task ValidateAsync(object? propertyValue, ValidationContext context, List<ValidationResult> results)
+        public override async Task ValidateAsync(object? propertyValue, ValidationContext context, List<ValidationResult> results, CancellationToken cancellationToken = default)
         {
-            await Task.Delay(100);
+            await Task.Delay(100, cancellationToken);
             results.Add(new ValidationResult("Invalid", new string[] { context.DisplayName }));
         }
     }
@@ -395,9 +433,9 @@ public class ValidateTest : BootstrapBlazorTestBase
     [Fact]
     public async Task ValidateProperty_Ok()
     {
-        var model = new Foo() { Hobby = new string[0] };
+        var model = new Foo() { Hobby = Array.Empty<string>() };
         var invalid = false;
-        var cut = Context.RenderComponent<ValidateForm>(builder =>
+        var cut = Context.Render<ValidateForm>(builder =>
         {
             builder.Add(v => v.Model, model);
             builder.Add(v => v.OnInvalidSubmit, context =>
@@ -409,12 +447,11 @@ public class ValidateTest : BootstrapBlazorTestBase
             {
                 pb.Add(v => v.Value, model.Hobby);
                 pb.Add(v => v.ValueExpression, model.GenerateValueExpression(nameof(Foo.Hobby), typeof(IEnumerable<string>)));
-                pb.Add(v => v.Items, new List<SelectedItem>()
-                {
-                        new SelectedItem("1", "test1"),
-                        new SelectedItem("2", "test2")
-                });
-                pb.AddChildContent<Tooltip>();
+                pb.Add(v => v.Items,
+                [
+                    new("1", "test1"),
+                    new("2", "test2")
+                ]);
             });
             builder.AddChildContent<Button>(pb =>
             {
@@ -431,7 +468,7 @@ public class ValidateTest : BootstrapBlazorTestBase
         // 提交表单验证通过
         model.Hobby = new string[] { "1" };
         invalid = false;
-        cut.FindComponent<CheckboxList<IEnumerable<string>>>().SetParametersAndRender(pb =>
+        cut.FindComponent<CheckboxList<IEnumerable<string>>>().Render(pb =>
         {
             pb.Add(v => v.Value, model.Hobby);
         });
@@ -443,7 +480,7 @@ public class ValidateTest : BootstrapBlazorTestBase
     public void CurrentValue_Ok()
     {
         var model = new Foo() { Count = 0 };
-        var cut = Context.RenderComponent<RenderTemplate>(builder =>
+        var cut = Context.Render<RenderTemplate>(builder =>
         {
             builder.AddChildContent<MockValidate<int>>(pb =>
             {
@@ -466,7 +503,7 @@ public class ValidateTest : BootstrapBlazorTestBase
     public void CurrentValue_Validate_Ok()
     {
         var model = new Foo();
-        var cut = Context.RenderComponent<ValidateForm>(builder =>
+        var cut = Context.Render<ValidateForm>(builder =>
         {
             builder.Add(v => v.Model, model);
             builder.AddChildContent<MockValidate<int>>(pb =>
@@ -488,26 +525,51 @@ public class ValidateTest : BootstrapBlazorTestBase
     }
 
     [Fact]
-    public async Task ValidateType_Ok()
+    public void ValidateType_Ok()
     {
         var model = new Foo() { Count = 0 };
-        var cut = Context.RenderComponent<RenderTemplate>(builder =>
+        var dog = new Dog() { Count = 10 };
+
+        var cut = Context.Render<RenderTemplate>(builder =>
         {
             builder.AddChildContent<MockValidate<int>>(pb =>
             {
                 pb.Add(v => v.Value, model.Count);
                 pb.Add(v => v.ValueExpression, model.GenerateValueExpression(nameof(Foo.Count), typeof(int)));
             });
+            builder.AddChildContent<MockValidate<int?>>(pb =>
+            {
+                pb.Add(v => v.Value, dog.Count);
+            });
         });
         var intValidate = cut.FindComponent<MockValidate<int>>();
-        await intValidate.Instance.ValidateTypeTest(model);
+        cut.InvokeAsync(() => intValidate.Instance.ValidateTypeTest(model));
+
+        var nullableIntValidate = cut.FindComponent<MockValidate<int?>>();
+        cut.InvokeAsync(() => nullableIntValidate.Instance.ValidateTypeTest(dog));
+    }
+
+    [Fact]
+    public async Task NoIdCheck_Ok()
+    {
+        var model = new Foo() { Count = 0 };
+        var cut = Context.Render<RenderTemplate>(builder =>
+        {
+            builder.AddChildContent<NoIdValidate<int>>(pb =>
+            {
+                pb.Add(v => v.Value, model.Count);
+                pb.Add(v => v.ValueExpression, model.GenerateValueExpression(nameof(Foo.Count), typeof(int)));
+            });
+        });
+        var intValidate = cut.FindComponent<NoIdValidate<int>>();
+        await intValidate.Instance.ShowValidResultTest();
     }
 
     [Fact]
     public void OnValidate_Ok()
     {
         var model = new Foo() { Count = 0 };
-        var cut = Context.RenderComponent<RenderTemplate>(builder =>
+        var cut = Context.Render<RenderTemplate>(builder =>
         {
             builder.AddChildContent<MockValidate<int>>(pb =>
             {
@@ -527,7 +589,7 @@ public class ValidateTest : BootstrapBlazorTestBase
             {
                 new FormItemValidator(new RequiredAttribute())
             };
-        var cut = Context.RenderComponent<ValidateForm>(builder =>
+        var cut = Context.Render<ValidateForm>(builder =>
         {
             builder.Add(v => v.Model, model);
             builder.AddChildContent<MockValidate<bool>>(pb =>
@@ -539,7 +601,7 @@ public class ValidateTest : BootstrapBlazorTestBase
         });
 
         var boolValidate = cut.FindComponent<MockValidate<bool>>();
-        boolValidate.SetParametersAndRender(pb =>
+        boolValidate.Render(pb =>
         {
             pb.Add(v => v.ValidateRules, null);
         });
@@ -553,7 +615,7 @@ public class ValidateTest : BootstrapBlazorTestBase
             {
                 new FormItemValidator(new RequiredAttribute())
             };
-        var cut = Context.RenderComponent<ValidateForm>(builder =>
+        var cut = Context.Render<ValidateForm>(builder =>
         {
             builder.Add(v => v.Model, model);
             builder.AddChildContent<MockValidate<int>>(pb =>
@@ -570,9 +632,7 @@ public class ValidateTest : BootstrapBlazorTestBase
     [Fact]
     public void TooltipHost_Ok()
     {
-        var cut = Context.RenderComponent<MockValidate<string>>(builder =>
-        {
-        });
+        var cut = Context.Render<MockValidate<string>>();
     }
 
     private class MockValidate<TValue> : ValidateBase<TValue>
@@ -584,7 +644,7 @@ public class ValidateTest : BootstrapBlazorTestBase
             CurrentValueAsString = "1";
         }
 
-        public async Task ValidateTypeTest(Foo model)
+        public async Task ValidateTypeTest(object model)
         {
             CurrentValueAsString = "test";
 
@@ -601,6 +661,15 @@ public class ValidateTest : BootstrapBlazorTestBase
         }
     }
 
+    private class NoIdValidate<TValue> : ValidateBase<TValue>
+    {
+        public async ValueTask ShowValidResultTest()
+        {
+            Id = "";
+            await base.ShowValidResult();
+        }
+    }
+
     class Dummy
     {
         public virtual string? Foo { get; set; }
@@ -610,5 +679,18 @@ public class ValidateTest : BootstrapBlazorTestBase
     {
         [Required]
         public new int Foo { get; set; }
+    }
+
+    class Dog
+    {
+        public int? Count { get; set; }
+    }
+
+    class MockValidationAttribute : ValidationAttribute
+    {
+        protected override ValidationResult IsValid(object? value, ValidationContext validationContext)
+        {
+            return new ValidationResult($"The {validationContext.DisplayName} field must be a future date.");
+        }
     }
 }

@@ -1,16 +1,20 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 
+/// <para lang="zh">Input 组件基类</para>
+/// <para lang="en">Base class for BootstrapInput components</para>
 /// </summary>
+[BootstrapModuleAutoLoader("Input/BootstrapInput.razor.js", JSObjectReference = true, AutoInvokeInit = false)]
 public abstract class BootstrapInputBase<TValue> : ValidateBase<TValue>
 {
     /// <summary>
-    /// 获得 class 样式集合
+    /// <para lang="zh">获得 class 属性值</para>
+    /// <para lang="en">Gets the class attribute value</para>
     /// </summary>
     protected virtual string? ClassName => CssBuilder.Default("form-control")
         .AddClass($"border-{Color.ToDescriptionString()}", Color != Color.None && !IsDisabled && !IsValid.HasValue)
@@ -18,99 +22,111 @@ public abstract class BootstrapInputBase<TValue> : ValidateBase<TValue>
         .Build();
 
     /// <summary>
-    /// 
-    /// </summary>
-    protected ElementReference FocusElement { get; set; }
-
-    /// <summary>
-    /// 获得/设置 input 类型 placeholder 属性
+    /// <para lang="zh">获得/设置 占位符属性值</para>
+    /// <para lang="en">Gets or sets the placeholder attribute value</para>
     /// </summary>
     [Parameter]
     public string? PlaceHolder { get; set; }
 
     /// <summary>
-    /// 获得/设置 文本框 Enter 键回调委托方法 默认为 null
+    /// <para lang="zh">获得/设置 回车键按下时的回调方法，默认值为 null</para>
+    /// <para lang="en">Gets or sets the callback method for Enter key press, default is null</para>
     /// </summary>
     [Parameter]
     public Func<TValue, Task>? OnEnterAsync { get; set; }
 
     /// <summary>
-    /// 获得/设置 文本框 Esc 键回调委托方法 默认为 null
+    /// <para lang="zh">获得/设置 Esc 键按下时的回调方法，默认值为 null</para>
+    /// <para lang="en">Gets or sets the callback method for Esc key press, default is null</para>
     /// </summary>
     [Parameter]
     public Func<TValue, Task>? OnEscAsync { get; set; }
 
     /// <summary>
-    /// 获得/设置 按钮颜色
+    /// <para lang="zh">获得/设置 按钮颜色</para>
+    /// <para lang="en">Gets or sets the button color</para>
     /// </summary>
     [Parameter]
     public Color Color { get; set; } = Color.None;
 
     /// <summary>
-    /// 获得/设置 格式化字符串
+    /// <para lang="zh">获得/设置 格式化函数</para>
+    /// <para lang="en">Gets or sets the formatter function</para>
     /// </summary>
     [Parameter]
-    public Func<TValue, string>? Formatter { get; set; }
+    public Func<TValue?, string>? Formatter { get; set; }
 
     /// <summary>
-    /// 获得/设置 格式化字符串 如时间类型设置 yyyy-MM-dd
+    /// <para lang="zh">获得/设置 格式字符串，例如 "yyyy-MM-dd" 用于日期类型</para>
+    /// <para lang="en">Gets or sets the format string, e.g., "yyyy-MM-dd" for date types</para>
     /// </summary>
     [Parameter]
     public string? FormatString { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否自动获取焦点 默认 false 不自动获取焦点
+    /// <para lang="zh">获得/设置 是否自动获取焦点，默认值为 false</para>
+    /// <para lang="en">Gets or sets whether to automatically focus, default is false</para>
     /// </summary>
     [Parameter]
     public bool IsAutoFocus { get; set; }
 
     /// <summary>
-    /// 获得/设置 获得焦点后自动选择输入框内所有字符串 默认 false 未启用
+    /// <para lang="zh">获得/设置 是否在获取焦点时自动选择所有文本，默认值为 false</para>
+    /// <para lang="en">Gets or sets whether to automatically select all text on focus, default is false</para>
     /// </summary>
     [Parameter]
     public bool IsSelectAllTextOnFocus { get; set; }
 
     /// <summary>
-    /// 获得/设置 Enter 键自动选择输入框内所有字符串 默认 false 未启用
+    /// <para lang="zh">获得/设置 是否在按下回车键时自动选择所有文本，默认值为 false</para>
+    /// <para lang="en">Gets or sets whether to automatically select all text on Enter key press, default is false</para>
     /// </summary>
     [Parameter]
     public bool IsSelectAllTextOnEnter { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否自动修剪空白 默认 false 未启用
+    /// <para lang="zh">获得/设置 是否自动去除空格，默认值为 false</para>
+    /// <para lang="en">Gets or sets whether to automatically trim whitespace, default is false</para>
     /// </summary>
     [Parameter]
     public bool IsTrim { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 失去焦点时的回调方法，默认值为 null</para>
+    /// <para lang="en">Gets or sets the callback method for blur event, default is null</para>
+    /// </summary>
+    [Parameter]
+    public Func<TValue, Task>? OnBlurAsync { get; set; }
 
     [CascadingParameter]
     private Modal? Modal { get; set; }
 
     /// <summary>
-    /// 获得 input 组件类型 默认 text
+    /// <para lang="zh">获得/设置 输入框类型，默认值为 "text"</para>
+    /// <para lang="en">Gets or sets the input type, default is "text"</para>
     /// </summary>
     protected string Type { get; set; } = "text";
 
     /// <summary>
-    /// 自动获得焦点方法
+    /// <para lang="zh">聚焦元素方法</para>
+    /// <para lang="en">Method to focus the element</para>
     /// </summary>
-    /// <returns></returns>
-    public ValueTask FocusAsync() => FocusElement.FocusAsync();
+    public async Task FocusAsync() => await InvokeVoidAsync("focus", GetInputId());
 
     /// <summary>
-    /// 全选文字
+    /// <para lang="zh">选择所有文本方法</para>
+    /// <para lang="en">Method to select all text</para>
     /// </summary>
-    /// <returns></returns>
-    public async ValueTask SelectAllTextAsync() => await JSRuntime.InvokeVoidAsync(FocusElement, "bb_input_selectAll");
-
-    private JSInterop<BootstrapInputBase<TValue>>? Interop { get; set; }
+    public async ValueTask SelectAllTextAsync() => await InvokeVoidAsync("select", GetInputId());
 
     /// <summary>
-    /// 获得/设置 是否不注册 js 脚本处理 Enter/ESC 键盘处理函数 默认 false
+    /// <para lang="zh">获得/设置 是否跳过 Enter/Esc 键处理的 JS 脚本注册，默认值为 false</para>
+    /// <para lang="en">Gets or sets whether to skip JS script registration for Enter/Esc key handling, default is false</para>
     /// </summary>
     protected bool SkipRegisterEnterEscJSInvoke { get; set; }
 
     /// <summary>
-    /// OnInitialized 方法
+    /// <inheritdoc/>
     /// </summary>
     protected override void OnInitialized()
     {
@@ -129,13 +145,17 @@ public abstract class BootstrapInputBase<TValue> : ValidateBase<TValue>
                 Type = type;
             }
         }
+
+        if (IsAutoFocus)
+        {
+            Modal?.RegisterShownCallback(this, FocusAsync);
+        }
     }
 
     /// <summary>
-    /// 
+    /// <inheritdoc/>
     /// </summary>
     /// <param name="firstRender"></param>
-    /// <returns></returns>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
@@ -144,52 +164,65 @@ public abstract class BootstrapInputBase<TValue> : ValidateBase<TValue>
         {
             if (!SkipRegisterEnterEscJSInvoke && (OnEnterAsync != null || OnEscAsync != null))
             {
-                Interop ??= new JSInterop<BootstrapInputBase<TValue>>(JSRuntime);
-                await Interop.InvokeVoidAsync(this, FocusElement, "bb_input", OnEnterAsync != null, nameof(EnterCallback), OnEscAsync != null, nameof(EscCallback));
+                await InvokeVoidAsync("handleKeyUp", GetInputId(), Interop, OnEnterAsync != null, nameof(EnterCallback), OnEscAsync != null, nameof(EscCallback));
             }
             if (IsSelectAllTextOnFocus)
             {
-                await JSRuntime.InvokeVoidAsync(FocusElement, "bb_input_selectAll_focus");
+                await InvokeVoidAsync("selectAllByFocus", GetInputId());
             }
             if (IsSelectAllTextOnEnter)
             {
-                await JSRuntime.InvokeVoidAsync(FocusElement, "bb_input_selectAll_enter");
+                await InvokeVoidAsync("selectAllByEnter", GetInputId());
             }
-            if (IsAutoFocus)
+            if (IsAutoFocus && Modal == null)
             {
-                if (Modal != null)
-                {
-                    await Task.Delay(100);
-                }
                 await FocusAsync();
             }
         }
     }
 
     /// <summary>
-    /// 数值格式化委托方法
+    /// <para lang="zh">获得输入元素的 Id</para>
+    /// <para lang="en">Gets the input element Id</para>
+    /// </summary>
+    protected virtual string? GetInputId() => Id;
+
+    /// <summary>
+    /// <para lang="zh">值格式化委托方法</para>
+    /// <para lang="en">Value formatting delegate method</para>
     /// </summary>
     /// <param name="value"></param>
-    /// <returns></returns>
-    protected override string? FormatValueAsString(TValue value) => Formatter != null
+    protected override string? FormatValueAsString(TValue? value) => Formatter != null
         ? Formatter.Invoke(value)
         : (!string.IsNullOrEmpty(FormatString) && value != null
             ? Utility.Format(value, FormatString)
             : base.FormatValueAsString(value));
 
     /// <summary>
-    /// TryParseValueFromString
+    /// <para lang="zh">尝试从字符串解析值</para>
+    /// <para lang="en">Tries to parse a value from a string</para>
     /// </summary>
     /// <param name="value"></param>
     /// <param name="result"></param>
     /// <param name="validationErrorMessage"></param>
-    /// <returns></returns>
     protected override bool TryParseValueFromString(string value, [MaybeNullWhen(false)] out TValue result, out string? validationErrorMessage) => base.TryParseValueFromString(IsTrim ? value.Trim() : value, out result, out validationErrorMessage);
 
     /// <summary>
-    /// 
+    /// <para lang="zh">OnBlur 方法</para>
+    /// <para lang="en">OnBlur method</para>
     /// </summary>
-    /// <returns></returns>
+    protected virtual async Task OnBlur()
+    {
+        if (OnBlurAsync != null)
+        {
+            await OnBlurAsync(Value);
+        }
+    }
+
+    /// <summary>
+    /// <para lang="zh">客户端 EnterCallback 方法</para>
+    /// <para lang="en">Client-side EnterCallback method</para>
+    /// </summary>
     [JSInvokable]
     public async Task EnterCallback()
     {
@@ -200,31 +233,26 @@ public abstract class BootstrapInputBase<TValue> : ValidateBase<TValue>
     }
 
     /// <summary>
-    /// 
+    /// <para lang="zh">客户端 EscCallback 方法</para>
+    /// <para lang="en">Client-side EscCallback method</para>
     /// </summary>
-    /// <returns></returns>
     [JSInvokable]
-    public async Task EscCallback(string val)
+    public async Task EscCallback()
     {
         if (OnEscAsync != null)
         {
-            CurrentValueAsString = val;
             await OnEscAsync(Value);
         }
     }
 
     /// <summary>
-    /// 
+    /// <inheritdoc/>
     /// </summary>
     /// <param name="disposing"></param>
-    /// <returns></returns>
-    protected override async ValueTask DisposeAsyncCore(bool disposing)
+    protected override async ValueTask DisposeAsync(bool disposing)
     {
-        if (disposing)
-        {
-            Interop?.Dispose();
-            Interop = null;
-        }
-        await base.DisposeAsyncCore(disposing);
+        await base.DisposeAsync(disposing);
+
+        Modal?.UnRegisterShownCallback(this);
     }
 }

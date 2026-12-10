@@ -1,22 +1,18 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using Microsoft.Extensions.Localization;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 
+/// <para lang="zh">顶栏菜单</para>
+/// <para lang="en">Top Menu</para>
 /// </summary>
 public partial class TopMenu
 {
-    /// <summary>
-    ///
-    /// </summary>
-    /// <param name="item"></param>
-    /// <param name="className"></param>
-    /// <returns></returns>
     private string? GetDropdownClassString(MenuItem item, string className = "") => CssBuilder.Default(className)
         .AddClass("dropdown", string.IsNullOrEmpty(className) && !Parent.IsBottom)
         .AddClass("dropup", string.IsNullOrEmpty(className) && Parent.IsBottom)
@@ -24,23 +20,37 @@ public partial class TopMenu
         .AddClass("active", item.IsActive)
         .Build();
 
-    /// <summary>
-    ///
-    /// </summary>
-    /// <param name="icon"></param>
-    /// <returns></returns>
-    protected static string GetIconString(string icon) => icon.Contains("fa-fw", StringComparison.OrdinalIgnoreCase)
-            ? icon
-            : $"{icon} fa-fw";
+    private static string? GetIconString(string icon) => CssBuilder.Default("menu-icon")
+        .AddClass(icon)
+        .Build();
 
     /// <summary>
-    /// 获得/设置 菜单数据集合
+    /// <para lang="zh">获得/设置 DropdownIcon 图标</para>
+    /// <para lang="en">Gets or sets DropdownIcon Icon</para>
     /// </summary>
     [Parameter]
-    public IEnumerable<MenuItem> Items { get; set; } = Array.Empty<MenuItem>();
+    [NotNull]
+    public string? DropdownIcon { get; set; }
 
     /// <summary>
-    /// 获得/设置 菜单项点击回调委托
+    /// <para lang="zh">获得/设置 菜单箭头图标</para>
+    /// <para lang="en">Gets or sets Menu Arrow Icon</para>
+    /// </summary>
+    [Parameter]
+    [NotNull]
+    public string? ArrowIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 菜单数据集合</para>
+    /// <para lang="en">Gets or sets Menu Data Collection</para>
+    /// </summary>
+    [Parameter]
+    [NotNull]
+    public IEnumerable<MenuItem>? Items { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 菜单项点击回调委托</para>
+    /// <para lang="en">Gets or sets Menu item click callback delegate</para>
     /// </summary>
     [Parameter]
     public Func<MenuItem, Task>? OnClick { get; set; }
@@ -53,11 +63,14 @@ public partial class TopMenu
     [NotNull]
     private IStringLocalizer<Menu>? Localizer { get; set; }
 
+    [Inject]
+    [NotNull]
+    private IIconTheme? IconTheme { get; set; }
+
     /// <summary>
-    /// SetParametersAsync 方法
+    /// <inheritdoc/>
     /// </summary>
     /// <param name="parameters"></param>
-    /// <returns></returns>
     public override Task SetParametersAsync(ParameterView parameters)
     {
         parameters.SetParameterProperties(this);
@@ -69,6 +82,17 @@ public partial class TopMenu
 
         // For derived components, retain the usual lifecycle with OnInit/OnParametersSet/etc.
         return base.SetParametersAsync(ParameterView.Empty);
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+
+        DropdownIcon ??= IconTheme.GetIconByKey(ComponentIcons.TopMenuDropdownIcon);
+        ArrowIcon ??= IconTheme.GetIconByKey(ComponentIcons.MenuLinkArrowIcon);
     }
 
     private async Task OnClickItem(MenuItem item)

@@ -349,12 +349,54 @@ ASALocalRun/
 # Net Core Keys
 src/**/*.xml
 
+# js Map
+**/wwwroot/**/*.js.map
+
 ###### -- Custom Ignore Section, Make sure all files you add to the git repo are below this line  --  ######
 
 # Coverage
 coverage*.xml
-tools/
 *.lutconfig
 
 # Upload Folder
 src/**/wwwroot/**/uploader
+
+# Wasm
+**/Wasm/**/wwwroot/css/
+**/Wasm/**/wwwroot/images/
+**/Wasm/**/wwwroot/lib/
+**/Wasm/**/wwwroot/models/
+**/Wasm/**/wwwroot/samples/
+**/Wasm/**/wwwroot/favicon.ico
+**/Wasm/**/wwwroot/favicon.png
+
+# npm
+**/package-lock.json
+
+# Bootstrap
+**/BootstrapBlazor/wwwroot/js/bootstrap.blazor.bundle.min.js
+**/BootstrapBlazor/wwwroot/css/bootstrapblazor.min.css
+
+# css
+**/BootstrapBlazor/wwwroot/css/bootstrap.blazor.bundle.*.css
+
+# Code Agents
+.claude
+
+# llms
+**/wwwroot/llms
+
+# generated skill references packed into BootstrapBlazor.nupkg
+src/BootstrapBlazor/skills/bb-api/references/
+
+# Kiro
+.kiro
+
+# AI
+.workbuddy
+
+# Playwright-MCP
+.playwright-mcp
+
+# ChangeLogs
+ChangeLogs

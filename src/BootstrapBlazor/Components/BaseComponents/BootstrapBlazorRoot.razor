@@ -1,24 +1,25 @@
-﻿@inherits ComponentBase
+@inherits ComponentBase
 @namespace BootstrapBlazor.Components
 
-@RenderBody()
-
-<Dialog />
-<PopoverConfirm />
-<SweetAlert />
-<Message @ref="MessageContainer" />
-<Toast @ref="ToastContainer" />
-<Print />
-
-<Download />
-<FullScreen />
-<Clipboard />
-<Title />
-<ResizeNotification />
-
-@code {
-    RenderFragment RenderChildContent =>
-    @<CascadingValue Value="this" IsFixed="true">
+<CascadingValue Value="this" IsFixed="true">
+    <ErrorLogger EnableErrorLogger="EnableErrorLoggerValue" EnableILogger="EnableErrorLoggerILoggerValue"
+                 ShowToast="ShowToastValue" ToastTitle="@ToastTitle"
+                 OnErrorHandleAsync="OnErrorHandleAsync">
         @ChildContent
-    </CascadingValue>;
-}
+
+        <Dialog></Dialog>
+        <DrawerContainer></DrawerContainer>
+        <SweetAlert></SweetAlert>
+        <Message @ref="MessageContainer"></Message>
+        <ToastContainer @ref="ToastContainer"></ToastContainer>
+
+        <Download></Download>
+        <Mask></Mask>
+        <ConnectionHub></ConnectionHub>
+        <BootstrapBlazorRootOutlet></BootstrapBlazorRootOutlet>
+        @foreach (var com in Generators)
+        {
+            @com.Generator()
+        }
+    </ErrorLogger>
+</CascadingValue>

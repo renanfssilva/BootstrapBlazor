@@ -1,61 +1,64 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 
+/// <para lang="zh">Transition 动画组件</para>
+/// <para lang="en">Transition Animation Component</para>
 /// </summary>
-public partial class Transition : IDisposable
+public partial class Transition
 {
-    private ElementReference TransitionElement { get; set; }
-
-    private JSInterop<Transition>? Interop { get; set; }
-
-    private string? ClassString => CssBuilder
-        .Default("animate__animated")
+    private string? ClassString => CssBuilder.Default("animate__animated")
         .AddClass(TransitionType.ToDescriptionString(), Show)
         .AddClassFromAttributes(AdditionalAttributes)
         .Build();
 
     private string? StyleString => CssBuilder.Default()
-        .AddClass($"--animate-duration: {Duration / 1000}s", Duration > 100)
+        .AddClass($"--animate-duration: {Duration / 1000}s;", Duration > 100)
         .AddStyleFromAttributes(AdditionalAttributes)
         .Build();
 
     /// <summary>
-    /// 获得/设置 是否显示动画 默认 true
+    /// <para lang="zh">获得/设置 是否显示动画，默认 true</para>
+    /// <para lang="en">Gets or sets whether to display the animation. Default is true</para>
     /// </summary>
     [Parameter]
     public bool Show { get; set; } = true;
 
     /// <summary>
-    /// 获得/设置 动画名称 默认 FadeIn
+    /// <para lang="zh">获得/设置 动画名称，默认 FadeIn</para>
+    /// <para lang="en">Gets or sets the animation name. Default is FadeIn</para>
     /// </summary>
     [Parameter]
     public TransitionType TransitionType { get; set; } = TransitionType.FadeIn;
 
     /// <summary>
-    ///  获得/设置 动画执行时长 单位毫秒 默认为 0 未生效
+    /// <para lang="zh">获得/设置 动画执行时长，单位毫秒，默认为 0</para>
+    /// <para lang="en">Gets or sets the animation execution duration in milliseconds. Default is 0</para>
     /// </summary>
     [Parameter]
     public int Duration { get; set; }
 
     /// <summary>
-    /// 获得/设置 子内容
+    /// <para lang="zh">获得/设置 子内容</para>
+    /// <para lang="en">Gets or sets the child content</para>
     /// </summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
     /// <summary>
-    /// 获得/设置 动画执行完成回调委托
+    /// <para lang="zh">获得/设置 动画执行完成回调委托</para>
+    /// <para lang="en">Gets or sets the animation completion callback delegate</para>
     /// </summary>
     [Parameter]
     public Func<Task>? OnTransitionEnd { get; set; }
 
     /// <summary>
-    /// 动画执行完毕结束异步方法 JSInvoke 调用
+    /// <para lang="zh">动画执行完毕结束的异步方法，由 JSInvoke 调用</para>
+    /// <para lang="en">Called when animation ends, triggered by JSInvoke</para>
     /// </summary>
     [JSInvokable]
     public async Task TransitionEndAsync()
@@ -67,41 +70,7 @@ public partial class Transition : IDisposable
     }
 
     /// <summary>
-    /// OnAfterRenderAsync 方法
+    /// <inheritdoc/>
     /// </summary>
-    /// <param name="firstRender"></param>
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        base.OnAfterRender(firstRender);
-
-        if (firstRender)
-        {
-            Interop = new JSInterop<Transition>(JSRuntime);
-            await Interop.InvokeVoidAsync(this, TransitionElement, "bb_transition", nameof(TransitionEndAsync));
-        }
-    }
-
-    /// <summary>
-    /// Dispose 方法
-    /// </summary>
-    protected virtual void Dispose(bool disposing)
-    {
-        if (disposing)
-        {
-            if (Interop != null)
-            {
-                Interop.Dispose();
-                Interop = null;
-            }
-        }
-    }
-
-    /// <summary>
-    /// Dispose 方法
-    /// </summary>
-    public void Dispose()
-    {
-        Dispose(disposing: true);
-        GC.SuppressFinalize(this);
-    }
+    protected override Task InvokeInitAsync() => InvokeVoidAsync("init", Id, Interop, nameof(TransitionEndAsync));
 }

@@ -1,6 +1,7 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace UnitTest.Components;
 
@@ -9,14 +10,14 @@ public class NullSwitchTest : BootstrapBlazorTestBase
     [Fact]
     public void OnColor_Ok()
     {
-        var cut = Context.RenderComponent<NullSwitch>(builder =>
+        var cut = Context.Render<NullSwitch>(builder =>
         {
             builder.Add(a => a.Value, true);
             builder.Add(a => a.OnColor, Color.None);
         });
         Assert.DoesNotContain("bg-", cut.Markup);
 
-        cut.SetParametersAndRender(pb =>
+        cut.Render(pb =>
         {
             pb.Add(a => a.OnColor, Color.Danger);
         });
@@ -26,7 +27,7 @@ public class NullSwitchTest : BootstrapBlazorTestBase
     [Fact]
     public void OffColor_Ok()
     {
-        var cut = Context.RenderComponent<NullSwitch>(builder =>
+        var cut = Context.Render<NullSwitch>(builder =>
         {
             builder.Add(a => a.Value, false);
             builder.Add(a => a.OffColor, Color.Danger);
@@ -38,7 +39,7 @@ public class NullSwitchTest : BootstrapBlazorTestBase
     [Fact]
     public void Width_Ok()
     {
-        var cut = Context.RenderComponent<NullSwitch>(builder =>
+        var cut = Context.Render<NullSwitch>(builder =>
         {
             builder.Add(a => a.Value, false);
             builder.Add(a => a.Width, 100);
@@ -50,7 +51,7 @@ public class NullSwitchTest : BootstrapBlazorTestBase
     [Fact]
     public void Height_Ok()
     {
-        var cut = Context.RenderComponent<NullSwitch>(builder =>
+        var cut = Context.Render<NullSwitch>(builder =>
         {
             builder.Add(a => a.Value, false);
             builder.Add(a => a.Height, 20);
@@ -62,7 +63,7 @@ public class NullSwitchTest : BootstrapBlazorTestBase
     [Fact]
     public void OnInnerText_Ok()
     {
-        var cut = Context.RenderComponent<NullSwitch>(builder =>
+        var cut = Context.Render<NullSwitch>(builder =>
         {
             builder.Add(a => a.Value, true);
             builder.Add(a => a.OnInnerText, "On");
@@ -75,7 +76,7 @@ public class NullSwitchTest : BootstrapBlazorTestBase
     [Fact]
     public void OffInnerText_Ok()
     {
-        var cut = Context.RenderComponent<NullSwitch>(builder =>
+        var cut = Context.Render<NullSwitch>(builder =>
         {
             builder.Add(a => a.Value, false);
             builder.Add(a => a.OffInnerText, "Off");
@@ -89,7 +90,7 @@ public class NullSwitchTest : BootstrapBlazorTestBase
     [Fact]
     public void ShowInnerText_Ok()
     {
-        var cut = Context.RenderComponent<NullSwitch>(builder =>
+        var cut = Context.Render<NullSwitch>(builder =>
         {
             builder.Add(a => a.Value, false);
             builder.Add(a => a.OffInnerText, "Off");
@@ -105,7 +106,7 @@ public class NullSwitchTest : BootstrapBlazorTestBase
     public void OnValueChanged_Ok()
     {
         bool? value = false;
-        var cut = Context.RenderComponent<NullSwitch>(builder =>
+        var cut = Context.Render<NullSwitch>(builder =>
         {
             builder.Add(a => a.Value, false);
             builder.Add(a => a.OnValueChanged, e => { value = e; return Task.CompletedTask; });
@@ -120,7 +121,7 @@ public class NullSwitchTest : BootstrapBlazorTestBase
     public void ValueChanged_Ok()
     {
         bool? value = false;
-        var cut = Context.RenderComponent<NullSwitch>(builder =>
+        var cut = Context.Render<NullSwitch>(builder =>
         {
             builder.Add(a => a.Value, false);
             builder.Add(a => a.ValueChanged, EventCallback.Factory.Create<bool?>(this, e => { value = e; }));
@@ -132,9 +133,62 @@ public class NullSwitchTest : BootstrapBlazorTestBase
     }
 
     [Fact]
+    public async Task CheckboxChange_UpdatesNullableValueAndCallbacks()
+    {
+        var changes = new List<string>();
+        var cut = Context.Render<NullSwitch>(builder =>
+        {
+            builder.Add(a => a.DefaultValueWhenNull, true);
+            builder.Add(a => a.ValueChanged, EventCallback.Factory.Create<bool?>(this, value => changes.Add($"ValueChanged:{value}")));
+            builder.Add(a => a.OnValueChanged, value => { changes.Add($"OnValueChanged:{value}"); return Task.CompletedTask; });
+        });
+
+        Assert.Null(cut.Instance.Value);
+        Assert.True(cut.Find("input").HasAttribute("checked"));
+
+        await cut.InvokeAsync(() => cut.Find("input[type=checkbox]").Change(false));
+        Assert.False(cut.Instance.Value);
+        Assert.False(cut.Find("input").HasAttribute("checked"));
+        Assert.DoesNotContain("is-checked", cut.Find(".switch").ClassList);
+
+        await cut.InvokeAsync(() => cut.Find("input[type=checkbox]").Change(true));
+        Assert.True(cut.Instance.Value);
+        Assert.True(cut.Find("input").HasAttribute("checked"));
+        Assert.Contains("is-checked", cut.Find(".switch").ClassList);
+        Assert.Equal(["ValueChanged:False", "OnValueChanged:False", "ValueChanged:True", "OnValueChanged:True"], changes);
+    }
+
+    [Fact]
+    public async Task CheckboxChange_RejectsInvalidValue()
+    {
+        var cut = Context.Render<NullSwitch>();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            cut.InvokeAsync(() => cut.Find("input[type=checkbox]").Change(new ChangeEventArgs { Value = null })));
+        Assert.Null(cut.Instance.Value);
+    }
+
+    [Fact]
+    public async Task CheckboxChange_DisabledDoesNotUpdateValue()
+    {
+        var callbackInvoked = false;
+        var cut = Context.Render<NullSwitch>(builder =>
+        {
+            builder.Add(a => a.IsDisabled, true);
+            builder.Add(a => a.ValueChanged, EventCallback.Factory.Create<bool?>(this, _ => callbackInvoked = true));
+            builder.Add(a => a.OnValueChanged, _ => { callbackInvoked = true; return Task.CompletedTask; });
+        });
+
+        Assert.True(cut.Find("input").HasAttribute("disabled"));
+        await cut.InvokeAsync(() => cut.Find("input[type=checkbox]").Change(true));
+        Assert.Null(cut.Instance.Value);
+        Assert.False(callbackInvoked);
+    }
+
+    [Fact]
     public void IsDisabled_Ok()
     {
-        var cut = Context.RenderComponent<NullSwitch>(builder =>
+        var cut = Context.Render<NullSwitch>(builder =>
         {
             builder.Add(a => a.IsDisabled, true);
         });
@@ -145,7 +199,7 @@ public class NullSwitchTest : BootstrapBlazorTestBase
     [Fact]
     public void Value_Ok()
     {
-        var cut = Context.RenderComponent<NullSwitch>(builder =>
+        var cut = Context.Render<NullSwitch>(builder =>
         {
             builder.Add(a => a.Value, true);
         });
@@ -156,7 +210,7 @@ public class NullSwitchTest : BootstrapBlazorTestBase
     [Fact]
     public void DisplayText_Ok()
     {
-        var cut = Context.RenderComponent<NullSwitch>(builder =>
+        var cut = Context.Render<NullSwitch>(builder =>
         {
             builder.Add(a => a.DisplayText, "custome label");
             builder.Add(a => a.ShowLabel, true);
@@ -171,7 +225,7 @@ public class NullSwitchTest : BootstrapBlazorTestBase
     [Fact]
     public void ShowLabel_Ok()
     {
-        var cut = Context.RenderComponent<NullSwitch>(builder =>
+        var cut = Context.Render<NullSwitch>(builder =>
         {
             builder.Add(a => a.DisplayText, "custome label");
             builder.Add(a => a.ShowLabel, true);
@@ -186,7 +240,7 @@ public class NullSwitchTest : BootstrapBlazorTestBase
     [Fact]
     public void DefaultValueWhenNull_Ok()
     {
-        var cut = Context.RenderComponent<NullSwitch>(builder =>
+        var cut = Context.Render<NullSwitch>(builder =>
         {
             builder.Add(a => a.DefaultValueWhenNull, false);
             builder.Add(a => a.Value, null);
@@ -200,7 +254,7 @@ public class NullSwitchTest : BootstrapBlazorTestBase
     [Fact]
     public void OnText_Ok()
     {
-        var cut = Context.RenderComponent<NullSwitch>(builder =>
+        var cut = Context.Render<NullSwitch>(builder =>
         {
             builder.Add(a => a.OnText, "On");
             builder.Add(a => a.Value, true);
@@ -212,7 +266,7 @@ public class NullSwitchTest : BootstrapBlazorTestBase
     [Fact]
     public void OffText_Ok()
     {
-        var cut = Context.RenderComponent<NullSwitch>(builder =>
+        var cut = Context.Render<NullSwitch>(builder =>
         {
             builder.Add(a => a.OffText, "Off");
             builder.Add(a => a.Value, false);

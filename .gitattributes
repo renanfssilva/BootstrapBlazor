@@ -1,7 +1,13 @@
-﻿###############################################################################
+###############################################################################
 # Set default behavior to automatically normalize line endings.
 ###############################################################################
 * text=auto
+
+*.razor linguist-language=C#
+*.cs linguist-detectable=true  
+*.js linguist-detectable=true  
+*.html linguist-detectable=true  
+*.scss linguist-detectable=C#
 
 ###############################################################################
 # Set default behavior for command prompt diff.

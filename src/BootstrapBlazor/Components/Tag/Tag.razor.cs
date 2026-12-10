@@ -1,19 +1,17 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// Tag 组件类
+/// <para lang="zh">Tag 组件</para>
+/// <para lang="en">Tag Component</para>
 /// </summary>
 public partial class Tag
 {
-    /// <summary>
-    /// 获得 样式集合
-    /// </summary>
-    /// <returns></returns>
-    protected override string? ClassName => CssBuilder.Default("tag fade show")
+    private string? ClassName => CssBuilder.Default("tag fade show")
         .AddClass($"alert-{Color.ToDescriptionString()}", Color != Color.None)
         .AddClassFromAttributes(AdditionalAttributes)
         .Build();

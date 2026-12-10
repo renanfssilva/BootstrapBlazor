@@ -1,162 +1,214 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using Microsoft.Extensions.Localization;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 
+/// <para lang="zh">SweetAlertBody 组件</para>
+/// <para lang="en">SweetAlertBody Component</para>
 /// </summary>
-public sealed partial class SweetAlertBody
+public partial class SweetAlertBody
 {
-    /// <summary>
-    /// 获得/设置 关闭按钮文字 默认为 关闭
-    /// </summary>
-    [Parameter]
-    public string? CloseButtonText { get; set; }
-
-    /// <summary>
-    /// 获得/设置 确认按钮文字 默认为 确认
-    /// </summary>
-    [Parameter]
-    [NotNull]
-    public string? ConfirmButtonText { get; set; }
-
-    /// <summary>
-    /// 获得/设置 取消按钮文字 默认为 取消
-    /// </summary>
-    [Parameter]
-    [NotNull]
-    public string? CancelButtonText { get; set; }
-
-    /// <summary>
-    /// 获得/设置 弹窗类别默认为 Success
-    /// </summary>
-    [Parameter]
-    public SwalCategory Category { get; set; }
-
-    /// <summary>
-    /// 获得/设置 显示标题
-    /// </summary>
-    [Parameter]
-    public string? Title { get; set; }
-
-    /// <summary>
-    /// 获得/设置 显示内容
-    /// </summary>
-    [Parameter]
-    public string? Content { get; set; }
-
-    /// <summary>
-    /// 获得/设置 是否显示关闭按钮 默认显示
-    /// </summary>
-    [Parameter]
-    public bool ShowClose { get; set; } = true;
-
-    /// <summary>
-    /// 获得/设置 是否显示 Footer 默认 false 不显示
-    /// </summary>
-    [Parameter]
-    public bool ShowFooter { get; set; }
-
-    /// <summary>
-    /// 获得/设置 是否为确认弹窗模式 默认为 false
-    /// </summary>
-    [Parameter]
-    public bool IsConfirm { get; set; }
-
-    /// <summary>
-    /// 获得/设置 关闭按钮回调方法
-    /// </summary>
-    [Parameter]
-    public Action? OnClose { get; set; }
-
-    /// <summary>
-    /// 获得/设置 确认按钮回调方法
-    /// </summary>
-    [Parameter]
-    public Action? OnConfirm { get; set; }
-
-    /// <summary>
-    /// 获得/设置 显示内容模板
-    /// </summary>
-    [Parameter]
-    public RenderFragment? BodyTemplate { get; set; }
-
-    /// <summary>
-    /// 获得/设置 Footer 模板
-    /// </summary>
-    [Parameter]
-    public RenderFragment? FooterTemplate { get; set; }
+    private string InternalCloseButtonText => IsConfirm ? CancelButtonText : CloseButtonText;
 
     [Inject]
     [NotNull]
     private IStringLocalizer<SweetAlert>? Localizer { get; set; }
 
     /// <summary>
-    /// 获得/设置 按钮模板
+    /// <para lang="zh">获得/设置 关闭按钮文字 默认为 关闭</para>
+    /// <para lang="en">Gets or sets Close Button Text. Default Close</para>
+    /// </summary>
+    [Parameter]
+    [NotNull]
+    public string? CloseButtonText { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 确认按钮文字 默认为 确认</para>
+    /// <para lang="en">Gets or sets Confirm Button Text. Default Confirm</para>
+    /// </summary>
+    [Parameter]
+    [NotNull]
+    public string? ConfirmButtonText { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 取消按钮文字 默认为 取消</para>
+    /// <para lang="en">Gets or sets Cancel Button Text. Default Cancel</para>
+    /// </summary>
+    [Parameter]
+    [NotNull]
+    public string? CancelButtonText { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 弹窗类别默认为 Success</para>
+    /// <para lang="en">Gets or sets Category. Default Success</para>
+    /// </summary>
+    [Parameter]
+    public SwalCategory Category { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 显示标题</para>
+    /// <para lang="en">Gets or sets Title</para>
+    /// </summary>
+    [Parameter]
+    public string? Title { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 显示内容</para>
+    /// <para lang="en">Gets or sets Content</para>
+    /// </summary>
+    [Parameter]
+    public string? Content { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 是否显示关闭按钮 默认 true 显示</para>
+    /// <para lang="en">Gets or sets Whether to show close button. Default true</para>
+    /// </summary>
+    [Parameter]
+    public bool ShowClose { get; set; } = true;
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 是否显示 Footer 默认 false 不显示</para>
+    /// <para lang="en">Gets or sets Whether to show footer. Default false</para>
+    /// </summary>
+    [Parameter]
+    public bool ShowFooter { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 是否为确认弹窗模式 默认为 false</para>
+    /// <para lang="en">Gets or sets Whether is confirm dialog mode. Default false</para>
+    /// </summary>
+    [Parameter]
+    public bool IsConfirm { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 关闭按钮图标</para>
+    /// <para lang="en">Gets or sets Close Button Icon</para>
+    /// </summary>
+    [Parameter]
+    [NotNull]
+    public string? CloseButtonIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 确认按钮图标</para>
+    /// <para lang="en">Gets or sets Confirm Button Icon</para>
+    /// </summary>
+    [Parameter]
+    [NotNull]
+    public string? ConfirmButtonIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 关闭按钮回调方法</para>
+    /// <para lang="en">Gets or sets Close Callback Method</para>
+    /// </summary>
+    [Parameter]
+    public Func<Task>? OnCloseAsync { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 确认按钮回调方法</para>
+    /// <para lang="en">Gets or sets Confirm Callback Method</para>
+    /// </summary>
+    [Parameter]
+    public Func<Task>? OnConfirmAsync { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 显示内容模板</para>
+    /// <para lang="en">Gets or sets Body Template</para>
+    /// </summary>
+    [Parameter]
+    public RenderFragment? BodyTemplate { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 Footer 文本字符串</para>
+    /// <para lang="en">Gets or sets Footer content string</para>
+    /// <para><version>v10.5.0</version></para>
+    /// </summary>
+    [Parameter]
+    public string? Footer { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 Footer 模板</para>
+    /// <para lang="en">Gets or sets Footer Template</para>
+    /// </summary>
+    [Parameter]
+    public RenderFragment? FooterTemplate { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 按钮模板</para>
+    /// <para lang="en">Gets or sets Button Template</para>
     /// </summary>
     [Parameter]
     public RenderFragment? ButtonTemplate { get; set; }
 
-    private string? IconClassString => CssBuilder.Default("swal2-icon")
-        .AddClass("swal2-success swal2-animate-success-icon", Category == SwalCategory.Success)
-        .AddClass("swal2-error swal2-animate-error-icon", Category == SwalCategory.Error)
+    [CascadingParameter]
+    private Func<Task>? CloseModal { get; set; }
+
+    [Inject]
+    [NotNull]
+    private IIconTheme? IconTheme { get; set; }
+
+    private string? IconClassString => CssBuilder.Default("swal2-icon swal2-icon-show")
+        .AddClass("swal2-success", Category == SwalCategory.Success)
+        .AddClass("swal2-error", Category == SwalCategory.Error)
         .AddClass("swal2-info", Category == SwalCategory.Information)
         .AddClass("swal2-question", Category == SwalCategory.Question)
         .AddClass("swal2-warning", Category == SwalCategory.Warning)
         .Build();
 
     /// <summary>
-    /// 将配置信息转化为参数集合
+    /// <inheritdoc/>
     /// </summary>
-    /// <param name="option"></param>
-    /// <returns></returns>
-    internal static IDictionary<string, object?> Parse(SwalOption option) => new Dictionary<string, object?>()
+    protected override void OnParametersSet()
     {
-        [nameof(SweetAlertBody.Category)] = option.Category,
-        [nameof(SweetAlertBody.ShowClose)] = option.ShowClose,
-        [nameof(SweetAlertBody.IsConfirm)] = option.IsModalConfirm,
-        [nameof(SweetAlertBody.ShowFooter)] = option.ShowFooter,
-        [nameof(SweetAlertBody.OnClose)] = new Action(async () => await option.Close(false)),
-        [nameof(SweetAlertBody.OnConfirm)] = new Action(async () => await option.Close(true)),
-        [nameof(SweetAlertBody.Title)] = option.Title,
-        [nameof(SweetAlertBody.Content)] = option.Content,
-        [nameof(SweetAlertBody.BodyTemplate)] = option.BodyTemplate,
-        [nameof(SweetAlertBody.FooterTemplate)] = option.FooterTemplate,
-        [nameof(SweetAlertBody.ButtonTemplate)] = option.ButtonTemplate
-    };
-
-    /// <summary>
-    /// OnInitialized 方法
-    /// </summary>
-    protected override void OnInitialized()
-    {
-        base.OnInitialized();
+        base.OnParametersSet();
 
         CloseButtonText ??= Localizer[nameof(CloseButtonText)];
         CancelButtonText ??= Localizer[nameof(CancelButtonText)];
         ConfirmButtonText ??= Localizer[nameof(ConfirmButtonText)];
+
+        CloseButtonIcon ??= IconTheme.GetIconByKey(ComponentIcons.SweetAlertCloseIcon);
+        ConfirmButtonIcon ??= IconTheme.GetIconByKey(ComponentIcons.SweetAlertConfirmIcon);
     }
 
-    private Task OnClickClose()
+    private bool _isClosing;
+
+    private bool _actionCompleted;
+
+    private Task OnClickClose() => CloseAsync(OnCloseAsync);
+
+    private Task OnClickConfirm() => CloseAsync(OnConfirmAsync);
+
+    private async Task CloseAsync(Func<Task>? callback)
     {
-        if (OnClose != null)
+        if (_isClosing)
         {
-            OnClose.Invoke();
+            return;
         }
 
-        return Task.CompletedTask;
-    }
-
-    private Task OnClickConfirm()
-    {
-        if (OnConfirm != null)
+        _isClosing = true;
+        try
         {
-            OnConfirm.Invoke();
+            if (!_actionCompleted)
+            {
+                if (callback != null)
+                {
+                    await callback();
+                }
+                _actionCompleted = true;
+            }
+
+            if (CloseModal != null)
+            {
+                await CloseModal();
+            }
         }
-        return Task.CompletedTask;
+        finally
+        {
+            _isClosing = false;
+        }
     }
 }

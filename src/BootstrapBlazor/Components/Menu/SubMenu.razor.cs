@@ -1,39 +1,60 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using Microsoft.Extensions.Localization;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 
+/// <para lang="zh">子菜单组件内部使用不推荐直接使用此组件</para>
+/// <para lang="en">SubMenu component for internal use only. Direct usage is not recommended.</para>
 /// </summary>
 public sealed partial class SubMenu
 {
     /// <summary>
-    /// 获得 组件样式
+    /// <para lang="zh">获得 组件样式</para>
+    /// <para lang="en">Get Component Style</para>
     /// </summary>
     private string? ClassString => CssBuilder.Default("has-leaf nav-link")
         .AddClass("active", Item.IsActive)
         .AddClassFromAttributes(AdditionalAttributes)
         .Build();
 
-    private string? GetIconString => string.IsNullOrEmpty(Item.Icon)
-        ? null
-        : Item.Icon.Contains("fa-fw", StringComparison.OrdinalIgnoreCase)
-            ? Item.Icon
-            : $"{Item.Icon} fa-fw";
+    private string? GetIconString => CssBuilder.Default("menu-icon")
+        .AddClass(Item.Icon)
+        .Build();
+
+    private string? DropdownIconString => CssBuilder.Default("nav-link-right")
+        .AddClass(DropdownIcon)
+        .Build();
 
     /// <summary>
-    /// 获得/设置 组件数据源
+    /// <para lang="zh">获得/设置 组件数据源</para>
+    /// <para lang="en">Gets or sets Component Data Source</para>
     /// </summary>
     [Parameter]
     [NotNull]
     public MenuItem? Item { get; set; }
 
     /// <summary>
-    /// 获得/设置 菜单项点击回调委托
+    /// <para lang="zh">获得/设置 DropdownIcon 图标</para>
+    /// <para lang="en">Gets or sets DropdownIcon Icon</para>
+    /// </summary>
+    [Parameter]
+    public string? DropdownIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 菜单箭头图标</para>
+    /// <para lang="en">Gets or sets Menu Arrow Icon</para>
+    /// </summary>
+    [Parameter]
+    public string? ArrowIcon { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 菜单项点击回调委托</para>
+    /// <para lang="en">Gets or sets Menu item click callback delegate</para>
     /// </summary>
     [Parameter]
     public Func<MenuItem, Task>? OnClick { get; set; }
@@ -46,21 +67,15 @@ public sealed partial class SubMenu
     [NotNull]
     private IStringLocalizer<Menu>? Localizer { get; set; }
 
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="item"></param>
-    /// <returns></returns>
     private static string? GetClassString(MenuItem item) => CssBuilder.Default()
-        .AddClass("active", item.IsActive && !item.IsDisabled)
+        .AddClass("active", !item.IsDisabled && item.IsActive)
         .AddClass("disabled", item.IsDisabled)
         .Build();
 
     /// <summary>
-    /// SetParametersAsync 方法
+    /// <inheritdoc/>
     /// </summary>
     /// <param name="parameters"></param>
-    /// <returns></returns>
     public override Task SetParametersAsync(ParameterView parameters)
     {
         parameters.SetParameterProperties(this);

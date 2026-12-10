@@ -1,168 +1,161 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
+
+using Microsoft.Extensions.Logging;
+using System.Text.Json.Serialization;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// WebClient 服务类
+/// <para lang="zh">WebClient 服务类</para>
+/// <para lang="en">WebClient Service Class</para>
 /// </summary>
-public class WebClientService : IDisposable
+public class WebClientService(IIpLocatorFactory ipLocatorFactory,
+    IOptionsMonitor<BootstrapBlazorOptions> options,
+    IJSRuntime runtime,
+    NavigationManager navigation,
+    ILogger<WebClientService> logger) : IAsyncDisposable
 {
-    /// <summary>
-    /// 获得/设置 模态弹窗返回值任务实例
-    /// </summary>
-    private TaskCompletionSource<bool>? ReturnTask { get; set; }
-
-    private readonly IJSRuntime _runtime;
-
-    private readonly NavigationManager _navigation;
-
-    private JSInterop<WebClientService>? Interop { get; set; }
-
-    private ClientInfo? Client { get; set; }
+    private JSModule? _jsModule;
+    private ClientInfo? _client;
+    private IIpLocatorProvider? _provider;
 
     /// <summary>
-    /// 
+    /// <para lang="zh">获得 ClientInfo 实例方法</para>
+    /// <para lang="en">Get ClientInfo Instance Method</para>
     /// </summary>
-    /// <param name="runtime"></param>
-    /// <param name="navigation"></param>
-    public WebClientService(IJSRuntime runtime, NavigationManager navigation) => (_runtime, _navigation) = (runtime, navigation);
-
-    /// <summary>
-    /// 获得 ClientInfo 实例方法
-    /// </summary>
-    /// <returns></returns>
-    public async Task<ClientInfo> GetClientInfo()
+    public async Task<ClientInfo> GetClientInfo(CancellationToken token = default)
     {
-        Interop ??= new JSInterop<WebClientService>(_runtime);
-        await Interop.InvokeVoidAsync(this, null, "webClient", "ip.axd", nameof(SetData));
-
-        Client = new ClientInfo()
+        _client = new ClientInfo()
         {
-            RequestUrl = _navigation.Uri
+            RequestUrl = navigation.Uri
         };
 
-        // 等待 SetData 方法执行完毕
-        ReturnTask = new TaskCompletionSource<bool>();
-        await ReturnTask.Task;
+        try
+        {
+            _jsModule ??= await runtime.LoadModuleByName("client");
+            if (_jsModule != null)
+            {
+                // token 超时无异常，返回 null
+                var client = await _jsModule.InvokeAsync<ClientInfo>("ping", token, "ip.axd");
+                if (client != null)
+                {
+                    _client = client;
+                    _client.RequestUrl = navigation.Uri;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "{GetClientInfo} throw exception", nameof(GetClientInfo));
+        }
 
-        return Client;
+        if (options.CurrentValue.WebClientOptions.EnableIpLocator && string.IsNullOrEmpty(_client.City))
+        {
+            _provider ??= ipLocatorFactory.Create(options.CurrentValue.IpLocatorOptions.ProviderName);
+            _client.City = await _provider.Locate(_client.Ip);
+        }
+        return _client;
     }
 
     /// <summary>
-    /// SetData 方法由 JS 调用
+    /// <para lang="zh">资源销毁方法</para>
+    /// <para lang="en">Performs application-defined tasks associated with freeing, releasing, or resetting unmanaged resources asynchronously</para>
     /// </summary>
-    /// <param name="id"></param>
-    /// <param name="ip"></param>
-    /// <param name="os"></param>
-    /// <param name="browser"></param>
-    /// <param name="device"></param>
-    /// <param name="language"></param>
-    /// <param name="engine"></param>
-    /// <param name="agent"></param>
-    [JSInvokable]
-    public void SetData(string id, string ip, string os, string browser, string device, string language, string engine, string agent)
-    {
-        if (Client != null)
-        {
-            Client.Id = id;
-            Client.Ip = ip;
-            Client.OS = os;
-            Client.Browser = browser;
-            Client.Device = WebClientService.ParseDeviceType(device);
-            Client.Language = language;
-            Client.Engine = engine;
-            Client.UserAgent = agent;
-        }
-        ReturnTask?.TrySetResult(true);
-    }
-
-    private static WebClientDeviceType ParseDeviceType(string device)
-    {
-        var ret = WebClientDeviceType.PC;
-        if (Enum.TryParse<WebClientDeviceType>(device, true, out var d))
-        {
-            ret = d;
-        }
-        return ret;
-    }
-
-    /// <summary>
-    /// Dispose 方法
-    /// </summary>
-    /// <param name="disposing"></param>
-    protected virtual void Dispose(bool disposing)
+    protected virtual async ValueTask DisposeAsync(bool disposing)
     {
         if (disposing)
         {
-            Interop?.Dispose();
-            Interop = null;
+            if (_jsModule != null)
+            {
+                await _jsModule.DisposeAsync();
+                _jsModule = null;
+            }
         }
     }
 
     /// <summary>
-    /// Dispose 方法
+    /// <inheritdoc/>
     /// </summary>
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
-        Dispose(true);
+        await DisposeAsync(true);
         GC.SuppressFinalize(this);
     }
 }
 
 /// <summary>
-/// 客户端请求信息实体类
+/// <para lang="zh">客户端请求信息实体类</para>
+/// <para lang="en">Client Request Information Entity Class</para>
 /// </summary>
 public class ClientInfo
 {
     /// <summary>
-    /// 获得/设置 操作日志主键ID
+    /// <para lang="zh">获得/设置 链接 Id</para>
+    /// <para lang="en">Gets or sets Connection Id</para>
     /// </summary>
     public string? Id { get; set; }
 
     /// <summary>
-    /// 获得/设置 客户端IP
+    /// <para lang="zh">获得/设置 客户端IP</para>
+    /// <para lang="en">Gets or sets Client IP</para>
     /// </summary>
     public string? Ip { get; set; }
 
     /// <summary>
-    /// 获得/设置 客户端地点
+    /// <para lang="zh">获得/设置 客户端地点</para>
+    /// <para lang="en">Gets or sets Client City</para>
     /// </summary>
     public string? City { get; set; }
 
     /// <summary>
-    /// 获得/设置 客户端浏览器
+    /// <para lang="zh">获得/设置 客户端浏览器</para>
+    /// <para lang="en">Gets or sets Client Browser</para>
     /// </summary>
     public string? Browser { get; set; }
 
     /// <summary>
-    /// 获得/设置 客户端操作系统
+    /// <para lang="zh">获得/设置 客户端操作系统</para>
+    /// <para lang="en">Gets or sets Client OS</para>
     /// </summary>
     public string? OS { get; set; }
 
     /// <summary>
-    /// 获得/设置 客户端设备类型
+    /// <para lang="zh">获得/设置 客户端设备类型</para>
+    /// <para lang="en">Gets or sets Client Device Type</para>
     /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
     public WebClientDeviceType Device { get; set; }
 
     /// <summary>
-    /// 获得/设置 客户端浏览器语言
+    /// <para lang="zh">获得/设置 客户端浏览器语言</para>
+    /// <para lang="en">Gets or sets Client Browser Language</para>
     /// </summary>
     public string? Language { get; set; }
 
     /// <summary>
-    /// 获取/设置 请求网址
+    /// <para lang="zh">获取/设置 请求网址</para>
+    /// <para lang="en">Gets or sets Request URL</para>
     /// </summary>
     public string? RequestUrl { get; set; }
 
     /// <summary>
-    /// 获得/设置 客户端 UserAgent
+    /// <para lang="zh">获得/设置 客户端 UserAgent</para>
+    /// <para lang="en">Gets or sets Client UserAgent</para>
     /// </summary>
     public string? UserAgent { get; set; }
 
     /// <summary>
-    /// 获得/设置 浏览器引擎信息
+    /// <para lang="zh">获得/设置 浏览器引擎信息</para>
+    /// <para lang="en">Gets or sets Browser Engine Info</para>
     /// </summary>
     public string? Engine { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 当前已登录用户账号</para>
+    /// <para lang="en">Gets or sets currently logged-in user account</para>
+    /// </summary>
+    public string? UserName { get; set; }
 }

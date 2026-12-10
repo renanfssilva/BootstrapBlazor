@@ -1,0 +1,34 @@
+name: Auto PR test(bot)
+
+on:
+  pull_request:
+    branches:
+      - master
+      - main
+
+jobs:
+  run_test:
+    name: run test
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore src/BootstrapBlazor
+
+      - name: Test
+        run: |
+          dotnet test --project test/UnitTest --results-directory TestResults --coverlet --coverlet-output-format cobertura
+
+      - name: Upload to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          flags: BB
+          directory: TestResults

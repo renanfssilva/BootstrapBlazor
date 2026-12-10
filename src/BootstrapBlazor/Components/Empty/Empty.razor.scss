@@ -1,0 +1,15 @@
+@use "../../wwwroot/scss/variables" as *;
+
+.empty {
+    --bb-empty-image-margin: #{$bb-empty-image-margin};
+    --bb-empty-template-margin: #{$bb-empty-template-margin};
+    text-align: center;
+
+    > .empty-image {
+        margin: var(--bb-empty-image-margin);
+    }
+
+    .empty-template {
+        margin: var(--bb-empty-template-margin);
+    }
+}

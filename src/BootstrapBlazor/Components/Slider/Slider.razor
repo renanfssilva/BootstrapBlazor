@@ -1,12 +1,11 @@
 ﻿@namespace BootstrapBlazor.Components
-@inherits SliderBase
+@typeparam TValue
+@inherits BootstrapInputNumberBase<TValue>
+@attribute [JSModuleNotInherited]
 
-<div @attributes="@AdditionalAttributes" role="slider" class="@ClassName" aria-valuemin="0" aria-valuemax="100" aria-valuetext="@Value" aria-disabled="@Disabled" aria-orientation="horizontal" aria-label="slider between 0 and 100" @ref="SliderElement">
-    <div class="@SliderClassName">
-        <div class="slider-bar" style="@BarStyle"></div>
-        <div tabindex="0" class="slider-button-wrapper" style="@ButtonStyle">
-            <div class="slider-button" tabindex="0">
-            </div>
-        </div>
-    </div>
-</div>
+@if (IsShowLabel)
+{
+    <BootstrapLabel Value="@DisplayText" ShowLabelTooltip="ShowLabelTooltip" for="@Id" />
+}
+
+<input @attributes="@AdditionalAttributes" type="range" id="@Id" class="@ClassString" disabled="@IsDisabled" @bind-value="CurrentValueAsString" @bind-value:event="@EventString" step="@StepString" min="@MinString" max="@MaxString" @onblur="OnBlur">

@@ -1,26 +1,39 @@
-﻿@namespace BootstrapBlazor.Components
+@namespace BootstrapBlazor.Components
 @inherits BootstrapComponentBase
 
 @if (Item.IsDisabled)
 {
-    <div class="nav-link disabled">
-        <i class="@IconString"></i>
-        <span class="text">@Item.Text</span>
+    <div class="nav-link disabled" role="@(Parent.IsCollapsedPopup ? "menuitem" : null)"
+         aria-disabled="@(Parent.IsCollapsedPopup ? "true" : null)" aria-label="@(Parent.IsCollapsedPopup ? Item.Text : null)">
+        @RenderSubMenu
     </div>
 }
 else
 {
-    <NavLink @attributes="@AdditionalAttributes" class="@ClassString" href="@HrefString" target="@TargetString" Match="@ItemMatch" style="@StyleClassString">
-        <div class="flex-fill">
-            <i class="@IconString"></i>
-            <span class="text">@Item.Text</span>
-        </div>
+    <NavLink @attributes="@AdditionalAttributes" @onclick:preventDefault="@PreventDefault" class="@ClassString" href="@HrefString" target="@TargetString" Match="@Item.Match" style="@StyleClassString" aria-expanded="@AriaExpandedString"
+             role="@(Parent.IsCollapsedPopup ? "menuitem" : null)" aria-label="@(Parent.IsCollapsedPopup ? Item.Text : null)">
+        @RenderSubMenu
         @if (Item.Template != null)
         {
-            <div class="widget" @onclick:stopPropagation>
+            <div class="widget" @onclick:stopPropagation @onclick:preventDefault>
                 @Item.Template
             </div>
         }
         <i class="@MenuArrowClassString" />
     </NavLink>
+}
+
+@code {
+    RenderFragment RenderSubMenu =>
+    @<div class="submenu-link">
+        @if (Parent.IsCollapsedPopup && Item.Indent == 0 && string.IsNullOrEmpty(Item.Icon))
+        {
+            <span class="menu-icon">@(string.IsNullOrEmpty(Item.Text) ? null : Item.Text[..1])</span>
+        }
+        else
+        {
+            <i class="@IconString"></i>
+        }
+        <span class="menu-text">@Item.Text</span>
+    </div>;
 }

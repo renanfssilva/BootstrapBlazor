@@ -1,26 +1,40 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 自动生成客户端 ID 组件基类
+/// <para lang="zh">自动生成客户端 ID 组件基类</para>
+/// <para lang="en">Base class for auto-generating client ID component</para>
 /// </summary>
 public abstract class IdComponentBase : BootstrapComponentBase
 {
     /// <summary>
-    /// 获得/设置 组件 id 属性
+    /// <para lang="zh">获得/设置 组件 id 属性</para>
+    /// <para lang="en">Gets or sets the component id</para>
     /// </summary>
     [Parameter]
-    public virtual string? Id { get; set; }
-
-    [Inject]
     [NotNull]
-    private IComponentIdGenerator? ComponentIdGenerator { get; set; }
+    public string? Id { get; set; }
 
     /// <summary>
-    /// OnInitialized 方法
+    /// <para lang="zh">获得 <see cref="IComponentIdGenerator"/> 实例</para>
+    /// <para lang="en">Gets the <see cref="IComponentIdGenerator"/> instance</para>
+    /// </summary>
+    [Inject]
+    [NotNull]
+    protected IComponentIdGenerator? ComponentIdGenerator { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得 弹窗客户端 ID</para>
+    /// <para lang="en">Gets the popup client ID</para>
+    /// </summary>
+    protected virtual string? RetrieveId() => Id;
+
+    /// <summary>
+    /// <inheritdoc/>
     /// </summary>
     protected override void OnInitialized()
     {

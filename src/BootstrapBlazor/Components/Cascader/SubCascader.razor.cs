@@ -1,16 +1,19 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// SubCascader 组件
+/// <para lang="zh">SubCascader 组件</para>
+/// <para lang="en">SubCascader component</para>
 /// </summary>
 public partial class SubCascader
 {
     /// <summary>
-    /// 获得/设置 组件数据源
+    /// <para lang="zh">获得/设置 组件数据源</para>
+    /// <para lang="en">Gets or sets the component data source</para>
     /// </summary>
     [Parameter]
     [NotNull]
@@ -20,10 +23,18 @@ public partial class SubCascader
     public IEnumerable<CascaderItem>? Items { get; set; }
 
     /// <summary>
-    /// 获得/设置 选择项点击回调委托
+    /// <para lang="zh">获得/设置 选择项点击回调委托</para>
+    /// <para lang="en">Gets or sets the selected item click callback delegate</para>
     /// </summary>
     [Parameter]
     public Func<CascaderItem, Task>? OnClick { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 子菜单指示图标</para>
+    /// <para lang="en">Gets or sets the submenu indicator icon</para>
+    /// </summary>
+    [Parameter]
+    public string? SubMenuIcon { get; set; }
 
     [CascadingParameter]
     [NotNull]
@@ -34,7 +45,8 @@ public partial class SubCascader
         .Build();
 
     /// <summary>
-    /// OnParametersSet 方法
+    /// <para lang="zh">OnParametersSet 方法</para>
+    /// <para lang="en">OnParametersSet method</para>
     /// </summary>
     protected override void OnParametersSet()
     {

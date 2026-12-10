@@ -1,60 +1,59 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using Microsoft.Extensions.Localization;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 
+/// <para lang="zh"></para>
+/// <para lang="en"></para>
 /// </summary>
 public partial class LogoutLink
 {
     [Inject]
     [NotNull]
-    private NavigationManager? NavigationManager { get; set; }
-
-    [Inject]
-    [NotNull]
     private IStringLocalizer<LogoutLink>? Localizer { get; set; }
 
     /// <summary>
-    /// 获得/设置 图标
+    /// <para lang="zh">获得/设置 图标</para>
+    /// <para lang="en">Gets or sets icon</para>
     /// </summary>
     [Parameter]
-    public string Icon { get; set; } = "fa fa-key";
+    public string? Icon { get; set; }
 
     /// <summary>
-    /// 获得/设置 按钮文字
+    /// <para lang="zh">获得/设置 按钮文字</para>
+    /// <para lang="en">Gets or sets button文字</para>
     /// </summary>
     [Parameter]
     [NotNull]
     public string? Text { get; set; }
 
     /// <summary>
-    /// 获得/设置 按钮文字
+    /// <para lang="zh">获得/设置 按钮文字</para>
+    /// <para lang="en">Gets or sets button文字</para>
     /// </summary>
     [Parameter]
     [NotNull]
-    public string Url { get; set; } = "/Account/Logout";
+    public string? Url { get; set; }
+
+    [Inject]
+    [NotNull]
+    private IIconTheme? IconTheme { get; set; }
 
     /// <summary>
-    /// 获得/设置 是否强制加载导航页面 默认 true 
+    /// <inheritdoc/>
     /// </summary>
-    /// <remarks>此参数用于 NavigateTo 第二个参数 forceLoad</remarks>
-    [Parameter]
-    public bool ForceLoad { get; set; } = true;
-
-    /// <summary>
-    /// OnInitialized 方法
-    /// </summary>
-    protected override void OnInitialized()
+    protected override void OnParametersSet()
     {
-        base.OnInitialized();
+        base.OnParametersSet();
 
         Text ??= Localizer[nameof(Text)];
-    }
+        Icon ??= IconTheme.GetIconByKey(ComponentIcons.LogoutLinkIcon);
 
-    private void OnLogout() => NavigationManager.NavigateTo(Url, ForceLoad);
+        Url ??= "/Account/Logout";
+    }
 }

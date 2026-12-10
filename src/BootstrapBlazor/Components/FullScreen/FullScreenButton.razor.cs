@@ -1,58 +1,71 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 
+/// <para lang="zh">FullScreenButton 组件</para>
+/// <para lang="en">FullScreenButton Component</para>
 /// </summary>
 public partial class FullScreenButton
 {
     /// <summary>
-    /// 获得/设置 按钮图标 默认 fa fa-arrows-alt
+    /// <para lang="zh">获得/设置 全屏图标 默认 fa-solid fa-maximize</para>
+    /// <para lang="en">Gets or sets Full Screen Icon Default fa-solid fa-maximize</para>
     /// </summary>
     [Parameter]
-    public string? ButtonIcon { get; set; }
+    [Obsolete("已弃用，请使用 Icon 参数；Deprecated, please use Icon parameter")]
+    [ExcludeFromCodeCoverage]
+    public string? FullScreenIcon { get => FullScreenExitIcon; set => FullScreenExitIcon = value; }
 
     /// <summary>
-    /// 获得/设置 全屏图标 默认 fa fa-arrows-alt
+    /// <para lang="zh">获得/设置 退出全屏图标 默认 fa-solid fa-compress</para>
+    /// <para lang="en">Gets or sets Exit Full Screen Icon Default fa-solid fa-compress</para>
     /// </summary>
     [Parameter]
-    public string? FullScreenIcon { get; set; }
+    public string? FullScreenExitIcon { get; set; }
 
     /// <summary>
-    /// 获得/设置 鼠标悬浮提示条信息
+    /// <para lang="zh">获得/设置 全屏元素 Id 默认为 null</para>
+    /// <para lang="en">Gets or sets Full Screen Element Id Default null</para>
     /// </summary>
     [Parameter]
-    public string? Title { get; set; }
+    public string? TargetId { get; set; }
 
     [Inject]
     [NotNull]
-    private FullScreenService? FullScrenService { get; set; }
+    private FullScreenService? FullScreenService { get; set; }
 
-    private string? ClassString => CssBuilder.Default("bb-fs btn btn-outline-link")
+    private string? ClassString => CssBuilder.Default("btn btn-fs")
         .AddClassFromAttributes(AdditionalAttributes)
         .Build();
 
-    private string? ButtonIconString => CssBuilder.Default()
-        .AddClass(ButtonIcon)
-        .AddClass("fs", !string.IsNullOrEmpty(FullScreenIcon))
+    private string? ButtonIconString => CssBuilder.Default(Icon)
+        .AddClass("bb-fs-off")
         .Build();
 
-    private string? FullScreenIconString => CssBuilder.Default("fs-on")
-        .AddClass(FullScreenIcon)
+    private string? FullScreenExitIconString => CssBuilder.Default(FullScreenExitIcon)
+        .AddClass("bb-fs-on")
         .Build();
 
     /// <summary>
-    /// OnInitialized 方法
+    /// <inheritdoc/>
     /// </summary>
-    protected override void OnInitialized()
+    protected override void OnParametersSet()
     {
-        base.OnInitialized();
+        base.OnParametersSet();
 
-        ButtonIcon ??= "fa fa-arrows-alt";
+        Icon ??= IconTheme.GetIconByKey(ComponentIcons.FullScreenButtonIcon);
+        FullScreenExitIcon ??= IconTheme.GetIconByKey(ComponentIcons.FullScreenExitButtonIcon);
     }
 
-    private Task ToggleFullScreen() => FullScrenService.Toggle();
+    private async Task ToggleFullScreen()
+    {
+        if (!IsDisabled)
+        {
+            await FullScreenService.Toggle(new FullScreenOption() { Id = TargetId });
+        }
+    }
 }

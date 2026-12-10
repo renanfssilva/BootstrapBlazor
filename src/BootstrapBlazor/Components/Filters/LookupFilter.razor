@@ -3,9 +3,14 @@
 
 @if (IsHeaderRow)
 {
-    <Select Items="@Items" StringComparison="LookupStringComparison" @bind-Value="@Value" OnSelectedItemChanged="_ => OnFilterValueChanged()"></Select>
+    <Select Items="@_items" ShowLabel="false" SkipValidate="true"
+            StringComparison="@_lookup.LookupStringComparison"
+            @bind-Value="@_value" ShowSearch="@_isShowSearch"
+            OnSelectedItemChanged="_ => OnFilterAsync()" IsPopover="true"></Select>
 }
 else
 {
-    <Select Items="@Items" StringComparison="LookupStringComparison" @bind-Value="@Value"></Select>
+    <Select Items="@_items" ShowLabel="false" SkipValidate="true"
+            StringComparison="@_lookup.LookupStringComparison"
+            @bind-Value="@_value" ShowSearch="@_isShowSearch"></Select>
 }

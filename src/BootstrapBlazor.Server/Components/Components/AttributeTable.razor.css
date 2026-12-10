@@ -1,0 +1,23 @@
+.table-attr {
+    margin-top: 1rem;
+}
+
+.table-attr-desc {
+    display: flex;
+    justify-content: space-between;
+}
+
+.table-attr-mark {
+    font-size: 85%;
+    color: var(--bs-success);
+}
+
+.table-attr-link {
+    text-decoration: underline;
+    color: var(--bs-info);
+    cursor: pointer;
+}
+
+.table-attr span[id^="attribute-table-"] {
+    scroll-margin-top: 56px;
+}

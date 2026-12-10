@@ -1,72 +1,121 @@
-﻿@namespace BootstrapBlazor.Components
+@namespace BootstrapBlazor.Components
 @typeparam TValue
-@inherits ButtonUploadBase<TValue>
+@inherits FileListUploadBase<TValue>
 
 @if (IsShowLabel)
 {
-    <BootstrapLabel required="@Required" ShowLabelTooltip="ShowLabelTooltip" Value="@DisplayText" />
+    <BootstrapLabel required="@Required" ShowLabelTooltip="ShowLabelTooltip" Value="@DisplayText"></BootstrapLabel>
 }
-<div @attributes="@AdditionalAttributes" class="@ClassString" @ref="UploaderElement">
+<div @attributes="@AdditionalAttributes" class="@ClassString" id="@Id" data-bb-previewer-id="@PreviewerId">
     <div class="@BodyClassString">
-        @foreach (var item in GetUploadFiles())
+        @if (IsUploadButtonAtFirst && ShowAddButton())
         {
-            <div @key="@item" class="@GetItemClassString(item)">
+            @RenderAdd
+        }
+        @foreach (var item in Files)
+        {
+            <div @key="@item" id="@item.ValidateId" class="@GetItemClassString(item)">
                 <div class="upload-item-body">
-                    @if (IsImage(item))
+                    @if (IconTemplate != null)
                     {
-                        <img src="@item.PrevUrl" />
+                        @IconTemplate(item)
+                    }
+                    else if (item.IsImage(AllowExtensions, CanPreviewCallback))
+                    {
+                        <img class="upload-item-body-image" alt="prevUrl" src="@item.PrevUrl" @onclick="() => OnClickZoom(item)" />
                     }
                     else
                     {
-                        <i class="@GetFileFormatClassString(item)"></i>
+                        <FileIcon Extension="@item.GetExtension()"></FileIcon>
                     }
                 </div>
-                <div class="upload-item-size"><span>@GetFileName(item)</span> (@item.Size.ToFileSizeString())</div>
+                <div class="upload-item-file">
+                    <span class="upload-item-file-name">@item.GetFileName()</span>
+                    @if (ShowFileSize)
+                    {
+                        <span class="upload-item-file-size">(@item.Size.ToFileSizeString())</span>
+                    }
+                </div>
                 <div class="upload-item-actions">
                     <div class="btn-group">
-                        <button type="button" class="btn btn-sm btn-secondary" disabled="@GetDiabledString(item)" @onclick="() => OnClickZoom(item)">
-                            <i class="fa fa-search-plus"></i>
-                        </button>
-                        @if(ShowDownloadButton)
+                        @if (BeforeActionButtonTemplate != null)
                         {
-                            <button type="button" class="btn btn-sm btn-secondary" disabled="@GetDiabledString(item)" @onclick="() => OnClickDownload(item)">
-                                <i class="fa fa-download"></i>
+                            @BeforeActionButtonTemplate(item)
+                        }
+                        @if (ShowZoomButton)
+                        {
+                            <button type="button" class="btn btn-sm btn-secondary btn-zoom" disabled="@GetDisabledString(item)" @onclick="() => OnClickZoom(item)" aria-label="zoom">
+                                <i class="@ZoomIcon"></i>
                             </button>
                         }
+                        @if (ShowDownloadButton)
+                        {
+                            <button type="button" class="btn btn-sm btn-secondary btn-download" disabled="@GetDisabledString(item)" @onclick="() => OnClickDownload(item)" aria-label="download">
+                                <i class="@DownloadIcon"></i>
+                            </button>
+                        }
+                        @if (GetShowProgress(item))
+                        {
+                            <button type="button" class="btn btn-sm btn-secondary btn-cancel" @onclick="() => OnClickCancel(item)" aria-label="cancel">
+                                <i class="@CancelIcon"></i>
+                            </button>
+                        }
+                        @if (ActionButtonTemplate != null)
+                        {
+                            @ActionButtonTemplate(item)
+                        }
                     </div>
-                    <DynamicElement TagName="button" type="button" class="btn btn-sm btn-outline-danger" disabled="@GetDeleteButtonDiabledString(item)"
-                                    TriggerClick="@(!IsDisabled)" OnClick="@(() => OnCardFileDelete(item))">
-                        <i class="fa fa-trash-o"></i>
-                    </DynamicElement>
+                    @if (ShowDeleteButton)
+                    {
+                        @if (IsConfirmDelete)
+                        {
+                            <PopConfirmButton Placement="Placement.Top" class="btn btn-sm btn-outline-danger"
+                                              ConfirmIcon="@DeleteConfirmButtonIcon"
+                                              ConfirmButtonColor="DeleteConfirmButtonColor"
+                                              ConfirmButtonText="@DeleteConfirmButtonText"
+                                              CloseButtonText="@DeleteCloseButtonText"
+                                              Content="@DeleteConfirmContent"
+                                              Icon="@RemoveIcon"
+                                              IsKeepDisabled="true"
+                                              IsAsync="true"
+                                              OnConfirm="@(()=> OnCardFileDelete(item))" />
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                    disabled="@GetDeleteButtonDisabledString(item)" aria-label="delete"
+                                    @onclick="@(() => OnCardFileDelete(item))">
+                                <i class="@RemoveIcon"></i>
+                            </button>
+                        }
+
+                    }
                 </div>
                 @if (GetShowProgress(item))
                 {
-                    <Progress Color="Color.Success" Height="4" Value="@item.ProgressPercent" />
+                    <Progress Color="Color.Success" Height="4" Value="@item.ProgressPercent"></Progress>
                 }
                 <span class="upload-item-label">
-                    <i class="fa fa-check"></i>
-                    <i class="fa fa-times"></i>
+                    <i class="@StatusIconString"></i>
+                    <i class="@DeleteIconString"></i>
                 </span>
             </div>
         }
-        @if (CanUpload)
+        @if (!IsUploadButtonAtFirst && ShowAddButton())
         {
-            <div class="@CardItemClass">
-                <div class="upload-item-actions btn-browser">
-                    @if (!IsDisabled)
-                    {
-                        <span class="upload-item-plus">
-                            <i class="fa fa-plus"></i>
-                        </span>
-                    }
-                </div>
-            </div>
+            @RenderAdd
         }
     </div>
-    <InputFile AdditionalAttributes="@GetUploadAdditionalAttributes()" OnChange="OnFileChange" />
-
     @if (ShowPreviewList)
     {
-        <ImagePreview PreviewList="PreviewList" />
+        <ImagePreviewer Id="@PreviewerId" PreviewList="PreviewList"></ImagePreviewer>
     }
+    <InputFile AdditionalAttributes="@GetUploadAdditionalAttributes()" OnChange="OnFileChange"></InputFile>
 </div>
+
+@code {
+    RenderFragment RenderAdd =>
+    @<div id="@AddId" class="@CardItemClass">
+        <i class="@AddIcon"></i>
+    </div>;
+}

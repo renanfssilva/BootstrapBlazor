@@ -1,23 +1,26 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
-using BootstrapBlazor.Localization;
-using BootstrapBlazor.Localization.Json;
 using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Options;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
 
+#if NET8_0_OR_GREATER
+using System.Runtime.CompilerServices;
+using System.Collections.Frozen;
+#endif
+
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 缓存操作类
+/// <para lang="zh">缓存操作类</para>
+/// <para lang="en">Cache Manager Class</para>
 /// </summary>
 internal class CacheManager : ICacheManager
 {
@@ -28,65 +31,110 @@ internal class CacheManager : ICacheManager
     [NotNull]
     private static CacheManager? Instance { get; set; }
 
+    [NotNull]
+    internal static BootstrapBlazorOptions? Options { get; private set; }
+
+    private const string CacheKeyPrefix = "BootstrapBlazor";
+
     /// <summary>
-    /// 构造函数
+    /// <para lang="zh">构造函数</para>
+    /// <para lang="en">Constructor</para>
     /// </summary>
     /// <param name="provider"></param>
     /// <param name="memoryCache"></param>
-    public CacheManager(
-        IServiceProvider provider,
-        IMemoryCache memoryCache)
+    public CacheManager(IServiceProvider provider, IMemoryCache memoryCache)
     {
-        // 为了避免依赖导致的报错，构造函数避免使用其他服务
         Provider = provider;
         Cache = memoryCache;
         Instance = this;
+        Options = Provider.GetRequiredService<IOptions<BootstrapBlazorOptions>>().Value;
     }
 
     /// <summary>
-    /// 获得或者创建指定 Key 缓存项
+    /// <para lang="zh">获得或者创建指定 Key 缓存项</para>
+    /// <para lang="en">Get or create cache item by key</para>
     /// </summary>
-    public T GetOrCreate<T>(object key, Func<ICacheEntry, T> factory) => Cache.GetOrCreate(key, entry =>
+    public TItem GetOrCreate<TItem>(object key, Func<ICacheEntry, TItem> factory) => Cache.GetOrCreate(key, entry =>
     {
-#if DEBUG
-        entry.SlidingExpiration = TimeSpan.FromSeconds(500000);
-#endif
+        var item = factory(entry);
 
-        if (key is not string)
-        {
-            entry.SetSlidingExpiration(TimeSpan.FromMinutes(5));
-        }
-        return factory(entry);
-    });
+        entry.SetDefaultSlidingExpiration(Options.CacheManagerOptions.SlidingExpiration);
+        return item;
+    })!;
 
     /// <summary>
-    /// 获得或者创建指定 Key 缓存项 异步重载方法
+    /// <para lang="zh">获得或者创建指定 Key 缓存项 异步重载方法</para>
+    /// <para lang="en">Get or create cache item by key (Async)</para>
     /// </summary>
-    public Task<T> GetOrCreateAsync<T>(object key, Func<ICacheEntry, Task<T>> factory) => Cache.GetOrCreateAsync(key, async entry =>
+    public Task<TItem> GetOrCreateAsync<TItem>(object key, Func<ICacheEntry, Task<TItem>> factory) => Cache.GetOrCreateAsync(key, async entry =>
     {
-#if DEBUG
-        entry.SlidingExpiration = TimeSpan.FromSeconds(5);
-#endif
+        var item = await factory(entry);
 
-        if (key is not string)
-        {
-            entry.SetSlidingExpiration(TimeSpan.FromMinutes(5));
-        }
-        return await factory(entry);
-    });
+        entry.SetDefaultSlidingExpiration(Options.CacheManagerOptions.SlidingExpiration);
+        return item;
+    })!;
 
     /// <summary>
-    /// 设置 App 开始时间
+    /// <inheritdoc/>
     /// </summary>
-    public void SetStartTime()
+    /// <typeparam name="TItem"></typeparam>
+    /// <param name="key"></param>
+    /// <param name="value"></param>
+    public bool TryGetValue<TItem>(object key, [NotNullWhen(true)] out TItem? value)
     {
-        GetOrCreate("BootstrapBlazor_StartTime", entry => DateTimeOffset.Now);
+        var ret = Cache.TryGetValue(key, out var v);
+        value = default;
+        if (ret && v is TItem val)
+        {
+            value = val;
+        }
+        return ret;
     }
 
     /// <summary>
-    /// 获取 App 开始时间
+    /// <para lang="zh">清除指定 Key 缓存项</para>
+    /// <para lang="en">Clear cache item by key</para>
     /// </summary>
-    /// <returns></returns>
+    /// <param name="key"></param>
+    public void Clear(object? key)
+    {
+        if (key is "BootstrapBlazor_StartTime")
+        {
+            return;
+        }
+        if (key is not null)
+        {
+            Cache.Remove(key);
+        }
+        else if (Cache is MemoryCache c)
+        {
+            c.Compact(100);
+        }
+    }
+
+    /// <summary>
+    /// <para lang="zh">设置 App 开始时间</para>
+    /// <para lang="en">Set App Start Time</para>
+    /// </summary>
+    public void SetStartTime() => SetStartTime(DateTimeOffset.Now);
+
+    /// <summary>
+    /// <para lang="zh">设置 App 开始时间</para>
+    /// <para lang="en">Set App Start Time</para>
+    /// </summary>
+    private void SetStartTime(DateTimeOffset startDateTimeOffset)
+    {
+        GetOrCreate("BootstrapBlazor_StartTime", entry =>
+        {
+            entry.Priority = CacheItemPriority.NeverRemove;
+            return startDateTimeOffset;
+        });
+    }
+
+    /// <summary>
+    /// <para lang="zh">获取 App 开始时间</para>
+    /// <para lang="en">Get App Start Time</para>
+    /// </summary>
     public DateTimeOffset GetStartTime()
     {
         var ret = DateTimeOffset.MinValue;
@@ -97,6 +145,103 @@ internal class CacheManager : ICacheManager
         return ret;
     }
 
+    /// <summary>
+    /// <para lang="zh">获得 缓存数量</para>
+    /// <para lang="en">Get Cache Count</para>
+    /// </summary>
+    public long Count
+    {
+        get
+        {
+            var count = 0;
+            if (Cache is MemoryCache c)
+            {
+                count = c.Count;
+            }
+            return count;
+        }
+    }
+
+#if NET9_0_OR_GREATER
+    /// <summary>
+    /// <para lang="zh">获得 缓存键集合</para>
+    /// <para lang="en">Get Cache Keys</para>
+    /// </summary>
+    public IEnumerable<object> Keys
+    {
+        get
+        {
+            var keys = Enumerable.Empty<object>();
+            if (Cache is MemoryCache c)
+            {
+                keys = c.Keys;
+            }
+            return keys;
+        }
+    }
+
+    private object? _coherentStateInstance = null;
+
+    private MethodInfo? _allValuesMethodInfo = null;
+
+    private static readonly FieldInfo _coherentStateFieldInfo = typeof(MemoryCache).GetField("_coherentState", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+    private static MethodInfo GetAllValuesMethodInfo(Type type) => type.GetMethod("GetAllValues", BindingFlags.Instance | BindingFlags.Public)!;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    /// <param name="key"></param>
+    /// <param name="entry"></param>
+    public bool TryGetCacheEntry(object? key, [NotNullWhen(true)] out ICacheEntry? entry)
+    {
+        entry = null;
+        if (key == null)
+        {
+            return false;
+        }
+
+        if (Cache is MemoryCache cache)
+        {
+            var values = GetAllValues(cache);
+            entry = values.Find(e => e.Key == key);
+        }
+        return entry != null;
+    }
+
+    private List<ICacheEntry> GetAllValues(MemoryCache cache)
+    {
+        _coherentStateInstance = _coherentStateFieldInfo.GetValue(cache)!;
+        _allValuesMethodInfo ??= GetAllValuesMethodInfo(_coherentStateInstance.GetType());
+
+        var ret = new List<ICacheEntry>();
+        if (_allValuesMethodInfo.Invoke(_coherentStateInstance, null) is IEnumerable<ICacheEntry> values)
+        {
+            ret.AddRange(values);
+        }
+        return ret;
+    }
+#endif
+
+    #region Assembly
+    /// <summary>
+    /// <para lang="zh">获得唯一类型名称方法</para>
+    /// <para lang="en">Get Unique Type Name Method</para>
+    /// </summary>
+    /// <param name="assembly"></param>
+    public static string GetUniqueName(Assembly assembly)
+    {
+        //key不拼接，作为当前静态实例唯一标识，因为GetUniqueName方法会被频繁调用
+        return Instance.GetOrCreate(assembly, _ =>
+        {
+            return assembly.IsCollectible
+                   ? $"{assembly.GetName().Name}-{assembly.GetHashCode()}"
+                   : $"{assembly.GetName().Name}";
+        });
+    }
+
+    #endregion
+
     #region Count
     public static int ElementCount(object? value)
     {
@@ -104,10 +249,9 @@ internal class CacheManager : ICacheManager
         if (value != null)
         {
             var type = value.GetType();
-            var cacheKey = $"Lambda-Count-{type.FullName}";
+            var cacheKey = $"{CacheKeyPrefix}-Lambda-Count-{type.GetUniqueTypeName()}";
             var invoker = Instance.GetOrCreate(cacheKey, entry =>
             {
-                entry.SetDynamicAssemblyPolicy(type);
                 return LambdaExtensions.CountLambda(type).Compile();
             });
             ret = invoker(value);
@@ -118,159 +262,182 @@ internal class CacheManager : ICacheManager
 
     #region Localizer
     /// <summary>
-    /// 
+    /// <para lang="zh">通过 Type 获得 <see cref="IStringLocalizer"/> 实例</para>
+    /// <para lang="en">Get <see cref="IStringLocalizer"/> instance by Type</para>
     /// </summary>
     /// <param name="resourceSource"></param>
-    /// <returns></returns>
     public static IStringLocalizer? CreateLocalizerByType(Type resourceSource) => resourceSource.Assembly.IsDynamic
         ? null
         : Instance.Provider.GetRequiredService<IStringLocalizerFactory>().Create(resourceSource);
 
     /// <summary>
-    /// 
+    /// <para lang="zh">获得 <see cref="JsonLocalizationOptions"/> 值</para>
+    /// <para lang="en">Get <see cref="JsonLocalizationOptions"/> Value</para>
     /// </summary>
-    /// <returns></returns>
-    public static JsonLocalizationOptions GetJsonLocalizationOption()
+    private static JsonLocalizationOptions GetJsonLocalizationOption()
     {
         var localizationOptions = Instance.Provider.GetRequiredService<IOptions<JsonLocalizationOptions>>();
         return localizationOptions.Value;
     }
 
     /// <summary>
-    /// 通过 程序集与类型获得 IStringLocalizer 实例
+    /// <para lang="zh">通过 程序集与类型获得 IStringLocalizer 实例</para>
+    /// <para lang="en">Get IStringLocalizer instance by Assembly and Type Name</para>
     /// </summary>
-    /// <param name="assembly"></param>
-    /// <param name="typeName"></param>
-    /// <returns></returns>
-    public static IStringLocalizer? GetStringLocalizerFromService(Assembly assembly, string typeName) => assembly.IsDynamic
-        ? null
-        : Instance.GetOrCreate($"{nameof(GetStringLocalizerFromService)}-{CultureInfo.CurrentUICulture.Name}-{assembly.GetName().Name}-{typeName}", entry =>
+    /// <param name="assembly"><para lang="zh">Assembly 程序集实例</para><para lang="en">Assembly 程序集instance</para></param>
+    /// <param name="typeName"><para lang="zh">类型名称</para><para lang="en">typename</para></param>
+    public static IStringLocalizer? GetStringLocalizerFromService(Assembly assembly, string typeName)
     {
+        if (assembly.IsDynamic)
+        {
+            return null;
+        }
         IStringLocalizer? ret = null;
         var factories = Instance.Provider.GetServices<IStringLocalizerFactory>();
-        if (factories != null)
+        var factory = factories.LastOrDefault(a => a is not JsonStringLocalizerFactory);
+        if (factory != null)
         {
-            var factory = factories.LastOrDefault(a => a is not JsonStringLocalizerFactory);
-            if (factory != null)
+            var type = assembly.GetType(typeName);
+            if (type != null)
             {
-                var type = assembly.GetType(typeName);
-                if (type != null)
-                {
-                    ret = factory.Create(type);
-                }
+                ret = factory.Create(type);
             }
         }
         return ret;
-    });
-
-    /// <summary>
-    /// 获取指定文化本地化资源集合
-    /// </summary>
-    /// <param name="assembly"></param>
-    /// <param name="typeName"></param>
-    /// <returns></returns>
-    public static IEnumerable<LocalizedString>? GetAllStringsByTypeName(Assembly assembly, string typeName) => GetJsonStringByTypeName(GetJsonLocalizationOption(), assembly, typeName, CultureInfo.CurrentUICulture.Name);
-
-    /// <summary>
-    /// 通过指定程序集获取所有本地化信息键值集合
-    /// </summary>
-    /// <param name="option">JsonLocalizationOptions 实例</param>
-    /// <param name="assembly">Assembly 程序集实例</param>
-    /// <param name="typeName">类型名称</param>
-    /// <param name="cultureName">cultureName 未空时使用 CultureInfo.CurrentUICulture.Name</param>
-    /// <param name="forceLoad">默认 false 使用缓存值 设置 true 时内部强制重新加载</param>
-    /// <returns></returns>
-    public static IEnumerable<LocalizedString>? GetJsonStringByTypeName(JsonLocalizationOptions option, Assembly assembly, string typeName, string? cultureName = null, bool forceLoad = false)
-    {
-        return assembly.IsDynamic ? null : GetJsonStringByTypeName();
-
-        IEnumerable<LocalizedString>? GetJsonStringByTypeName()
-        {
-            cultureName ??= CultureInfo.CurrentUICulture.Name;
-            var key = $"{nameof(GetJsonStringByTypeName)}-{assembly.GetName().Name}-{cultureName}";
-            var typeKey = $"{key}-{typeName}";
-            if (forceLoad)
-            {
-                Instance.Cache.Remove(key);
-                Instance.Cache.Remove(typeKey);
-            }
-            return Instance.GetOrCreate(typeKey, entry =>
-            {
-                var sections = Instance.GetOrCreate(key, entry => option.GetJsonStringFromAssembly(assembly, cultureName));
-                return sections.FirstOrDefault(kv => typeName.Equals(kv.Key, StringComparison.OrdinalIgnoreCase))?
-                    .GetChildren()
-                    .SelectMany(kv => new[] { new LocalizedString(kv.Key, kv.Value) });
-            });
-        }
     }
 
     /// <summary>
-    /// 通过 ILocalizationResolve 接口实现类获得本地化键值集合
+    /// <para lang="zh">获取缓存的本地化资源集合，缓存未命中时通过工厂方法创建</para>
+    /// <para lang="en">Gets the cached localized string collection, creating it with the factory on a cache miss</para>
     /// </summary>
+    /// <param name="key"><para lang="zh">缓存键</para><para lang="en">Cache key</para></param>
+    /// <param name="factory"><para lang="zh">缓存未命中时用于创建资源集合的方法</para><para lang="en">Factory used to create the collection on a cache miss</para></param>
+    /// <returns><para lang="zh">缓存中已有或新创建的本地化资源集合</para><para lang="en">The cached or newly created localized string collection</para></returns>
+    internal static IEnumerable<LocalizedString> GetOrUpdateAllString(string key, Func<IEnumerable<LocalizedString>> factory)
+    {
+        return Instance.GetOrCreate(key, _ => factory());
+    }
+
+    /// <summary>
+    /// <para lang="zh">获取指定文化本地化资源集合</para>
+    /// <para lang="en">Get localized string collection for specified culture</para>
+    /// </summary>
+    /// <param name="assembly"><para lang="zh">Assembly 程序集实例</para><para lang="en">Assembly 程序集instance</para></param>
+    /// <param name="typeName"><para lang="zh">类型名称</para><para lang="en">typename</para></param>
+    public static IEnumerable<LocalizedString>? GetAllStringsByTypeName(Assembly assembly, string typeName)
+        => GetJsonStringByTypeName(GetJsonLocalizationOption(), assembly, typeName, CultureInfo.CurrentUICulture.Name);
+
+    /// <summary>
+    /// <para lang="zh">通过指定程序集获取所有本地化信息键值集合</para>
+    /// <para lang="en">Get all localized string key-value pairs by assembly</para>
+    /// </summary>
+    /// <param name="option"><para lang="zh">JsonLocalizationOptions 实例</para><para lang="en">JsonLocalizationOptions instance</para></param>
+    /// <param name="assembly"><para lang="zh">Assembly 程序集实例</para><para lang="en">Assembly 程序集instance</para></param>
+    /// <param name="typeName"><para lang="zh">类型名称</para><para lang="en">typename</para></param>
+    /// <param name="cultureName"><para lang="zh">cultureName 未空时使用 CultureInfo.CurrentUICulture.Name</para><para lang="en">cultureName 未空时使用 CultureInfo.CurrentUICulture.Name</para></param>
+    /// <param name="forceLoad"><para lang="zh">默认 false 使用缓存值 设置 true 时内部强制重新加载</para><para lang="en">default is false 使用缓存value Sets true 时内部强制重新加载</para></param>
+    public static IEnumerable<LocalizedString>? GetJsonStringByTypeName(JsonLocalizationOptions option, Assembly assembly, string typeName, string? cultureName = null, bool forceLoad = false)
+    {
+        if (assembly.IsDynamic)
+        {
+            return null;
+        }
+
+        cultureName ??= CultureInfo.CurrentUICulture.Name;
+        if (string.IsNullOrEmpty(cultureName))
+        {
+            return [];
+        }
+
+        var key = $"{CacheKeyPrefix}-{nameof(GetJsonStringByTypeName)}-{assembly.GetUniqueName()}-{cultureName}";
+        if (forceLoad)
+        {
+            Instance.Cache.Remove(key);
+        }
+
+        var localizedItems = Instance.GetOrCreate(key, entry =>
+        {
+            var sections = option.GetJsonStringFromAssembly(assembly, cultureName);
+            var items = sections.SelectMany(section => section.GetChildren().Select(kv =>
+            {
+                var value = kv.Value;
+                if (value == null && option.UseKeyWhenValueIsNull == true)
+                {
+                    value = kv.Key;
+                }
+                return new LocalizedString(kv.Key, value ?? "", false, section.Key);
+            }));
+#if NET8_0_OR_GREATER
+            return items.ToFrozenSet();
+#else
+            return items.ToHashSet();
+#endif
+        });
+        return localizedItems.Where(item => item.SearchedLocation!.Equals(typeName, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// <para lang="zh">通过 ILocalizationResolve 接口实现类获得本地化键值集合</para>
+    /// <para lang="en">Get localized string key-value pairs from ILocalizationResolve implementation</para>
+    /// </summary>
+    /// <param name="typeName"></param>
     /// <param name="includeParentCultures"></param>
-    /// <returns></returns>
-    public static IEnumerable<LocalizedString> GetAllStringsFromResolve(bool includeParentCultures = true) => Instance.GetOrCreate($"{nameof(GetAllStringsFromResolve)}-{CultureInfo.CurrentUICulture.Name}", entry => Instance.Provider.GetRequiredService<ILocalizationResolve>().GetAllStringsByCulture(includeParentCultures));
+    public static IEnumerable<LocalizedString> GetTypeStringsFromResolve(string typeName, bool includeParentCultures = true) => Instance.Provider.GetRequiredService<ILocalizationResolve>().GetAllStringsByType(typeName, includeParentCultures);
     #endregion
 
     #region DisplayName
     /// <summary>
-    /// 获得类型属性的描述信息
+    /// <para lang="zh">获得类型属性的描述信息</para>
+    /// <para lang="en">Get Description of Type Property</para>
     /// </summary>
     /// <param name="modelType"></param>
     /// <param name="fieldName"></param>
-    /// <returns></returns>
     public static string GetDisplayName(Type modelType, string fieldName)
     {
-        var cacheKey = $"{nameof(GetDisplayName)}-{CultureInfo.CurrentUICulture.Name}-{modelType.FullName}-{fieldName}";
-        var displayName = Instance.GetOrCreate(cacheKey, entry =>
+        string? dn = null;
+        // <para lang="zh">显示名称为空时通过资源文件查找 FieldName 项</para>
+        // <para lang="en">Find FieldName item in resource file when display name is null</para>
+        var localizer = modelType.Assembly.IsDynamic ? null : CreateLocalizerByType(modelType);
+        var stringLocalizer = localizer?[fieldName];
+        if (stringLocalizer is { ResourceNotFound: false })
         {
-            string? dn = null;
-            // 显示名称为空时通过资源文件查找 FieldName 项
-            var localizer = modelType.Assembly.IsDynamic ? null : CreateLocalizerByType(modelType);
-            var stringLocalizer = localizer?[fieldName];
-            if (stringLocalizer is { ResourceNotFound: false })
-            {
-                dn = stringLocalizer.Value;
-            }
-            else if (modelType.IsEnum)
-            {
-                var info = modelType.GetFieldByName(fieldName);
-                if (info != null)
-                {
-                    dn = FindDisplayAttribute(info);
-                }
-            }
-            else if (TryGetProperty(modelType, fieldName, out var propertyInfo))
-            {
-                dn = FindDisplayAttribute(propertyInfo);
-            }
-
-            entry.SetDynamicAssemblyPolicy(modelType);
-
-            return dn;
-        });
-
-        return displayName ?? fieldName;
-
-        string? FindDisplayAttribute(MemberInfo memberInfo)
-        {
-            // 回退查找 Display 标签
-            var dn = memberInfo.GetCustomAttribute<DisplayAttribute>(true)?.Name
-                ?? memberInfo.GetCustomAttribute<DisplayNameAttribute>(true)?.DisplayName
-                ?? memberInfo.GetCustomAttribute<DescriptionAttribute>(true)?.Description;
-
-            // 回退查找资源文件通过 dn 查找匹配项 用于支持 Validation
-            if (!modelType.Assembly.IsDynamic && !string.IsNullOrEmpty(dn))
-            {
-                dn = GetLocalizerValueFromResourceManager(dn);
-            }
-            return dn;
+            dn = stringLocalizer.Value;
         }
+        else if (modelType.IsEnum)
+        {
+            var info = modelType.GetFieldByName(fieldName);
+            if (info != null)
+            {
+                dn = FindDisplayAttribute(modelType, info);
+            }
+        }
+        else if (TryGetProperty(modelType, fieldName, out var propertyInfo))
+        {
+            dn = FindDisplayAttribute(modelType, propertyInfo);
+        }
+        return dn ?? fieldName;
+    }
+
+    private static string? FindDisplayAttribute(Type modelType, MemberInfo memberInfo)
+    {
+        // <para lang="zh">回退查找 Display 标签</para>
+        // <para lang="en">Fallback to find Display Attribute</para>
+        var dn = memberInfo.GetCustomAttribute<DisplayAttribute>(true)?.Name
+            ?? memberInfo.GetCustomAttribute<DisplayNameAttribute>(true)?.DisplayName
+            ?? memberInfo.GetCustomAttribute<DescriptionAttribute>(true)?.Description;
+
+        // <para lang="zh">回退查找资源文件通过 dn 查找匹配项 用于支持 Validation</para>
+        // <para lang="en">Fallback to find matching item in resource file by dn for Validation</para>
+        if (!modelType.Assembly.IsDynamic && !string.IsNullOrEmpty(dn))
+        {
+            dn = GetLocalizerValueFromResourceManager(dn);
+        }
+        return dn;
     }
 
     public static List<SelectedItem> GetNullableBoolItems(Type modelType, string fieldName)
     {
-        var cacheKey = $"{nameof(GetNullableBoolItems)}-{CultureInfo.CurrentUICulture.Name}-{modelType.FullName}-{fieldName}";
+        var cacheKey = $"{CacheKeyPrefix}-{nameof(GetNullableBoolItems)}-{modelType.GetUniqueTypeName()}-{fieldName}-{CultureInfo.CurrentUICulture.Name}";
         return Instance.GetOrCreate(cacheKey, entry =>
         {
             var items = new List<SelectedItem>();
@@ -285,7 +452,8 @@ internal class CacheManager : ICacheManager
             {
                 string? dn = null;
 
-                // 优先读取资源文件配置
+                // <para lang="zh">优先读取资源文件配置</para>
+                // <para lang="en">Prioritize reading resource file configuration</para>
                 var stringLocalizer = localizer?[$"{fieldName}-{itemName}"];
                 if (stringLocalizer is { ResourceNotFound: false })
                 {
@@ -293,7 +461,8 @@ internal class CacheManager : ICacheManager
                 }
                 else if (TryGetProperty(modelType, fieldName, out var propertyInfo))
                 {
-                    // 类资源文件未找到 回落查找标签
+                    // <para lang="zh">类资源文件未找到 回落查找标签</para>
+                    // <para lang="en">Class resource file not found, fallback to find Attribute</para>
                     var attr = propertyInfo.GetCustomAttribute<NullableBoolItemsAttribute>(true);
                     if (attr != null && !modelType.Assembly.IsDynamic)
                     {
@@ -301,7 +470,8 @@ internal class CacheManager : ICacheManager
                     }
                 }
 
-                // 回落读取 NullableBoolItemsAttribute 资源文件配置
+                // <para lang="zh">回落读取 NullableBoolItemsAttribute 资源文件配置</para>
+                // <para lang="en">Fallback to read NullableBoolItemsAttribute resource file configuration</para>
                 return dn ?? FindDisplayTextByItemName(itemName);
             }
 
@@ -315,10 +485,10 @@ internal class CacheManager : ICacheManager
     }
 
     /// <summary>
-    /// 通过指定 Key 获取资源文件中的键值
+    /// <para lang="zh">通过指定 Key 获取资源文件中的键值</para>
+    /// <para lang="en">Get value from resource file by key</para>
     /// </summary>
     /// <param name="key"></param>
-    /// <returns></returns>
     private static string? GetLocalizerValueFromResourceManager(string key)
     {
         string? dn = null;
@@ -347,143 +517,150 @@ internal class CacheManager : ICacheManager
     #region Placeholder
     public static string? GetPlaceholder(Type modelType, string fieldName)
     {
-        var cacheKey = $"{nameof(GetPlaceholder)}-{CultureInfo.CurrentUICulture.Name}-{modelType.FullName}-{fieldName}";
-        return Instance.GetOrCreate(cacheKey, entry =>
+        // 通过资源文件查找 FieldName 项
+        string? ret = null;
+        var localizer = CreateLocalizerByType(modelType);
+        if (localizer != null)
         {
-            // 通过资源文件查找 FieldName 项
-            string? ret = null;
-            var localizer = CreateLocalizerByType(modelType);
-            if (localizer != null)
+            var stringLocalizer = localizer[$"{fieldName}.PlaceHolder"];
+            if (!stringLocalizer.ResourceNotFound)
             {
-                var stringLocalizer = localizer[$"{fieldName}.PlaceHolder"];
-                if (stringLocalizer is { ResourceNotFound: false })
-                {
-                    ret = stringLocalizer.Value;
-                }
-                else if (TryGetProperty(modelType, fieldName, out var propertyInfo))
-                {
-                    var placeHolderAttribute = propertyInfo.GetCustomAttribute<PlaceHolderAttribute>(true);
-                    if (placeHolderAttribute != null)
-                    {
-                        ret = placeHolderAttribute.Text;
-                    }
-                }
-
-                entry.SetDynamicAssemblyPolicy(modelType);
+                ret = stringLocalizer.Value;
             }
-            return ret;
-        });
+            else if (TryGetProperty(modelType, fieldName, out var propertyInfo))
+            {
+                var placeHolderAttribute = propertyInfo.GetCustomAttribute<PlaceHolderAttribute>(true);
+                if (placeHolderAttribute != null)
+                {
+                    ret = placeHolderAttribute.Text;
+                }
+            }
+        }
+        return ret;
     }
     #endregion
 
     #region Lambda Property
     public static bool TryGetProperty(Type modelType, string fieldName, [NotNullWhen(true)] out PropertyInfo? propertyInfo)
     {
-        var cacheKey = $"{nameof(TryGetProperty)}-{modelType.FullName}-{fieldName}";
-        propertyInfo = Instance.GetOrCreate(cacheKey, entry =>
+        var props = modelType.GetRuntimeProperties();
+
+        // 支持 MetadataType
+        var metadataType = modelType.GetCustomAttribute<MetadataTypeAttribute>(false);
+        if (metadataType != null)
         {
-            var props = modelType.GetRuntimeProperties().AsEnumerable();
+            props = props.Concat(metadataType.MetadataClassType.GetRuntimeProperties());
+        }
 
-            // 支持 MetadataType
-            var metadataType = modelType.GetCustomAttribute<MetadataTypeAttribute>(false);
-            if (metadataType != null)
-            {
-                props = props.Concat(metadataType.MetadataClassType.GetRuntimeProperties());
-            }
-
-            var pi = props.FirstOrDefault(p => p.Name == fieldName);
-
-            entry.SetDynamicAssemblyPolicy(modelType);
-
-            return pi;
-        });
+        propertyInfo = props.FirstOrDefault(p => p.Name == fieldName);
         return propertyInfo != null;
     }
 
-    public static TResult GetPropertyValue<TModel, TResult>(TModel model, string fieldName)
+    public static TResult GetPropertyValue<TModel, TResult>(TModel model, string fieldName) => (model is IDynamicColumnsObject d)
+        ? (TResult)d.GetValue(fieldName)!
+        : GetValue<TModel, TResult>(model, fieldName);
+
+    private static TResult GetValue<TModel, TResult>(TModel model, string fieldName)
+    {
+        var invoker = GetGetValueInvoker<TModel, TResult>(model, fieldName);
+        return invoker(model);
+    }
+
+    private static Func<TModel, TResult> GetGetValueInvoker<TModel, TResult>(TModel model, string fieldName)
     {
         if (model == null)
         {
             throw new ArgumentNullException(nameof(model));
         }
+
         var type = model.GetType();
-        var cacheKey = ($"Lambda-Get-{type.FullName}", typeof(TModel), fieldName, typeof(TResult));
-        var invoker = Instance.GetOrCreate(cacheKey, entry =>
+        Func<TModel, TResult> invoker;
+        if (type.Assembly.IsDynamic)
         {
-            entry.SetDynamicAssemblyPolicy(type);
-            return LambdaExtensions.GetPropertyValueLambda<TModel, TResult>(model, fieldName).Compile();
-        });
-        return invoker(model);
+            invoker = LambdaExtensions.GetPropertyValueLambda<TModel, TResult>(model, fieldName).Compile();
+        }
+        else
+        {
+            var cacheKey = $"{CacheKeyPrefix}-Lambda-Get-{type.GetUniqueTypeName()}-{typeof(TModel)}-{fieldName}-{typeof(TResult)}";
+            invoker = Instance.GetOrCreate(cacheKey, entry => LambdaExtensions.GetPropertyValueLambda<TModel, TResult>(model, fieldName).Compile());
+        }
+        return invoker;
     }
 
     public static void SetPropertyValue<TModel, TValue>(TModel model, string fieldName, TValue value)
     {
+        if (model is IDynamicColumnsObject d)
+        {
+            d.SetValue(fieldName, value);
+        }
+        else
+        {
+            var invoker = GetSetPropertyValueInvoker<TModel, TValue>(model, fieldName);
+            invoker(model, value);
+        }
+    }
+
+    private static Action<TModel, TValue> GetSetPropertyValueInvoker<TModel, TValue>(TModel model, string fieldName)
+    {
         if (model == null)
         {
             throw new ArgumentNullException(nameof(model));
         }
+
         var type = model.GetType();
-        var cacheKey = ($"Lambda-Set-{type.FullName}", typeof(TModel), fieldName, typeof(TValue));
-        var invoker = Instance.GetOrCreate(cacheKey, entry =>
+        Action<TModel, TValue> invoker;
+        if (type.Assembly.IsDynamic)
         {
-            entry.SetDynamicAssemblyPolicy(type);
-            return LambdaExtensions.SetPropertyValueLambda<TModel, TValue>(model, fieldName).Compile();
-        });
-        invoker(model, value);
+            invoker = LambdaExtensions.SetPropertyValueLambda<TModel, TValue>(model, fieldName).Compile();
+        }
+        else
+        {
+            var cacheKey = $"{CacheKeyPrefix}-Lambda-Set-{type.GetUniqueTypeName()}-{typeof(TModel)}-{fieldName}-{typeof(TValue)}";
+            invoker = Instance.GetOrCreate(cacheKey, entry => LambdaExtensions.SetPropertyValueLambda<TModel, TValue>(model, fieldName).Compile());
+        }
+        return invoker;
     }
 
     /// <summary>
-    /// 获得 指定模型标记 <see cref="KeyAttribute"/> 的属性值
+    /// <para lang="zh">获得 指定模型标记 <see cref="KeyAttribute"/> 的属性值</para>
+    /// <para lang="en">Get property value of specified model marked with <see cref="KeyAttribute"/></para>
     /// </summary>
     /// <typeparam name="TModel"></typeparam>
     /// <typeparam name="TValue"></typeparam>
     /// <param name="model"></param>
     /// <param name="customAttribute"></param>
-    /// <returns></returns>
-    public static TValue GetKeyValue<TModel, TValue>(TModel model, Type? customAttribute = null)
+    public static TValue? GetKeyValue<TModel, TValue>(TModel model, Type? customAttribute = null)
     {
-        if (model == null)
+        var ret = default(TValue);
+        if (model != null)
         {
-            throw new ArgumentNullException(nameof(model));
+            var type = model.GetType();
+            var cacheKey = $"{CacheKeyPrefix}-Lambda-{nameof(GetKeyValue)}-{type.GetUniqueTypeName()}-{typeof(TModel)}-{customAttribute?.GetUniqueTypeName()}";
+            var invoker = Instance.GetOrCreate(cacheKey, entry => LambdaExtensions.GetKeyValue<TModel, TValue>(customAttribute).Compile());
+            ret = invoker(model);
         }
-        var type = model.GetType();
-        var cacheKey = ($"Lambda-GetKeyValue-{type.FullName}-{customAttribute?.FullName}", typeof(TModel));
-        var invoker = Instance.GetOrCreate(cacheKey, entry =>
-        {
-            entry.SetDynamicAssemblyPolicy(type);
-
-            return LambdaExtensions.GetKeyValue<TModel, TValue>(customAttribute).Compile();
-        });
-        return invoker(model);
+        return ret;
     }
     #endregion
 
     #region Lambda Sort
     public static Func<IEnumerable<T>, string, SortOrder, IEnumerable<T>> GetSortFunc<T>()
     {
-        var cacheKey = $"Lambda-{nameof(LambdaExtensions.GetSortLambda)}-{typeof(T).FullName}";
-        return Instance.GetOrCreate(cacheKey, entry =>
-        {
-            entry.SetDynamicAssemblyPolicy(typeof(T));
-            return LambdaExtensions.GetSortLambda<T>().Compile();
-        });
+        var cacheKey = $"{CacheKeyPrefix}-Lambda-{nameof(GetSortFunc)}-{typeof(T).GetUniqueTypeName()}";
+        return Instance.GetOrCreate(cacheKey, entry => LambdaExtensions.GetSortLambda<T>().Compile());
     }
 
     public static Func<IEnumerable<T>, List<string>, IEnumerable<T>> GetSortListFunc<T>()
     {
-        var cacheKey = $"Lambda-{nameof(LambdaExtensions.GetSortListLambda)}-{typeof(T).FullName}";
-        return Instance.GetOrCreate(cacheKey, entry =>
-        {
-            entry.SetDynamicAssemblyPolicy(typeof(T));
-            return LambdaExtensions.GetSortListLambda<T>().Compile();
-        });
+        var cacheKey = $"{CacheKeyPrefix}-Lambda-{nameof(GetSortListFunc)}-{typeof(T).GetUniqueTypeName()}";
+        return Instance.GetOrCreate(cacheKey, entry => LambdaExtensions.GetSortListLambda<T>().Compile());
     }
     #endregion
 
     #region Lambda ConvertTo
     public static Func<object, IEnumerable<string?>> CreateConverterInvoker(Type type)
     {
-        var cacheKey = $"Lambda-{nameof(CreateConverterInvoker)}-{type.FullName}";
+        var cacheKey = $"{CacheKeyPrefix}-Lambda-{nameof(CreateConverterInvoker)}-{type.GetUniqueTypeName()}";
         return Instance.GetOrCreate(cacheKey, entry =>
         {
             var method = typeof(CacheManager)
@@ -493,8 +670,6 @@ internal class CacheManager : ICacheManager
             var para_exp = Expression.Parameter(typeof(object));
             var convert = Expression.Convert(para_exp, typeof(List<>).MakeGenericType(type));
             var body = Expression.Call(method, convert);
-
-            entry.SetDynamicAssemblyPolicy(type);
             return Expression.Lambda<Func<object, IEnumerable<string?>>>(body, para_exp).Compile();
         });
     }
@@ -504,15 +679,25 @@ internal class CacheManager : ICacheManager
         : source.Select(i => i?.ToString());
     #endregion
 
+    #region OnValueChanged Lambda
+    /// <summary>
+    /// <para lang="zh">创建 OnValueChanged 回调委托</para>
+    /// <para lang="en">Create OnValueChanged Callback Delegate</para>
+    /// </summary>
+    /// <typeparam name="TModel"></typeparam>
+    /// <param name="fieldType"></param>
+    public static Func<TModel, ITableColumn, Func<TModel, ITableColumn, object?, Task>, object> GetOnValueChangedInvoke<TModel>(Type fieldType)
+    {
+        var cacheKey = $"{CacheKeyPrefix}-Lambda-{nameof(GetOnValueChangedInvoke)}-{typeof(TModel).GetUniqueTypeName()}-{fieldType.GetUniqueTypeName()}";
+        return Instance.GetOrCreate(cacheKey, entry => Utility.CreateOnValueChanged<TModel>(fieldType).Compile());
+    }
+    #endregion
+
     #region Format
     public static Func<object, string, IFormatProvider?, string> GetFormatInvoker(Type type)
     {
-        var cacheKey = $"{nameof(GetFormatInvoker)}-{nameof(GetFormatLambda)}-{type.FullName}";
-        return Instance.GetOrCreate(cacheKey, entry =>
-        {
-            entry.SetDynamicAssemblyPolicy(type);
-            return GetFormatLambda(type).Compile();
-        });
+        var cacheKey = $"{CacheKeyPrefix}-Lambda-{nameof(GetFormatInvoker)}-{type.GetUniqueTypeName()}";
+        return Instance.GetOrCreate(cacheKey, entry => GetFormatLambda(type).Compile());
 
         static Expression<Func<object, string, IFormatProvider?, string>> GetFormatLambda(Type type)
         {
@@ -523,7 +708,7 @@ internal class CacheManager : ICacheManager
             if (type.IsAssignableTo(typeof(IFormattable)))
             {
                 // 通过 IFormattable 接口格式化
-                var mi = type.GetMethod("ToString", new Type[] { typeof(string), typeof(IFormatProvider) });
+                var mi = type.GetMethod("ToString", [typeof(string), typeof(IFormatProvider)]);
                 if (mi != null)
                 {
                     body = Expression.Call(Expression.Convert(exp_p1, type), mi, exp_p2, exp_p3);
@@ -532,13 +717,16 @@ internal class CacheManager : ICacheManager
             else
             {
                 // 通过 ToString() 方法格式化
-                var mi = type.GetMethod("ToString");
+                var mi = type.GetMethod("ToString", []);
                 if (mi != null)
                 {
                     body = Expression.Call(Expression.Convert(exp_p1, type), mi);
                 }
             }
-            return body == null
+            return BuildExpression();
+
+            [ExcludeFromCodeCoverage]
+            Expression<Func<object, string, IFormatProvider?, string>> BuildExpression() => body == null
                 ? (s, f, provider) => s.ToString() ?? ""
                 : Expression.Lambda<Func<object, string, IFormatProvider?, string>>(body, exp_p1, exp_p2, exp_p3);
         }
@@ -546,12 +734,8 @@ internal class CacheManager : ICacheManager
 
     public static Func<object, IFormatProvider?, string> GetFormatProviderInvoker(Type type)
     {
-        var cacheKey = $"{nameof(GetFormatProviderInvoker)}-{nameof(GetFormatProviderLambda)}-{type.FullName}";
-        return Instance.GetOrCreate(cacheKey, entry =>
-        {
-            entry.SetDynamicAssemblyPolicy(type);
-            return GetFormatProviderLambda(type).Compile();
-        });
+        var cacheKey = $"{CacheKeyPrefix}-Lambda-{nameof(GetFormatProviderInvoker)}-{type.GetUniqueTypeName()}";
+        return Instance.GetOrCreate(cacheKey, entry => GetFormatProviderLambda(type).Compile());
 
         static Expression<Func<object, IFormatProvider?, string>> GetFormatProviderLambda(Type type)
         {
@@ -559,7 +743,7 @@ internal class CacheManager : ICacheManager
             var exp_p2 = Expression.Parameter(typeof(IFormatProvider));
             Expression? body;
 
-            var mi = type.GetMethod("ToString", new Type[] { typeof(IFormatProvider) });
+            var mi = type.GetMethod("ToString", [typeof(IFormatProvider)]);
             if (mi != null)
             {
                 // 通过 ToString(IFormatProvider? provider) 接口格式化
@@ -574,5 +758,22 @@ internal class CacheManager : ICacheManager
             return Expression.Lambda<Func<object, IFormatProvider?, string>>(body, exp_p1, exp_p2);
         }
     }
+
+    public static object GetFormatterInvoker(Type type, Func<object, Task<string?>> formatter)
+    {
+        var cacheKey = $"{CacheKeyPrefix}-Lambda-{nameof(GetFormatterInvoker)}-{type.GetUniqueTypeName()}";
+        var invoker = Instance.GetOrCreate(cacheKey, entry => GetFormatterInvokerLambda(type).Compile());
+        return invoker(formatter);
+
+        static Expression<Func<Func<object, Task<string?>>, object>> GetFormatterInvokerLambda(Type type)
+        {
+            var method = typeof(CacheManager).GetMethod(nameof(InvokeFormatterAsync), BindingFlags.Static | BindingFlags.NonPublic)!.MakeGenericMethod(type);
+            var exp_p1 = Expression.Parameter(typeof(Func<object?, Task<string?>>));
+            var body = Expression.Call(null, method, exp_p1);
+            return Expression.Lambda<Func<Func<object, Task<string?>>, object>>(body, exp_p1);
+        }
+    }
+
+    private static Func<TType, Task<string?>> InvokeFormatterAsync<TType>(Func<object?, Task<string?>> formatter) => new(v => formatter(v));
     #endregion
 }

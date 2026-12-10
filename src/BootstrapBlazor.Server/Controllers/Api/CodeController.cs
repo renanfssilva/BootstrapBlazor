@@ -1,13 +1,14 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+﻿// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
-using BootstrapBlazor.Shared;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using System.Net;
+using RouteAttribute = Microsoft.AspNetCore.Mvc.RouteAttribute;
 
-namespace BootstrapBlazor.Server.Controllers.Api;
+namespace BootstrapBlazor.Controllers.Api;
 
 /// <summary>
 /// 
@@ -24,10 +25,10 @@ public class CodeController : ControllerBase
     /// <param name="options"></param>
     /// <returns></returns>
     [HttpGet]
-    public async Task<string> Get([FromQuery] string fileName, [FromServices] HttpClient client, [FromServices] IOptionsMonitor<WebsiteOptions> options)
+    public async Task<string> Get([FromQuery] string fileName, [FromServices] HttpClient client, [FromServices] IOptions<WebsiteOptions> options)
     {
         var ret = "";
-        client.BaseAddress = new Uri(options.CurrentValue.RepositoryUrl);
+        client.BaseAddress = new Uri(options.Value.SourceUrl);
         try
         {
             ret = await client.GetStringAsync(fileName);

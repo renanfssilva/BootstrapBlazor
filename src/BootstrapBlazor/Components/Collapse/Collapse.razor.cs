@@ -1,24 +1,32 @@
-﻿// Copyright (c) Argo Zhang (argo@163.com). All rights reserved.
-// Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Website: https://www.blazor.zone or https://argozhang.github.io/
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the Apache 2.0 License
+// See the LICENSE file in the project root for more information.
+// Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// 
+/// <para lang="zh">Collapse 组件</para>
+/// <para lang="en">Collapse component</para>
 /// </summary>
 public partial class Collapse
 {
-    private ElementReference CollapseElement { get; set; }
-
-    private static string? GetButtonClassString(CollapseItem item) => CssBuilder.Default("accordion-button")
+    private static string? GetHeaderButtonClassString(CollapseItem item) => CssBuilder.Default("accordion-button")
         .AddClass("collapsed", item.IsCollapsed)
-        .AddClass($"btn-{item.TitleColor.ToDescriptionString()}", item.TitleColor != Color.None)
-        .AddClass($"accordion-button-{item.TitleColor.ToDescriptionString()}", item.TitleColor != Color.None)
+        .AddClass($"bg-{item.TitleColor.ToDescriptionString()}", item.TitleColor != Color.None)
         .Build();
 
-    private static string? GetClassString(bool collpased) => CssBuilder.Default("accordion-collapse collapse")
-        .AddClass("show", !collpased)
+    private static string? GetItemIconString(CollapseItem item) => CssBuilder.Default("accordion-item-icon")
+        .AddClass(item.Icon)
+        .Build();
+
+    private static string? GetHeaderClassString(CollapseItem item) => CssBuilder.Default("accordion-header")
+        .AddClass($"bg-{item.TitleColor.ToDescriptionString()}", item.TitleColor != Color.None)
+        .AddClass(item.HeaderClass)
+        .Build();
+
+    private static string? GetClassString(bool collapsed) => CssBuilder.Default("accordion-collapse collapse")
+        .AddClass("show", !collapsed)
         .Build();
 
     private string? ClassString => CssBuilder.Default("accordion")
@@ -30,33 +38,49 @@ public partial class Collapse
         .AddClass(item.Class, !string.IsNullOrEmpty(item.Class))
         .Build();
 
-    private readonly List<CollapseItem> _items = new();
+    private string GetTargetId(CollapseItem item) => ComponentIdGenerator.Generate(item);
+
+    private string? GetTargetIdString(CollapseItem item) => $"#{GetTargetId(item)}";
+
+    private string? ParentIdString => IsAccordion ? $"#{Id}" : null;
 
     /// <summary>
-    /// 获得/设置 CollapseItem 集合
+    /// <para lang="zh">获得/设置 CollapseItem 集合</para>
+    /// <para lang="en">Gets or sets CollapseItem collection</para>
     /// </summary>
-    protected IEnumerable<CollapseItem> Items => _items;
+    protected List<CollapseItem> Items { get; } = new(10);
 
     /// <summary>
-    /// 获得/设置 是否为手风琴效果 默认为 false
+    /// <para lang="zh">获得/设置 是否为手风琴效果 默认为 false</para>
+    /// <para lang="en">Gets or sets whether to use accordion effect, default is false</para>
     /// </summary>
     [Parameter]
     public bool IsAccordion { get; set; }
 
     /// <summary>
-    /// 获得/设置 CollapseItems 模板
+    /// <para lang="zh">获得/设置 CollapseItems 模板</para>
+    /// <para lang="en">Gets or sets CollapseItems template</para>
     /// </summary>
     [Parameter]
     public RenderFragment? CollapseItems { get; set; }
 
     /// <summary>
-    /// 获得/设置 CollapseItem 展开收缩时回调方法
+    /// <para lang="zh">获得/设置 CollapseItem 展开收缩时回调方法</para>
+    /// <para lang="en">Gets or sets callback when CollapseItem expands or collapses</para>
     /// </summary>
     [Parameter]
     public Func<CollapseItem, Task>? OnCollapseChanged { get; set; }
 
     private async Task OnClickItem(CollapseItem item)
     {
+        if (IsAccordion && item.IsCollapsed)
+        {
+            // 手风琴模式，设置其他项收起
+            foreach (var i in Items.Where(i => i != item && !i.IsCollapsed))
+            {
+                i.SetCollapsed(true);
+            }
+        }
         item.SetCollapsed(!item.IsCollapsed);
         if (OnCollapseChanged != null)
         {
@@ -65,22 +89,16 @@ public partial class Collapse
     }
 
     /// <summary>
-    /// 添加 TabItem 方法 由 TabItem 方法加载时调用
+    /// <para lang="zh">添加 CollapseItem 方法 由 CollapseItem 方法加载时调用</para>
+    /// <para lang="en">Add CollapseItem method, called when CollapseItem loads</para>
     /// </summary>
-    /// <param name="item">TabItemBase 实例</param>
-    internal void AddItem(CollapseItem item) => _items.Add(item);
+    /// <param name="item"><para lang="zh">TabItemBase 实例</para><para lang="en">TabItemBase instance</para></param>
+    internal void AddItem(CollapseItem item) => Items.Add(item);
 
     /// <summary>
-    /// OnAfterRender 方法
+    /// <para lang="zh">移除 CollapseItem 方法 由 CollapseItem 方法 Dispose 时调用</para>
+    /// <para lang="en">Remove CollapseItem method, called when CollapseItem disposes</para>
     /// </summary>
-    /// <param name="firstRender"></param>
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        await base.OnAfterRenderAsync(firstRender);
-
-        if (firstRender)
-        {
-            await JSRuntime.InvokeVoidAsync(CollapseElement, "bb_collapse");
-        }
-    }
+    /// <param name="item"><para lang="zh">TabItemBase 实例</para><para lang="en">TabItemBase instance</para></param>
+    internal void RemoveItem(CollapseItem item) => Items.Remove(item);
 }

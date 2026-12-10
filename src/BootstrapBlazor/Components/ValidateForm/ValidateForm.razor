@@ -1,12 +1,26 @@
-﻿@namespace BootstrapBlazor.Components
-@inherits IdComponentBase
+@namespace BootstrapBlazor.Components
+@inherits BootstrapModuleComponentBase
+@attribute [BootstrapModuleAutoLoader]
 
 @if (Model != null)
 {
-    <CascadingValue Value="this">
-        <EditForm Model="@Model" @attributes="@AdditionalAttributes" id="@Id" OnValidSubmit="@OnValidSubmitForm" OnInvalidSubmit="@OnInvalidSubmit">
-            <BootstrapBlazorDataAnnotationsValidator @ref="Validator"/>
-            @ChildContent
-        </EditForm>
+    <CascadingValue Value="this" IsFixed="true">
+        @if (IsFormless)
+        {
+            <CascadingValue Value="_formlessEditContext" IsFixed="true">
+                <BootstrapBlazorDataAnnotationsValidator @ref="_validator" />
+                @ChildContent
+            </CascadingValue>
+        }
+        else
+        {
+            <EditForm @attributes="@AdditionalAttributes" id="@Id" Model="@Model"
+                      data-bb-dissubmit="@DisableAutoSubmitString" data-bb-invalid-result="@ShowAllInvalidResultString"
+                      style="@StyleString"
+                      OnSubmit="@OnSubmitForm">
+                <BootstrapBlazorDataAnnotationsValidator @ref="_validator" />
+                @ChildContent
+            </EditForm>
+        }
     </CascadingValue>
 }

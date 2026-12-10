@@ -1,35 +1,13 @@
-﻿{
-  "BootstrapBlazor.Components.AnchorLink": {
-    "TooltipText": "拷贝成功"
-  },
+{
   "BootstrapBlazor.Components.AutoComplete": {
     "NoDataTip": "无匹配数据",
     "PlaceHolder": "请输入"
-  },
-  "BootstrapBlazor.Components.BarcodeReader": {
-    "ButtonScanText": "扫描",
-    "ButtonStopText": "关闭",
-    "AutoStopText": "自动关闭",
-    "DeviceLabel": "摄像头",
-    "InitDevicesString": "正在识别摄像头",
-    "NotFoundDevicesString": "未找到视频相关设备"
   },
   "BootstrapBlazor.Components.Captcha": {
     "HeaderText": "请完成安全验证",
     "BarText": "向右滑动填充拼图",
     "FailedText": "加载失败",
-    "LoadText": "正在加载 ...",
-    "TryText": "再试一次"
-  },
-  "BootstrapBlazor.Components.Camera": {
-    "DeviceLabel": "摄像头",
-    "InitDevicesString": "正在识别摄像头",
-    "PlayText": "开启",
-    "StopText": "关闭",
-    "PhotoText": "拍照",
-    "FrontText": "前置",
-    "BackText": "后置",
-    "NotFoundDevicesString": "未找到视频相关设备"
+    "LoadText": "正在加载 ..."
   },
   "BootstrapBlazor.Components.Calendar": {
     "PreviousYear": "上一年",
@@ -56,6 +34,7 @@
     "AutoScrollText": "自动滚屏"
   },
   "BootstrapBlazor.Components.DateTimePicker": {
+    "PickerButtonText": "选择",
     "DatePlaceHolder": "选择日期",
     "TimePlaceHolder": "选择时间",
     "DateTimePlaceHolderText": "请选择日期时间",
@@ -77,25 +56,23 @@
     "Months": "1,2,3,4,5,6,7,8,9,10,11,12",
     "MonthLists": "一月,二月,三月,四月,五月,六月,七月,八月,九月,十月,十一月,十二月",
     "WeekLists": "日,一,二,三,四,五,六",
-    "GenericTypeErroMessage": "DateTimePicker 组件仅支持绑定泛型为 DateTime 或者 DateTime?",
-    "Today": "今天",
-    "Yesterday": "昨天",
-    "Weekago": "一周前"
+    "GenericTypeErrorMessage": "DateTimePicker 组件仅支持绑定泛型为 DateTime DateTime? DateTimeOffset DateTimeOffset?"
   },
   "BootstrapBlazor.Components.DateTimeRange": {
     "SeparateText": "至",
-    "StartPlaceHolderText": "开始日期",
-    "EndPlaceHolderText": "结束日期",
+    "StartPlaceHolderText": "开始时间",
+    "EndPlaceHolderText": "结束时间",
     "ClearButtonText": "清空",
     "TodayButtonText": "今天",
     "ConfirmButtonText": "确定",
+    "DateTimeFormat": "yyyy-MM-dd HH\\:mm\\:ss",
     "DateFormat": "yyyy-MM-dd",
-    "Last7Days": "最近 7 天",
-    "Last30Days": "最近 30 天",
-    "ThisMonth": "这个月",
-    "LastMonth": "上个月"
+    "TimeFormat": "hh\\:mm\\:ss"
   },
   "BootstrapBlazor.Components.BootstrapInputNumber": {
+    "ParsingErrorMessage": "{0}字段值必须为 Number 类型"
+  },
+  "BootstrapBlazor.Components.BootstrapInputCurrency": {
     "ParsingErrorMessage": "{0}字段值必须为 Number 类型"
   },
   "BootstrapBlazor.Components.ResultDialogOption": {
@@ -119,7 +96,7 @@
   "BootstrapBlazor.Components.EqualToValidator": {
     "ErrorMessage": "你的输入不相同"
   },
-  "BootstrapBlazor.Components.ErrorLogger": {
+  "BootstrapBlazor.Components.BootstrapBlazorErrorBoundary": {
     "ToastTitle": "应用程序错误"
   },
   "BootstrapBlazor.Components.GoTop": {
@@ -141,7 +118,8 @@
   "BootstrapBlazor.Components.ModalDialog": {
     "CloseButtonText": "关闭",
     "SaveButtonText": "保存",
-    "PrintButtonText": "打印"
+    "PrintButtonText": "打印",
+    "ExportPdfButtonText": "导出 Pdf"
   },
   "BootstrapBlazor.Components.MultiSelect": {
     "PlaceHolder": "点击进行多选 ...",
@@ -149,19 +127,11 @@
     "ReverseSelectText": "反选",
     "ClearText": "清除",
     "MinErrorMessage": "最少请选择 {0} 项",
-    "MaxErrorMessage": "最多可以选择 {0} 项"
+    "MaxErrorMessage": "最多可以选择 {0} 项",
+    "NoSearchDataText": "无数据"
   },
   "BootstrapBlazor.Components.Pagination": {
-    "AiraPageLabel": "分页组件",
-    "AiraPrevPageText": "上一页",
-    "AiraFirstPageText": "第一页",
-    "AiraNextPageText": "下一页",
-    "PageInfoText": "显示第 {0} 到第 {1} 条记录",
-    "TotalInfoText": "，总共 {0} 条记录",
-    "PrePageInfoText": "每页显示",
-    "RowInfoText": "条记录",
-    "LabelString": "第 {0} 页",
-    "SelectItemsText": "{0}"
+    "GotoNavigatorLabelText": "导航到"
   },
   "BootstrapBlazor.Components.PopConfirmButton": {
     "CloseButtonText": "取消",
@@ -171,15 +141,18 @@
   "BootstrapBlazor.Components.PrintButton": {
     "Text": "打印"
   },
-  "BootstrapBlazor.Components.QRCode": {
-    "PlaceHolder": "请输入内容",
-    "ClearButtonText": "清除",
-    "GenerateButtonText": "生成"
+  "BootstrapBlazor.Components.Repeater": {
+    "EmptyText": "无数据"
   },
   "BootstrapBlazor.Components.Search": {
-    "SearchButtonText": "搜索"
+    "SearchButtonText": "搜索",
+    "NoDataTip": "无数据"
   },
   "BootstrapBlazor.Components.Select": {
+    "PlaceHolder": "请选择 ...",
+    "NoSearchDataText": "无数据"
+  },
+  "BootstrapBlazor.Components.SelectTree": {
     "PlaceHolder": "请选择 ..."
   },
   "BootstrapBlazor.Components.StringLengthValidator": {
@@ -198,7 +171,17 @@
     "CloseCurrentTabText": "关闭当前标签",
     "CloseOtherTabsText": "关闭其他标签",
     "CloseAllTabsText": "关闭所有标签",
-    "NotFoundTabText": "未找到"
+    "NotFoundTabText": "未找到",
+    "RefreshToolbarTooltipText": "刷新",
+    "FullscreenToolbarTooltipText": "全屏",
+    "PrevTabNavLinkTooltipText": "上一个标签",
+    "NextTabNavLinkTooltipText": "下一个标签",
+    "CloseTabNavLinkTooltipText": "关闭",
+    "ContextRefresh": "刷新",
+    "ContextClose": "关闭",
+    "ContextCloseOther": "关闭其他",
+    "ContextCloseAll": "关闭全部",
+    "ContextFullScreen": "全屏"
   },
   "BootstrapBlazor.Components.Table": {
     "AddButtonText": "新建",
@@ -220,6 +203,8 @@
     "SearchButtonText": "搜索",
     "ResetSearchButtonText": "清空搜索",
     "AdvanceButtonText": "高级搜索",
+    "AdvancedSortModalTitle": "自定义排序",
+    "AdvancedSortButtonText": "高级排序",
     "CheckboxDisplayText": "选择",
     "EditModalTitle": "编辑窗口",
     "AddModalTitle": "新建窗口",
@@ -252,14 +237,34 @@
     "ExportToastTitle": "导出数据",
     "ExportToastContent": "导出数据 {0}，{1} 秒后自动关闭",
     "ExportToastInProgressContent": "正在导出数据，请稍后, {0} 秒后自动关闭",
-    "ExportExcelDropdownItemText": "微软 Excel 格式"
+    "ExportCsvDropdownItemText": "微软 Csv 格式",
+    "ExportExcelDropdownItemText": "微软 Excel 格式",
+    "ExportPdfDropdownItemText": "Pdf 格式",
+    "PageInfoText": "{0} - {1} 共 {2} 条",
+    "PageItemsText": "{0} 条/页",
+    "CopyColumnTooltipText": "拷贝列内容到剪切板",
+    "CopyColumnCopiedTooltipText": "已拷贝",
+    "ColumnWidthTooltipPrefix": "宽度：",
+    "ColumnToolboxTitle": "操作",
+    "AlignLeftText": "左对齐",
+    "AlignLeftTooltipText": "点击后本列文本左对齐",
+    "AlignCenterText": "居中",
+    "AlignCenterTooltipText": "点击后本列文本居中对齐",
+    "AlignRightText": "右对齐",
+    "AlignRightTooltipText": "点击后本列文本右对齐",
+    "ColumnListSelectAllText": "全选",
+    "ColumnListSelectInvertText": "反选",
+    "MoreButtonText": "更多"
   },
   "BootstrapBlazor.Components.EditDialog": {
     "CloseButtonText": "关闭",
-    "SaveButtonText": "保存"
+    "SaveButtonText": "保存",
+    "SaveAndCloseButtonText": "保存并关闭",
+    "KeepAddingButtonText": "保存并新增",
+    "CloseConfirmTitle": "请注意",
+    "CloseConfirmContent": "表单内容已更改，确定要继续关闭吗？"
   },
-  "BootstrapBlazor.Components.TableFilter": {
-    "Title": "过滤",
+  "BootstrapBlazor.Components.TableColumnFilter": {
     "ClearButtonText": "重置",
     "FilterButtonText": "确认",
     "BoolFilter.AllText": "全部",
@@ -271,9 +276,16 @@
     "LessThan": "小于",
     "Equal": "等于",
     "NotEqual": "不等于",
+    "IsNull": "为空",
+    "IsNotNull": "不为空",
     "Contains": "包含",
     "NotContains": "不包含",
-    "EnumFilter.AllText": "全选"
+    "Match": "匹配",
+    "NotMatch": "不匹配",
+    "EnumFilter.AllText": "全选",
+    "NotSupportedColumnFilterMessage": "<p>不支持的类型，请使用 <code>FilterTemplate</code> 自定义过滤组件</p><div>请参考文档 <a href=\"https://www.blazor.zone/table/filter#CustomFilter\" target=\"_blank\">CustomFilter</a></div>",
+    "MultiFilterSearchPlaceHolderText": "请输入 ...",
+    "MultiFilterSelectAllText": "全选"
   },
   "BootstrapBlazor.Components.FilterLogicItem": {
     "And": "并且",
@@ -282,6 +294,10 @@
   "BootstrapBlazor.Components.SearchDialog": {
     "ResetButtonText": "重置",
     "QueryButtonText": "查询"
+  },
+  "BootstrapBlazor.Components.SwitchButton": {
+    "OnText": "开",
+    "OffText": "关"
   },
   "BootstrapBlazor.Components.Timer": {
     "PauseText": "暂停",
@@ -295,7 +311,9 @@
   },
   "BootstrapBlazor.Components.Transfer": {
     "LeftPanelText": "全部",
-    "RightPanelText": "已选"
+    "RightPanelText": "已选",
+    "MinErrorMessage": "最少请选择 {0} 项",
+    "MaxErrorMessage": "最多可选择 {0} 项"
   },
   "BootstrapBlazor.Components.TransferPanel": {
     "SearchPlaceHolderString": "请输入 ...",
@@ -304,11 +322,17 @@
   "BootstrapBlazor.Components.Tree": {
     "NotSetOnTreeExpandErrorMessage": "未设置 OnExpandNodeAsync 回调委托方法"
   },
+  "BootstrapBlazor.Components.TreeView": {
+    "NotSetOnTreeExpandErrorMessage": "未设置 OnExpandNodeAsync 回调委托方法",
+    "ToolbarEditTitle": "节点名称编辑",
+    "ToolbarEditLabelText": "更改为"
+  },
   "BootstrapBlazor.Components.UploadBase": {
     "DeleteButtonText": "删除",
     "BrowserButtonText": "浏览",
     "FileExtensions": "文件扩展名必须为以下几种格式: {0}",
-    "FileSizeValidation": "文件太大，文件限制大小为 {0}"
+    "FileSizeValidation": "文件太大，文件限制大小为 {0}",
+    "DropUploadText": "拖拽文件到此处或者<em>点击上传</em>"
   },
   "BootstrapBlazor.Components.Handwritten": {
     "SaveButtonText": "保存",
@@ -334,5 +358,67 @@
   "BootstrapBlazor.Components.InsertRowMode": {
     "Last": "最后",
     "First": "最前"
+  },
+  "BootstrapBlazor.Components.IconDialog": {
+    "LabelText": "选择图标",
+    "LabelFullText": "完整文本",
+    "ButtonText": "点击复制",
+    "DialogHeaderText": "请选择图标",
+    "CopiedTooltipText": "拷贝成功"
+  },
+  "BootstrapBlazor.Components.Splitting": {
+    "Text": "正在加载 ..."
+  },
+  "BootstrapBlazor.Components.QueryBuilder": {
+    "And": "并且",
+    "Or": "或者",
+    "GreaterThanOrEqual": "大于等于",
+    "LessThanOrEqual": "小于等于",
+    "GreaterThan": "大于",
+    "LessThan": "小于",
+    "Equal": "等于",
+    "NotEqual": "不等于",
+    "IsNull": "为空",
+    "IsNotNull": "不为空",
+    "Contains": "包含",
+    "NotContains": "不包含",
+    "GroupText": "组合条件",
+    "ItemText": "单行条件"
+  },
+  "BootstrapBlazor.Components.TableAdvancedSortDialog": {
+    "AscText": "升序",
+    "DescText": "降序"
+  },
+  "BootstrapBlazor.Components.ClockPicker": {
+    "AMText": "上午",
+    "PMText": "下午"
+  },
+  "BootstrapBlazor.Components.ThemeProvider": {
+    "AutoModeText": "自动",
+    "DarkModeText": "暗黑",
+    "LightModeText": "明亮"
+  },
+  "BootstrapBlazor.Components.ValidateBase": {
+    "DefaultRequiredErrorMessage": "{0}是必填项"
+  },
+  "BootstrapBlazor.Components.NetworkMonitorIndicator": {
+    "Title": "网络状态",
+    "NetworkType": "网络类型",
+    "Downlink": "下载速度",
+    "RTT": "响应时间"
+  },
+  "BootstrapBlazor.Components.LoadMore": {
+    "NoMoreText": "没有更多数据了"
+  },
+  "BootstrapBlazor.Components.CardUpload": {
+    "DeleteConfirmContent": "确定删除当前数据吗？"
+  },
+  "BootstrapBlazor.Components.SearchFormLocalizerOptions": {
+    "SelectAllText": "全部",
+    "BooleanAllText": "全部",
+    "BooleanTrueText": "是",
+    "BooleanFalseText": "否",
+    "NumberStartValueLabelText": "开始数量",
+    "NumberEndValueLabelText": "截止数量"
   }
 }
